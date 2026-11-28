@@ -18,10 +18,16 @@ type Pedido = {
   codigoCupom: string | null; descontoCupom: number; freteCupom: boolean; motivoCancelamento: string | null; pagamentoSituacao: string | null; itens: Item[]; pagar: { href: string; valor: number } | null;
 };
 
-/** Meus pedidos (porta de src/app/(loja)/minha-conta/pedidos/page.tsx). */
+const POR_VEZ = 10;
+
+/** Meus pedidos (porta de src/app/(loja)/minha-conta/pedidos/page.tsx): filtro por situação e 10 por vez. */
 export default function Pedidos({ conta, pedidos, vendedor }: { conta: ResumoConta; pedidos: Pedido[]; vendedor: { nome: string; telefone: string } | null }) {
   const { errors, flash } = usePage().props as unknown as { errors: Record<string, string>; flash: { sucesso: string | null } };
   const abertos = pedidos.filter(p => p.status === 'pendente').length;
+  const [filtro, setFiltro] = useState<'todos' | 'abertos' | 'finalizados'>('todos');
+  const [mostrar, setMostrar] = useState(POR_VEZ);
+  const filtrados = pedidos.filter(p => filtro === 'todos' || (filtro === 'abertos' ? p.status === 'pendente' : p.status !== 'pendente'));
+  const visiveis = filtrados.slice(0, mostrar);
   return (
     <ContaCliente conta={conta} titulo="Meus pedidos">
       <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 1.5, mb: 3 }}>
@@ -34,7 +40,25 @@ export default function Pedidos({ conta, pedidos, vendedor }: { conta: ResumoCon
       {errors.erro && <Alert severity="error" sx={{ mb: 2 }}>{errors.erro}</Alert>}
       {flash.sucesso && <Alert severity="success" sx={{ mb: 2 }}>{flash.sucesso}</Alert>}
       {!pedidos.length ? <VazioConta acao={{ href: '/catalogo', rotulo: 'Ver o catálogo' }}>Você ainda não enviou pedidos.</VazioConta> : (
-        <Stack spacing={2.5}>{pedidos.map(p => <CartaoPedido key={p.id} p={p} />)}</Stack>
+        <>
+          {abertos > 0 && abertos < pedidos.length && (
+            <Stack direction="row" spacing={1} role="tablist" aria-label="Filtrar pedidos" sx={{ mb: 2.5 }}>
+              {([['todos', `Todos (${pedidos.length})`], ['abertos', `Em aberto (${abertos})`], ['finalizados', `Finalizados (${pedidos.length - abertos})`]] as const).map(([v, r]) => (
+                <Button key={v} role="tab" aria-selected={filtro === v} size="small" onClick={() => { setFiltro(v); setMostrar(POR_VEZ); }}
+                  sx={{ height: 36, px: 2, borderRadius: 2.5, fontWeight: 600, border: 1, borderColor: filtro === v ? 'marca.marrom-950' : 'divider', bgcolor: filtro === v ? 'marca.marrom-950' : 'background.paper', color: filtro === v ? 'marca.creme' : 'marca.marrom-950', '&:hover': { bgcolor: filtro === v ? 'marca.marrom-950' : 'marca.bege' } }}>
+                  {r}
+                </Button>
+              ))}
+            </Stack>
+          )}
+          <Stack spacing={2.5}>{visiveis.map(p => <CartaoPedido key={p.id} p={p} />)}</Stack>
+          {filtrados.length > visiveis.length && (
+            <Stack sx={{ alignItems: 'center', mt: 4, gap: 1 }}>
+              <Typography variant="body2" color="text.secondary">Mostrando {visiveis.length} de {filtrados.length}</Typography>
+              <Button variant="outlined" onClick={() => setMostrar(m => m + POR_VEZ)} sx={{ height: 46, px: 4, borderRadius: 2.5, borderColor: 'marca.borda-forte' }}>Ver mais pedidos</Button>
+            </Stack>
+          )}
+        </>
       )}
     </ContaCliente>
   );

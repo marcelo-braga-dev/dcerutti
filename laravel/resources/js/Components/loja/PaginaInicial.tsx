@@ -25,7 +25,7 @@ export type DadosInicio = {
 type Oferta = { n: number; desconto: number; fotos: string[] };
 
 const escuro = { color: 'marca.creme' } as const;
-const pilula = { height: 54, px: 3.5, display: 'inline-flex', alignItems: 'center', gap: 1, borderRadius: 2.5, fontWeight: 600, transition: 'transform .25s, box-shadow .25s', '&:hover': { transform: 'translateY(-2px)' } } as const;
+const pilula = { height: { xs: 50, sm: 54 }, px: { xs: 2.5, sm: 3.5 }, display: 'inline-flex', alignItems: 'center', gap: 1, borderRadius: 2.5, fontWeight: 600, transition: 'transform .25s, box-shadow .25s', '&:hover': { transform: 'translateY(-2px)' } } as const;
 
 /**
  * Página inicial da loja (docs/30). Textos, fotos do banner, links e seções vêm do conteúdo editável; no editor

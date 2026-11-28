@@ -94,7 +94,7 @@ As cores continuam vindo da identidade (o gestor muda em Identidade); o redesenh
 | R4 Catálogo | ✅ barra fixa com filtrar e ordenar (sem o botão flutuante), densidade da grade, grade esmaecida ao filtrar |
 | R5 Produto | ✅ galeria em Embla com zoom que segue o mouse, miniaturas, bolinhas no celular e tela cheia com arraste |
 | R6 Sacola e acesso | ✅ barra de frete grátis animada, sacola vazia centralizada; entrar e cadastro em tela dividida |
-| R7 Polimento | em andamento |
+| R7 Polimento | ✅ Meus pedidos com filtro (todos, em aberto, finalizados) e 10 por vez; botões do banner lado a lado no celular; transbordo horizontal corrigido (texto oculto com `width: 1` = 100% no sx); conferido no celular e no computador com fotos reais; suíte e2e da loja passando |
 
 Ajustes pedidos no caminho: raios menores (unidade de 4 px na loja, teto de 20 px nos blocos, botões com 10 px) e fotos genéricas repetidas nos produtos de teste (`armazenamento/produtos/SEED`, só no ambiente de desenvolvimento).
 

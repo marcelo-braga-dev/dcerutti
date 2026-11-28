@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { Dialogo } from '@/Components/ui/Dialogo';
 import { Etiqueta } from '@/Components/ui/Basicos';
@@ -24,7 +24,6 @@ type Link = { link: string; texto: string; whatsapp: string | null };
 
 /** Quadro "Pagamento online" do pedido (porta de components/painel/pagamento-pedido.tsx): link, situação, conferir, cancelar e estorno. */
 export function PagamentoPedido({ pedidoId, d }: { pedidoId: string; d: DadosPagamento }) {
-  const { flash } = usePage().props as unknown as { flash: { sucesso: string | null } };
   const [pendente, setPendente] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [link, setLink] = useState<Link | null>(null);
@@ -113,7 +112,6 @@ export function PagamentoPedido({ pedidoId, d }: { pedidoId: string; d: DadosPag
       )}
 
       {erro && <Alert severity="error">{erro}</Alert>}
-      {!erro && flash.sucesso && <Alert severity="success">{flash.sucesso}</Alert>}
 
       {d.cobrancas.length > 0 && (
         <details>

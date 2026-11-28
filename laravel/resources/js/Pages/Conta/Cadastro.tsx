@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, Link, Stack, TextField, Typography } from '@mui/material';
 import { Check } from '@mui/icons-material';
 import ContaLayout from '@/Layouts/ContaLayout';
 import { formatarTelefone } from '@/lib/telefone';
@@ -31,26 +31,34 @@ export default function Cadastro({ convite, vendedores, volta }: Props) {
         ))}
       </Stack>
       {erros.erro && <Alert severity="error" sx={{ mb: 2 }}>{erros.erro}</Alert>}
-      <Box component="form" noValidate onSubmit={e => { e.preventDefault(); form.post('/cadastro', { onFinish: () => form.reset('senha') }); }}>
+      <Box component="form" noValidate onSubmit={e => {
+        e.preventDefault();
+        // A senha não volta preenchida depois de um erro: vai na requisição e o campo se limpa já no envio. Limpar na
+        // resposta apagaria o que a pessoa (ou o teste) já tivesse digitado de novo enquanto ela chegava.
+        const senha = form.data.senha;
+        form.transform(d => ({ ...d, senha }));
+        form.setData('senha', '');
+        form.post('/cadastro');
+      }}>
         <Stack spacing={2.5}>
           <Typography sx={rotulo}>Seus dados</Typography>
-          <TextField label="Nome completo" autoComplete="name" value={form.data.nome} onChange={e => form.setData('nome', e.target.value)} error={!!erros.nome} helperText={erros.nome} />
-          <TextField label="WhatsApp" type="tel" autoComplete="tel" placeholder="(49) 99999-9999" value={form.data.telefone} onChange={e => form.setData('telefone', formatarTelefone(e.target.value))} error={!!erros.telefone} helperText={erros.telefone ?? 'É por ele que quem te atende fala com você.'} />
-          <TextField label="E-mail" type="email" autoComplete="email" placeholder="voce@email.com" value={form.data.email} onChange={e => form.setData('email', e.target.value)} error={!!erros.email} helperText={erros.email ?? 'Para entrar e recuperar a senha.'} />
-          <TextField label="Senha" type="password" autoComplete="new-password" value={form.data.senha} onChange={e => form.setData('senha', e.target.value)} error={!!erros.senha} helperText={erros.senha ?? 'Pelo menos 8 caracteres.'} />
+          <TextField name="nome" label="Nome completo" autoComplete="name" value={form.data.nome} onChange={e => form.setData('nome', e.target.value)} error={!!erros.nome} helperText={erros.nome} />
+          <TextField name="telefone" label="WhatsApp" type="tel" autoComplete="tel" placeholder="(49) 99999-9999" value={form.data.telefone} onChange={e => form.setData('telefone', formatarTelefone(e.target.value))} error={!!erros.telefone} helperText={erros.telefone ?? 'É por ele que quem te atende fala com você.'} />
+          <TextField name="email" label="E-mail" type="email" autoComplete="email" placeholder="voce@email.com" value={form.data.email} onChange={e => form.setData('email', e.target.value)} error={!!erros.email} helperText={erros.email ?? 'Para entrar e recuperar a senha.'} />
+          <TextField name="senha" label="Senha" type="password" autoComplete="new-password" value={form.data.senha} onChange={e => form.setData('senha', e.target.value)} error={!!erros.senha} helperText={erros.senha ?? 'Pelo menos 8 caracteres.'} />
           <Typography sx={{ ...rotulo, pt: 1 }}>Para a entrega</Typography>
-          <TextField label="Endereço" autoComplete="street-address" placeholder="Rua, número, bairro" value={form.data.endereco} onChange={e => form.setData('endereco', e.target.value)} error={!!erros.endereco} helperText={erros.endereco} />
-          <TextField label="Cidade" autoComplete="address-level2" value={form.data.cidade} onChange={e => form.setData('cidade', e.target.value)} error={!!erros.cidade} helperText={erros.cidade} />
-          <TextField label="CPF (opcional)" placeholder="000.000.000-00" value={form.data.cpf} onChange={e => form.setData('cpf', mascaraCpf(e.target.value))} error={!!erros.cpf} helperText={erros.cpf} />
+          <TextField name="endereco" label="Endereço" autoComplete="street-address" placeholder="Rua, número, bairro" value={form.data.endereco} onChange={e => form.setData('endereco', e.target.value)} error={!!erros.endereco} helperText={erros.endereco} />
+          <TextField name="cidade" label="Cidade" autoComplete="address-level2" value={form.data.cidade} onChange={e => form.setData('cidade', e.target.value)} error={!!erros.cidade} helperText={erros.cidade} />
+          <TextField name="cpf" label="CPF (opcional)" placeholder="000.000.000-00" value={form.data.cpf} onChange={e => form.setData('cpf', mascaraCpf(e.target.value))} error={!!erros.cpf} helperText={erros.cpf} />
           {!convite && vendedores.length > 1 && (
-            <TextField select label={`Quem te atende na ${identidade.nome}?`} value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)}>
-              <MenuItem value="">Tanto faz</MenuItem>
-              {vendedores.map(v => <MenuItem key={v.id} value={v.id}>{v.nome}</MenuItem>)}
+            <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="vendedorId" select label={`Quem te atende na ${identidade.nome}?`} value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)}>
+              <option value="">Tanto faz</option>
+              {vendedores.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
             </TextField>
           )}
-          <FormControlLabel control={<Checkbox checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Quero receber ofertas e novidades pelo WhatsApp (opcional)" />
+          <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Quero receber ofertas e novidades pelo WhatsApp (opcional)" />
           <Box>
-            <FormControlLabel control={<Checkbox checked={form.data.aceite} onChange={e => form.setData('aceite', e.target.checked)} />} label="Li e aceito a política de privacidade" />
+            <FormControlLabel control={<Checkbox name="aceite" checked={form.data.aceite} onChange={e => form.setData('aceite', e.target.checked)} />} label="Li e aceito a política de privacidade" />
             <FormHelperText error={!!erros.aceite}>{erros.aceite ?? <>Veja como usamos seus dados na <Link href="/privacidade" target="_blank">política de privacidade</Link>.</>}</FormHelperText>
           </Box>
           <Button type="submit" variant="contained" size="large" fullWidth loading={form.processing} loadingPosition="start">{form.processing ? 'Criando conta…' : 'Criar conta'}</Button>

@@ -7,6 +7,7 @@ use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pagamentos\Modo;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
 /** Pagamento online (docs/27): consulta as cobranças abertas, cancela as vencidas e reprocessa avisos que falharam. */
 Artisan::command('pagamentos:conciliar', function (Cobrancas $cobrancas, Config $config) {
@@ -59,3 +60,28 @@ Artisan::command('estoque:importar {arquivo} {--confirmar : Grava (sem isto, só
 
     return 0;
 })->purpose('Importa a planilha de estoque do sistema da loja');
+
+/**
+ * Depois da virada e de uma semana sem regressão (docs/29, fase 8): apaga o que só o Next usava. Fica `account` (onde
+ * moram as senhas) e `verification` (links de "esqueci a senha"), que o Laravel continua usando.
+ */
+Artisan::command('virada:limpar {--confirmar : Apaga de verdade}', function () {
+    $tabelas = array_values(array_filter(['session', '_prisma_migrations'], fn ($t) => Schema::hasTable($t)));
+    if (! $tabelas) {
+        $this->info('Nada a limpar.');
+
+        return 0;
+    }
+    $this->line('Tabelas do sistema antigo: '.implode(', ', $tabelas));
+    if (! $this->option('confirmar')) {
+        $this->comment('Nada foi apagado. Faça o backup e rode de novo com --confirmar.');
+
+        return 0;
+    }
+    foreach ($tabelas as $t) {
+        Schema::drop($t);
+        $this->info("Apagada: {$t}");
+    }
+
+    return 0;
+})->purpose('Apaga as tabelas que só o sistema em Next usava (depois da virada)');

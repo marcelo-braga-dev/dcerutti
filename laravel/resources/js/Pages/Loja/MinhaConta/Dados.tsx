@@ -23,7 +23,7 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
   const form = useForm({ nome: cliente?.nome ?? '', telefone: cliente?.telefone ?? '', cpf: cliente?.cpf ?? '', cep: cliente?.cep ?? '', endereco: cliente?.endereco ?? '', cidade: cliente?.cidade ?? '', aceitaOfertas: cliente?.aceitaOfertas ?? false });
   const [excluindo, setExcluindo] = useState(false);
   const campo = (nome: keyof typeof form.data, label: string, extra: object = {}) => (
-    <TextField label={label} value={form.data[nome] as string} onChange={e => form.setData(nome, e.target.value as never)} error={!!form.errors[nome]} helperText={form.errors[nome]} {...extra} />
+    <TextField name={String(nome)} label={label} value={form.data[nome] as string} onChange={e => form.setData(nome, e.target.value as never)} error={!!form.errors[nome]} helperText={form.errors[nome]} {...extra} />
   );
   const excluir = () => {
     if (!confirm('Excluir sua conta e seus dados pessoais? Não dá para desfazer.')) return;
@@ -40,13 +40,13 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
           {cliente ? (
             <Box component="form" noValidate onSubmit={e => { e.preventDefault(); form.put('/minha-conta', { preserveScroll: true }); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>
               <Box sx={{ gridColumn: { sm: 'span 2' }, display: 'grid' }}>{campo('nome', 'Nome completo', { autoComplete: 'name' })}</Box>
-              <TextField label="WhatsApp" type="tel" value={form.data.telefone} onChange={e => form.setData('telefone', formatarTelefone(e.target.value))} error={!!form.errors.telefone} helperText={form.errors.telefone} autoComplete="tel" />
-              <TextField label="CPF (opcional)" value={form.data.cpf} onChange={e => form.setData('cpf', mascaraCpf(e.target.value))} error={!!form.errors.cpf} helperText={form.errors.cpf} placeholder="000.000.000-00" />
-              <TextField label="CEP" value={form.data.cep} onChange={e => form.setData('cep', formatarCep(e.target.value))} error={!!form.errors.cep} helperText={form.errors.cep} placeholder="89874-000" autoComplete="postal-code" />
+              <TextField name="telefone" label="WhatsApp" type="tel" value={form.data.telefone} onChange={e => form.setData('telefone', formatarTelefone(e.target.value))} error={!!form.errors.telefone} helperText={form.errors.telefone} autoComplete="tel" />
+              <TextField name="cpf" label="CPF (opcional)" value={form.data.cpf} onChange={e => form.setData('cpf', mascaraCpf(e.target.value))} error={!!form.errors.cpf} helperText={form.errors.cpf} placeholder="000.000.000-00" />
+              <TextField name="cep" label="CEP" value={form.data.cep} onChange={e => form.setData('cep', formatarCep(e.target.value))} error={!!form.errors.cep} helperText={form.errors.cep} placeholder="89874-000" autoComplete="postal-code" />
               {campo('cidade', 'Cidade', { autoComplete: 'address-level2' })}
               <Box sx={{ gridColumn: { sm: 'span 2' }, display: 'grid' }}>{campo('endereco', 'Endereço', { placeholder: 'Rua, número, bairro', autoComplete: 'street-address' })}</Box>
               <Box sx={{ gridColumn: { sm: 'span 2' } }}>
-                <FormControlLabel control={<Checkbox checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Quero receber ofertas e novidades pelo WhatsApp" />
+                <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Quero receber ofertas e novidades pelo WhatsApp" />
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Pode desmarcar quando quiser. Contato sobre os seus pedidos continua.</Typography>
               </Box>
               <Box sx={{ gridColumn: { sm: 'span 2' } }}><Button type="submit" variant="contained" loading={form.processing} sx={{ borderRadius: 99, px: 4 }}>Salvar meus dados</Button></Box>

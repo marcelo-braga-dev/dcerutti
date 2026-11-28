@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Head } from '@inertiajs/react';
-import { Alert, Box, Button, Dialog, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, IconButton, Stack, TextField, Typography } from '@mui/material';
 import { Check, Close, Instagram } from '@mui/icons-material';
 import { Contagem, PublicoLayout, QuemAtende, SelosConfianca } from '@/Components/publico/Comum';
 import { BotaoTamanho, CamposContato, Compartilhar, contatoVazio, erroDoContato, Gaveta, gravarContato, PedidoEnviado, SeloAoVivo, type ItemEnviado, type RespostaInteresse } from '@/Components/publico/PedidoPublico';
@@ -150,8 +150,8 @@ function EscolherVitrine({ slug, pecas, aberta, vendedora }: { slug: string; pec
       <Box sx={{ position: 'sticky', top: 0, zIndex: 20, mx: { xs: -2, sm: -3 }, px: { xs: 2, sm: 3 }, py: 1.5, bgcolor: 'rgba(246,239,230,.9)', backdropFilter: 'blur(12px)', borderBottom: 1, borderColor: 'marca.borda', display: 'grid', gap: 1.25 }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
           <Typography variant="body2" color="text.secondary" aria-live="polite" noWrap><strong>{visiveis.length}</strong> {visiveis.length === 1 ? 'peça' : 'peças'}{filtro ? ` no ${filtro}` : ''}</Typography>
-          <TextField select size="small" value={ordem} onChange={e => setOrdem(e.target.value as Ordem)} aria-label="Ordenar as peças" sx={{ minWidth: 160 }}>
-            {ORDENS.map(o => <MenuItem key={o.valor} value={o.valor}>{o.rotulo}</MenuItem>)}
+          <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} select size="small" value={ordem} onChange={e => setOrdem(e.target.value as Ordem)} aria-label="Ordenar as peças" sx={{ minWidth: 160 }}>
+            {ORDENS.map(o => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
           </TextField>
         </Stack>
         {tamanhos.length > 1 && (
@@ -272,7 +272,7 @@ function DetalhesPeca({ p, escolhas, aberta, alternar, fechar, escolhidas, pedir
   const minhas = p.variantes.filter(v => escolhas.includes(v.id));
   const rotulo = { ...estiloRotulo, fontSize: '0.62rem', color: 'text.secondary' };
   return (
-    <Dialog open onClose={fechar} maxWidth="md" fullWidth aria-label={p.nome} slotProps={{ paper: { sx: { bgcolor: 'marca.creme', borderRadius: 6, m: { xs: 1, sm: 2 }, maxHeight: '94dvh', display: { sm: 'grid' }, gridTemplateColumns: { sm: '1fr 1fr' } } } }}>
+    <Dialog open onClose={fechar} maxWidth="md" fullWidth slotProps={{ paper: { 'aria-label': p.nome, sx: { bgcolor: 'marca.creme', borderRadius: 6, m: { xs: 1, sm: 2 }, maxHeight: '94dvh', display: { sm: 'grid' }, gridTemplateColumns: { sm: '1fr 1fr' } } } }}>
       <Box sx={{ position: 'relative', bgcolor: 'marca.bege', aspectRatio: { xs: '4 / 5', sm: 'auto' }, minHeight: { sm: 544 } }}>
         <Box onScroll={e => { const el = e.currentTarget; setFoto(Math.round(el.scrollLeft / el.clientWidth)); }} sx={{ position: 'absolute', inset: 0, display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', scrollbarWidth: 'none' }}>
           {midias.map((m, i) => (

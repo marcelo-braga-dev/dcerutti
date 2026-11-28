@@ -18,6 +18,7 @@ export default function MidiaDaPeca({ produto: p }: Props) {
       <Head title={`Fotos e vídeos · ${p.referencia}`} />
       <Link href={restrito ? '/painel' : `/painel/produtos/${p.id}`} variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Voltar</Link>
       <CabecalhoPagina sobre={p.referencia} titulo={p.nome}>{restrito ? 'Acrescente fotos e vídeos da peça. Para remover, fale com a gestão.' : 'Fotos e vídeos da peça, sem mexer em preço e estoque.'}</CabecalhoPagina>
+      <Alert severity="warning" sx={{ maxWidth: 900, mb: 2 }}><strong>Gravando no iPhone?</strong> Em Ajustes → Câmera → Formatos, escolha <strong>Mais Compatível</strong>. O formato padrão (HEVC) é recusado, porque não toca em Android nem no Windows. Grave curto e na vertical: até 100 MB.</Alert>
       <Card sx={{ maxWidth: 900 }}><CardContent component="form" onSubmit={e => { e.preventDefault(); form.put(`/painel/produtos/${p.id}/midia`, { preserveScroll: true }); }}>
         <Stack sx={{ gap: 3 }}>
           <FotosProduto referencia={p.referencia} valor={form.data.imagens} mudar={v => form.setData('imagens', v)} restrito={restrito} iniciais={p.imagens} />

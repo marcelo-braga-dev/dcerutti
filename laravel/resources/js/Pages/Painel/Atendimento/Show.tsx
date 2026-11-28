@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { EnviarPeca } from '@/Components/painel/EnviarPeca';
 import { CabecalhoPagina, Etiqueta, Foto } from '@/Components/ui/Basicos';
@@ -61,7 +61,7 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
           <Card variant="outlined" sx={{ p: 2.5, display: 'grid', gap: 1.5 }}>
             <Typography variant="h6">Histórico</Typography>
             <Stack component="form" spacing={1} onSubmit={(e: React.FormEvent) => { e.preventDefault(); nota.post(`/painel/atendimento/${a.id}/nota`, { preserveScroll: true, onSuccess: () => nota.reset() }); }}>
-              <TextField label="Nova nota" multiline minRows={2} value={nota.data.texto} onChange={e => nota.setData('texto', e.target.value)} error={!!nota.errors.texto} helperText={nota.errors.texto ?? 'Não registre dados sensíveis, como saúde ou documentos.'} />
+              <TextField name="texto" label="Nova nota" multiline minRows={2} value={nota.data.texto} onChange={e => nota.setData('texto', e.target.value)} error={!!nota.errors.texto} helperText={nota.errors.texto ?? 'Não registre dados sensíveis, como saúde ou documentos.'} />
               <Box><Button type="submit" variant="outlined" loading={nota.processing}>Salvar nota</Button></Box>
             </Stack>
             <Stack spacing={1.5} sx={{ fontSize: 14, borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
@@ -74,10 +74,10 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
           {!a.pedidoId && a.etapa !== 'ganho' && (
             <Card variant="outlined" component="form" onSubmit={(e: React.FormEvent) => { e.preventDefault(); etapa.post(`/painel/atendimento/${a.id}/etapa`, { preserveScroll: true }); }} sx={{ p: 2.5, display: 'grid', gap: 2 }}>
               <Typography variant="h6">Próximo passo</Typography>
-              <TextField select label="Etapa" value={etapa.data.etapa} onChange={e => etapa.setData('etapa', e.target.value as never)}>{['em_conversa', 'proposta', 'perdido'].map(v => <MenuItem key={v} value={v}>{ETAPAS[v as keyof typeof ETAPAS]}</MenuItem>)}</TextField>
-              <TextField type="date" label="Próximo contato" value={etapa.data.proximoContato} onChange={e => etapa.setData('proximoContato', e.target.value)} slotProps={{ inputLabel: { shrink: true } }} error={!!etapa.errors.proximoContato} helperText={etapa.errors.proximoContato ?? 'Obrigatório enquanto a conversa estiver aberta.'} />
-              <TextField select label="Motivo, se perdido" value={etapa.data.motivoPerda} onChange={e => etapa.setData('motivoPerda', e.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} error={!!etapa.errors.motivoPerda} helperText={etapa.errors.motivoPerda}>
-                <MenuItem value="">—</MenuItem>{Object.entries(MOTIVOS_PERDA).map(([v, r]) => <MenuItem key={v} value={v}>{r}</MenuItem>)}
+              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="etapa" select label="Etapa" value={etapa.data.etapa} onChange={e => etapa.setData('etapa', e.target.value as never)}>{['em_conversa', 'proposta', 'perdido'].map(v => <option key={v} value={v}>{ETAPAS[v as keyof typeof ETAPAS]}</option>)}</TextField>
+              <TextField name="proximoContato" type="date" label="Próximo contato" value={etapa.data.proximoContato} onChange={e => etapa.setData('proximoContato', e.target.value)} slotProps={{ inputLabel: { shrink: true } }} error={!!etapa.errors.proximoContato} helperText={etapa.errors.proximoContato ?? 'Obrigatório enquanto a conversa estiver aberta.'} />
+              <TextField name="motivoPerda" select label="Motivo, se perdido" value={etapa.data.motivoPerda} onChange={e => etapa.setData('motivoPerda', e.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} error={!!etapa.errors.motivoPerda} helperText={etapa.errors.motivoPerda}>
+                <option value="">—</option>{Object.entries(MOTIVOS_PERDA).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
               </TextField>
               <Box><Button type="submit" variant="contained" loading={etapa.processing}>Salvar</Button></Box>
             </Card>
@@ -87,8 +87,8 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
               <Typography variant="h6">Completar o contato</Typography>
               {!a.telefone && <Typography variant="body2" color="secondary.main">Peça o WhatsApp: sem ele não há ficha nem pedido, e o Direct limita a retomada da conversa.</Typography>}
               {a.telefone && !a.clienteId && <Typography variant="body2" color="secondary.main">Número informado pela própria pessoa. Confirme na conversa e salve para criar a ficha.</Typography>}
-              {!a.clienteId && <TextField label="WhatsApp" type="tel" placeholder="(49) 99999-9999" value={contato.data.telefone} onChange={e => contato.setData('telefone', formatarTelefone(e.target.value))} error={!!contato.errors.telefone} helperText={contato.errors.telefone} />}
-              {!a.instagram && <TextField label="Instagram" placeholder="@usuario" value={contato.data.instagram} onChange={e => contato.setData('instagram', e.target.value)} error={!!contato.errors.instagram} helperText={contato.errors.instagram} />}
+              {!a.clienteId && <TextField name="telefone" label="WhatsApp" type="tel" placeholder="(49) 99999-9999" value={contato.data.telefone} onChange={e => contato.setData('telefone', formatarTelefone(e.target.value))} error={!!contato.errors.telefone} helperText={contato.errors.telefone} />}
+              {!a.instagram && <TextField name="instagram" label="Instagram" placeholder="@usuario" value={contato.data.instagram} onChange={e => contato.setData('instagram', e.target.value)} error={!!contato.errors.instagram} helperText={contato.errors.instagram} />}
               <Box><Button type="submit" variant="outlined" loading={contato.processing}>Salvar contato</Button></Box>
             </Card>
           )}
@@ -97,8 +97,8 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
               <Typography variant="h6">Gestão</Typography>
               {aberto && vendedores && (
                 <Stack component="form" spacing={1.5} onSubmit={(e: React.FormEvent) => { e.preventDefault(); passar.post(`/painel/atendimento/${a.id}/transferir`, { preserveScroll: true }); }}>
-                  <TextField select label="Passar para" value={passar.data.para} onChange={e => passar.setData('para', e.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} error={!!passar.errors.para} helperText={passar.errors.para ?? 'A carteira não muda: para isso, edite a ficha.'}>
-                    <MenuItem value="">Escolha…</MenuItem>{vendedores.filter(v => v.id !== a.responsavelId).map(v => <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>)}
+                  <TextField name="para" select label="Passar para" value={passar.data.para} onChange={e => passar.setData('para', e.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} error={!!passar.errors.para} helperText={passar.errors.para ?? 'A carteira não muda: para isso, edite a ficha.'}>
+                    <option value="">Escolha…</option>{vendedores.filter(v => v.id !== a.responsavelId).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </TextField>
                   <Box><Button type="submit" variant="outlined">Passar</Button></Box>
                 </Stack>

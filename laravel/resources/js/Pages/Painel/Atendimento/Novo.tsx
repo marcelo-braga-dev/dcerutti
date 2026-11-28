@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, MenuItem, TextField } from '@mui/material';
+import { Alert, Box, Button, Card, TextField } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
 import { CANAIS, CANAIS_MANUAIS } from '@/lib/atendimento';
@@ -18,16 +18,16 @@ export default function NovoAtendimento({ vendedores, telefone, nome }: { vended
       {flash.sucesso && <Alert severity="info" sx={{ mb: 2, maxWidth: 680 }}>{flash.sucesso}</Alert>}
       {e.erro && <Alert severity="error" sx={{ mb: 2, maxWidth: 680 }}>{e.erro}</Alert>}
       <Card variant="outlined" component="form" noValidate onSubmit={(ev: React.FormEvent) => { ev.preventDefault(); form.post('/painel/atendimento', { onSuccess: () => form.reset() }); }} sx={{ p: { xs: 2.5, sm: 4 }, maxWidth: 680, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>
-        <TextField label="Nome" value={form.data.nome} onChange={x => form.setData('nome', x.target.value)} error={!!e.nome} helperText={e.nome} sx={{ gridColumn: { sm: 'span 2' } }} />
-        <TextField label="WhatsApp" type="tel" placeholder="(49) 99999-9999" value={form.data.telefone} onChange={x => form.setData('telefone', formatarTelefone(x.target.value))} error={!!e.telefone} helperText={e.telefone} />
-        <TextField label="Instagram" placeholder="@usuario" value={form.data.instagram} onChange={x => form.setData('instagram', x.target.value)} error={!!e.instagram} helperText={e.instagram} />
-        <TextField select label="Por onde chegou" value={form.data.canal} onChange={x => form.setData('canal', x.target.value)}>{CANAIS_MANUAIS.map(c => <MenuItem key={c} value={c}>{CANAIS[c]}</MenuItem>)}</TextField>
+        <TextField name="nome" label="Nome" value={form.data.nome} onChange={x => form.setData('nome', x.target.value)} error={!!e.nome} helperText={e.nome} sx={{ gridColumn: { sm: 'span 2' } }} />
+        <TextField name="telefone" label="WhatsApp" type="tel" placeholder="(49) 99999-9999" value={form.data.telefone} onChange={x => form.setData('telefone', formatarTelefone(x.target.value))} error={!!e.telefone} helperText={e.telefone} />
+        <TextField name="instagram" label="Instagram" placeholder="@usuario" value={form.data.instagram} onChange={x => form.setData('instagram', x.target.value)} error={!!e.instagram} helperText={e.instagram} />
+        <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="canal" select label="Por onde chegou" value={form.data.canal} onChange={x => form.setData('canal', x.target.value)}>{CANAIS_MANUAIS.map(c => <option key={c} value={c}>{CANAIS[c]}</option>)}</TextField>
         {vendedores && (
-          <TextField select label="Quem atende" value={form.data.responsavelId} onChange={x => form.setData('responsavelId', x.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} helperText="Se o contato já tem ficha, vai para a vendedora da ficha.">
-            <MenuItem value="">Vendedor padrão da loja</MenuItem>{vendedores.map(v => <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>)}
+          <TextField name="responsavelId" select label="Quem atende" value={form.data.responsavelId} onChange={x => form.setData('responsavelId', x.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} helperText="Se o contato já tem ficha, vai para a vendedora da ficha.">
+            <option value="">Vendedor padrão da loja</option>{vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </TextField>
         )}
-        <TextField label="Nota (opcional)" multiline minRows={2} placeholder="O que ela procura, tamanho, ocasião…" value={form.data.nota} onChange={x => form.setData('nota', x.target.value)} helperText="Não registre dados sensíveis, como saúde ou documentos." sx={{ gridColumn: { sm: 'span 2' } }} />
+        <TextField name="nota" label="Nota (opcional)" multiline minRows={2} placeholder="O que ela procura, tamanho, ocasião…" value={form.data.nota} onChange={x => form.setData('nota', x.target.value)} helperText="Não registre dados sensíveis, como saúde ou documentos." sx={{ gridColumn: { sm: 'span 2' } }} />
         <Box sx={{ gridColumn: { sm: 'span 2' } }}><Button type="submit" variant="contained" loading={form.processing}>Registrar</Button></Box>
       </Card>
     </PainelLayout>

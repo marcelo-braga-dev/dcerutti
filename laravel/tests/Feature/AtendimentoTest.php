@@ -46,6 +46,15 @@ class AtendimentoTest extends TestCase
         $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertNotFound();
     }
 
+    public function test_lista_busca_pelo_nome_da_ficha_para_gestor_e_vendedora(): void
+    {
+        $this->novo($this->vendedora, ['nome' => 'Clarice Buscada', 'telefone' => '49988117777']);
+        foreach ([$this->gestora, $this->vendedora] as $u) {
+            $this->actingAs($u)->get('/painel/atendimento/lista?q=Clarice%20Buscada')->assertOk()
+                ->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Lista')->where('total', 1)->where('lista.0.nome', 'Clarice Buscada'));
+        }
+    }
+
     public function test_com_whatsapp_nasce_a_ficha_so_com_arroba_nao(): void
     {
         $a = $this->novo($this->vendedora, ['telefone' => '49988112233', 'nota' => 'Quer jaqueta']);

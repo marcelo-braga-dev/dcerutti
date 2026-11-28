@@ -33,7 +33,7 @@ class PainelCuponsTest extends TestCase
     public function test_so_o_gestor_cadastra_e_a_vendedora_ve_os_para_divulgar(): void
     {
         $this->actingAs($this->vendedora)->post('/painel/cupons', $this->dados())->assertForbidden();
-        $this->actingAs($this->vendedora)->get('/painel/cupons/novo')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/painel/cupons/novo')->assertRedirect('/painel');
         app(Config::class)->salvar(['cupons' => ['ligados' => true, 'vendedorAplica' => true]]);
         $this->actingAs($this->gestora)->post('/painel/cupons', $this->dados());
         Cupom::query()->create(['codigo' => 'DESLIGADO', 'tipo' => 'valor', 'valor' => 5, 'quemAplica' => 'ambos', 'origem' => 'manual', 'ativo' => false, 'inicioEm' => now()]);

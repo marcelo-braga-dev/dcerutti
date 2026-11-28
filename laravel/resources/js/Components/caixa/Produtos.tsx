@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Badge, Box, Button, Chip, MenuItem, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Badge, Box, Button, Chip, Popover, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { ExpandMore } from '@mui/icons-material';
 import { FotoCheia } from '@/Components/loja/Vitrine';
 import { FILTROS_CAIXA, filtrarCaixa, linhasDeCor, type FiltrosCaixa, type ModeloCaixa, type ProdutoCaixa, type VarianteCaixa } from '@/lib/caixa';
@@ -34,9 +34,9 @@ export function FiltrosDoCaixa({ f, c, mudar }: { f: FiltrosCaixa; c: Contagens;
     !f.disponivel && { rotulo: 'Com esgotadas', tirar: { disponivel: true } },
   ] as (Ativo | false | null | '')[]).filter((x): x is Ativo => !!x);
   const lista = (rotulo: string, valor: string | null, opcoes: { valor: string; rotulo: string; n: number }[], todas: string, campo: 'categoria' | 'tamanho') => (
-    <TextField select size="small" value={valor ?? ''} onChange={e => mudar({ [campo]: e.target.value || null })} slotProps={{ htmlInput: { 'aria-label': rotulo }, select: { displayEmpty: true } }} sx={{ width: 220, bgcolor: 'background.paper', '& fieldset': valor ? { borderColor: 'marca.marrom-950' } : {} }}>
-      <MenuItem value="">{todas}</MenuItem>
-      {opcoes.map(o => <MenuItem key={o.valor} value={o.valor}>{o.rotulo} ({o.n})</MenuItem>)}
+    <TextField select size="small" value={valor ?? ''} onChange={e => mudar({ [campo]: e.target.value || null })} slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': rotulo }, select: { native: true } }} sx={{ width: 220, bgcolor: 'background.paper', '& fieldset': valor ? { borderColor: 'marca.marrom-950' } : {} }}>
+      <option value="">{todas}</option>
+      {opcoes.map(o => <option key={o.valor} value={o.valor}>{o.rotulo} ({o.n})</option>)}
     </TextField>
   );
   return (

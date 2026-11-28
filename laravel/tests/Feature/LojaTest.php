@@ -211,7 +211,7 @@ class LojaTest extends TestCase
 
     public function test_editor_da_pagina_inicial_guarda_so_o_que_mudou(): void
     {
-        $this->actingAs($this->vendedora)->get('/editar/inicio')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/editar/inicio')->assertRedirect('/painel');
         $this->actingAs($this->gestora)->get('/editar/inicio')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/EditarInicio')->has('destinos', 5));
         $conteudo = [
             'textos' => ['banner.titulo' => '  Nova   coleção ', 'banner.destaque' => 'aconchego', 'inexistente' => 'x'],

@@ -37,7 +37,7 @@ class PainelNumerosTest extends TestCase
 
     public function test_so_a_gestora_e_cadastro_com_validacao(): void
     {
-        $this->actingAs($this->vendedora)->get('/painel/numeros')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/painel/numeros')->assertRedirect('/painel');
         $this->actingAs($this->vendedora)->post('/painel/numeros', ['telefone' => '49999110001', 'apelido' => 'X'])->assertForbidden();
         $this->actingAs($this->gestora)->post('/painel/numeros', ['telefone' => '4999', 'apelido' => 'Linha'])->assertSessionHasErrors(['telefone' => 'Informe o WhatsApp com DDD e 9 dígitos.']);
         $this->actingAs($this->gestora)->post('/painel/numeros', ['telefone' => '(49) 99911-0001', 'apelido' => 'L'])->assertSessionHasErrors('apelido');

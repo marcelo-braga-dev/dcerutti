@@ -3,6 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- D-09: catálogo privado, nenhuma página é indexada (o robots.txt diz o mesmo). --}}
+    <meta name="robots" content="noindex, nofollow">
     {{-- Prévia de link (WhatsApp, Instagram) nas páginas públicas: o controller passa `og` para a view (docs/29, 3.6). --}}
     @isset($og)
         <meta property="og:title" content="{{ $og['titulo'] }}">
@@ -11,12 +13,13 @@
         <meta property="og:type" content="website">
     @endisset
     @viteReactRefresh
-    @vite('resources/js/app.tsx')
+    {{-- A página atual vai junto como módulo: chega e roda antes do "load", sem esperar o import dinâmico. --}}
+    @vite(['resources/js/app.tsx', "resources/js/Pages/{$page['component']}.tsx"])
     <x-inertia::head>
         <title>{{ config('app.name') }}</title>
     </x-inertia::head>
 </head>
-<body>
+<body data-recolhido="{{ request()->cookie('menu-recolhido') === '1' ? 'true' : 'false' }}">
     <x-inertia::app />
 </body>
 </html>

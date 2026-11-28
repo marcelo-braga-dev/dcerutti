@@ -140,7 +140,7 @@ class PainelProdutosTest extends TestCase
         $this->actingAs($this->vendedora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/arquivos/produtos/X/a.webp', '/arquivos/produtos/X/b.webp'], 'videos' => []])->assertSessionHasNoErrors();
         $this->actingAs($this->gestora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/arquivos/produtos/X/b.webp'], 'videos' => []])->assertSessionHasNoErrors();
         $this->assertSame(['/arquivos/produtos/X/b.webp'], $p->imagens()->pluck('url')->all());
-        $this->actingAs($this->vendedora)->get('/painel/produtos')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/painel/produtos')->assertRedirect('/painel');
         $this->assertSame(1, Custo::query()->where('produtoId', $p->id)->count());
     }
 }

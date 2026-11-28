@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
@@ -30,12 +30,12 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
   const d = form.data;
   const e = form.errors as Record<string, string>;
   const texto = (k: Campo, rotulo: string, extra: { ajuda?: string; tipo?: string; placeholder?: string; linhas?: number; largo?: boolean } = {}) => (
-    <TextField label={rotulo} type={extra.tipo} value={d[k] as string} onChange={x => form.setData(k, x.target.value as never)} placeholder={extra.placeholder} multiline={!!extra.linhas} minRows={extra.linhas}
+    <TextField name={String(k)} label={rotulo} type={extra.tipo} value={d[k] as string} onChange={x => form.setData(k, x.target.value as never)} placeholder={extra.placeholder} multiline={!!extra.linhas} minRows={extra.linhas}
       error={!!e[k]} helperText={e[k] ?? extra.ajuda} sx={extra.largo ? { gridColumn: { sm: 'span 2' } } : undefined} slotProps={{ inputLabel: { shrink: true } }} />
   );
   const marca = (k: Campo, rotulo: string, ajuda?: string, largo = true) => (
     <Box sx={largo ? { gridColumn: { sm: 'span 2' } } : undefined}>
-      <FormControlLabel control={<Checkbox checked={d[k] as boolean} onChange={x => form.setData(k, x.target.checked as never)} />} label={rotulo} />
+      <FormControlLabel control={<Checkbox name={String(k)} checked={d[k] as boolean} onChange={x => form.setData(k, x.target.checked as never)} />} label={rotulo} />
       {ajuda && <FormHelperText sx={{ mt: -0.5, ml: 4 }}>{ajuda}</FormHelperText>}
     </Box>
   );
@@ -52,9 +52,9 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
           <Typography sx={{ fontWeight: 600 }}>{formatarTelefone(cfg.whatsappLoja)}</Typography>
           <Typography variant="body2" color="text.secondary">Atende as clientes de quem está sem número. <LinkSimples href="/painel/numeros" sx={{ textDecoration: 'underline' }}>Gerenciar em Números de WhatsApp</LinkSimples></Typography>
         </Box>
-        <TextField select label="Vendedor padrão para novos clientes" value={d.vendedorPadraoId} onChange={x => form.setData('vendedorPadraoId', x.target.value)} helperText="Para quem se cadastra sem link de convite." slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-          <MenuItem value="">Primeiro vendedor cadastrado</MenuItem>
-          {vendedores.map(v => <MenuItem key={v.id} value={v.id}>{v.nome}</MenuItem>)}
+        <TextField name="vendedorPadraoId" select label="Vendedor padrão para novos clientes" value={d.vendedorPadraoId} onChange={x => form.setData('vendedorPadraoId', x.target.value)} helperText="Para quem se cadastra sem link de convite." slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+          <option value="">Primeiro vendedor cadastrado</option>
+          {vendedores.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
         </TextField>
         {texto('cepsCondicional', 'CEPs atendidos pelo condicional', { linhas: 2, ajuda: 'Separe por vírgula.' })}
         {texto('cidadeCondicional', 'Cidade do condicional')}

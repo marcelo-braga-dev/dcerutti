@@ -1,6 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, CardContent, LinearProgress, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, CardContent, LinearProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import { ArrowBack, ExpandMore } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, EtiquetaTipo } from '@/Components/ui/Basicos';
@@ -120,8 +120,8 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Metas mensais</Typography>
               <Box component="form" onSubmit={e => { e.preventDefault(); formMeta.post(`/painel/vendedores/${v.id}/metas`, { preserveScroll: true, onSuccess: () => formMeta.reset('valor') }); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr auto' }, gap: 1.5, alignItems: 'start', mb: 2 }}>
-                <TextField label="Mês" type="month" value={formMeta.data.mes} onChange={e => formMeta.setData('mes', e.target.value)} error={!!em.mes} helperText={em.mes} slotProps={{ inputLabel: { shrink: true } }} />
-                <TextField label="Meta (R$)" placeholder="15000" value={formMeta.data.valor} onChange={e => formMeta.setData('valor', e.target.value)} error={!!em.valor} helperText={em.valor} />
+                <TextField name="mes" label="Mês" type="month" value={formMeta.data.mes} onChange={e => formMeta.setData('mes', e.target.value)} error={!!em.mes} helperText={em.mes} slotProps={{ inputLabel: { shrink: true } }} />
+                <TextField name="valor" label="Meta (R$)" placeholder="15000" value={formMeta.data.valor} onChange={e => formMeta.setData('valor', e.target.value)} error={!!em.valor} helperText={em.valor} />
                 <Button type="submit" variant="contained" loading={formMeta.processing}>Salvar</Button>
               </Box>
               {v.metas.length === 0 ? <Typography variant="body2" color="text.secondary">Nenhuma meta cadastrada.</Typography> : <Lista>{v.metas.map(m => <Stack key={m.id} direction="row" sx={{ py: 1, justifyContent: 'space-between' }}><span>{nomeDoMes(m.mes)}</span><strong>{brl(m.valor)}</strong></Stack>)}</Lista>}
@@ -132,11 +132,12 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
                 <>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Desativar acesso</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>O vendedor deixa de entrar no painel. Vendas e pedidos continuam registrados.</Typography>
-                  <Box component="form" onSubmit={e => { e.preventDefault(); if (confirm(`Desativar ${v.nome}?`)) desativar.post(`/painel/vendedores/${v.id}/desativar`, { preserveScroll: true }); }} sx={{ display: 'grid', gap: 1.5 }}>
+                  <Box component="form" onSubmit={e => { e.preventDefault(); desativar.post(`/painel/vendedores/${v.id}/desativar`, { preserveScroll: true }); }} sx={{ display: 'grid', gap: 1.5 }}>
                     {(v.clientes > 0 || v.pendentes > 0) && (
-                      <TextField select label={`Transferir ${[v.clientes && plural(v.clientes, 'cliente', 'clientes'), v.pendentes && plural(v.pendentes, 'pedido em aberto', 'pedidos em aberto')].filter(Boolean).join(' e ')} para`}
+                      <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="transferirPara" select label={`Transferir ${[v.clientes && plural(v.clientes, 'cliente', 'clientes'), v.pendentes && plural(v.pendentes, 'pedido em aberto', 'pedidos em aberto')].filter(Boolean).join(' e ')} para`}
                         value={desativar.data.transferirPara} onChange={e => desativar.setData('transferirPara', e.target.value)} error={!!ed.transferirPara} helperText={ed.transferirPara}>
-                        {outros.map(o => <MenuItem key={o.id} value={o.id}>{o.nome}</MenuItem>)}
+                        <option value="">Escolha…</option>
+                        {outros.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
                       </TextField>
                     )}
                     {ed.erro && <Alert severity="error">{ed.erro}</Alert>}
@@ -144,7 +145,7 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
                   </Box>
                 </>
               ) : (
-                <><Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Vendedor inativo</Typography><Button variant="contained" color="success" onClick={() => router.post(`/painel/vendedores/${v.id}/reativar`, {}, { preserveScroll: true })}>Reativar acesso</Button></>
+                <><Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Vendedor inativo</Typography><Button variant="contained" color="success" onClick={() => router.post(`/painel/vendedores/${v.id}/reativar`, {}, { preserveScroll: true })}>Reativar acesso</Button></>
               )}
             </Box>
           </Stack>

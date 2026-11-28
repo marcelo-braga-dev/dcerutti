@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, Checkbox, Chip, FormControlLabel, FormHelperText, List, ListItemButton, ListItemIcon, ListItemText, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Checkbox, Chip, FormControlLabel, FormHelperText, List, ListItemButton, ListItemIcon, ListItemText, Paper, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, EtiquetaStatus } from '@/Components/ui/Basicos';
 import { Dialogo } from '@/Components/ui/Dialogo';
@@ -55,8 +55,8 @@ export default function FormCupom({ opcoes, usado, cupom, resumo, pedidos }: Pro
           <Secao titulo="Cupom">
             {campo('codigo', 'Código', { placeholder: 'PRIMAVERA10', trava: usado, ajuda: 'De 3 a 30 letras, números ou hífen. A cliente pode digitar em maiúsculas ou minúsculas.' })}
             {campo('descricao', 'Descrição interna (opcional)', { placeholder: 'Campanha de primavera no Instagram' })}
-            <TextField select label="Tipo" value={d.tipo} disabled={usado} onChange={x => form.setData('tipo', x.target.value as TipoCupom)}>
-              {(Object.keys(TIPOS) as TipoCupom[]).map(t => <MenuItem key={t} value={t}>{TIPOS[t]}</MenuItem>)}
+            <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="tipo" select label="Tipo" value={d.tipo} disabled={usado} onChange={x => form.setData('tipo', x.target.value as TipoCupom)}>
+              {(Object.keys(TIPOS) as TipoCupom[]).map(t => <option key={t} value={t}>{TIPOS[t]}</option>)}
             </TextField>
             {d.tipo !== 'freteGratis' && campo('valor', d.tipo === 'percentual' ? 'Desconto (%)' : 'Desconto (R$)', { placeholder: d.tipo === 'percentual' ? '10' : '20,00', trava: usado })}
             {d.tipo === 'percentual' && campo('tetoDesconto', 'Teto do desconto (R$, opcional)', { placeholder: '50,00', trava: usado, ajuda: 'O desconto não passa deste valor. Em branco: sem teto.' })}
@@ -64,7 +64,7 @@ export default function FormCupom({ opcoes, usado, cupom, resumo, pedidos }: Pro
           </Secao>
           <Secao titulo="Onde vale">
             {campo('minimoCompra', 'Valor mínimo do pedido (R$, opcional)', { placeholder: '150,00', ajuda: 'Soma de todas as peças do pedido, com o desconto do vendedor e sem o frete.' })}
-            <FormControlLabel disabled={usado} control={<Checkbox checked={d.valePromocao} onChange={x => form.setData('valePromocao', x.target.checked)} />} label="Vale também para produtos em promoção e Imperdível" />
+            <FormControlLabel disabled={usado} control={<Checkbox name="valePromocao" checked={d.valePromocao} onChange={x => form.setData('valePromocao', x.target.checked)} />} label="Vale também para produtos em promoção e Imperdível" />
             <Typography variant="body2" color="text.secondary" sx={{ gridColumn: { sm: 'span 2' } }}>Abrangência: sem nada marcado abaixo, o cupom vale para a loja toda. Marcando, vale para a peça que estiver em qualquer item escolhido.</Typography>
             <SeletorMultiplo rotulo="Categorias" opcoes={opcoes.categorias} escolhidos={d.categorias} mudar={v => form.setData('categorias', v)} travado={usado} />
             <SeletorMultiplo rotulo="Marcas" opcoes={opcoes.marcas} escolhidos={d.marcas} mudar={v => form.setData('marcas', v)} travado={usado} />
@@ -77,15 +77,15 @@ export default function FormCupom({ opcoes, usado, cupom, resumo, pedidos }: Pro
             {campo('limitePorCliente', 'Usos por cliente', { type: 'number', placeholder: 'Sem limite', ajuda: 'Em branco: sem limite por cliente.' })}
           </Secao>
           <Secao titulo="Para quem">
-            <TextField select label="Quem pode aplicar" value={d.quemAplica} onChange={x => form.setData('quemAplica', x.target.value)}>
-              {Object.entries(QUEM_APLICA).map(([v, r]) => <MenuItem key={v} value={v}>{r}</MenuItem>)}
+            <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="quemAplica" select label="Quem pode aplicar" value={d.quemAplica} onChange={x => form.setData('quemAplica', x.target.value)}>
+              {Object.entries(QUEM_APLICA).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
             </TextField>
-            <FormControlLabel control={<Checkbox checked={d.somentePrimeiraCompra} onChange={x => form.setData('somentePrimeiraCompra', x.target.checked)} />} label="Só na primeira compra da cliente" />
+            <FormControlLabel control={<Checkbox name="somentePrimeiraCompra" checked={d.somentePrimeiraCompra} onChange={x => form.setData('somentePrimeiraCompra', x.target.checked)} />} label="Só na primeira compra da cliente" />
             <SeletorMultiplo rotulo="Só para estas clientes (opcional)" opcoes={opcoes.clientes} escolhidos={d.clientes} mudar={v => form.setData('clientes', v)} vazio="Todas as clientes" />
           </Secao>
           <Stack spacing={2} sx={{ borderTop: 1, borderColor: 'divider', pt: 3 }}>
             <Box>
-              <FormControlLabel control={<Checkbox checked={d.ativo} onChange={x => form.setData('ativo', x.target.checked)} />} label="Cupom ativo" />
+              <FormControlLabel control={<Checkbox name="ativo" checked={d.ativo} onChange={x => form.setData('ativo', x.target.checked)} />} label="Cupom ativo" />
               <FormHelperText>Desmarcado, ninguém consegue usar, mas o cupom continua guardado.</FormHelperText>
             </Box>
             <Box><Button type="submit" variant="contained" size="large" loading={form.processing}>{cupom ? 'Salvar cupom' : 'Criar cupom'}</Button></Box>

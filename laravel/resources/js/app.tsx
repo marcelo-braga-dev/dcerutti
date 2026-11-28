@@ -6,7 +6,9 @@ import '@fontsource/fraunces/600.css';
 import '@fontsource/plus-jakarta-sans/400.css';
 import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
+import '../css/progresso.css';
 import { createInertiaApp } from '@inertiajs/react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
 createInertiaApp({
@@ -19,7 +21,10 @@ createInertiaApp({
     return pagina() as never;
   },
   setup({ el, App, props }) {
-    createRoot(el!).render(<App {...props} />);
+    // A primeira página desenha de uma vez, antes do "load" (quem abre o link vê a página pronta, sem piscar).
+    const raiz = createRoot(el!);
+    flushSync(() => raiz.render(<App {...props} />));
   },
-  progress: { color: '#6d402a' },
+  // Sem o CSS embutido (ele traz seletores "custom", que a checagem de dados internos da loja acusa): progresso.css.
+  progress: { color: '#6d402a', includeCSS: false, showSpinner: false },
 });

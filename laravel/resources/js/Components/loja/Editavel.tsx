@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, ListSubheader, Stack, TextField, Typography } from '@mui/material';
-import { LinkOutlined, PhotoCameraOutlined, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { PhotoCameraOutlined, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material';
 import { limparLink, linkDe, linkPadrao, TEXTOS_INICIO, type CampoImagem, type CampoTexto, type ConteudoInicio, type Secao } from '@/lib/conteudo-inicio';
 import { LinkSimples } from './LinkSimples';
 import { FotoCheia } from './Vitrine';
@@ -80,9 +80,9 @@ export function LinkEditavel({ campo, rotulo = '', href, posicao = 'fora', sx, c
   const destino = e && campo ? linkDe(e.conteudo, campo) : href;
   const editar = e && campo ? (
     <Box data-editor-ui onClick={parar} sx={{ position: 'absolute', zIndex: 20, ...POSICAO[posicao] }}>
-      <Button size="small" startIcon={<LinkOutlined />} onClick={() => e.abrirLink(campo, rotulo)} title={destino ? `Leva para: ${destino}` : 'Sem link'}
+      <Button size="small" onClick={() => e.abrirLink(campo, rotulo)} title={destino ? `Leva para: ${destino}` : 'Sem link'}
         sx={{ height: 28, px: 1.25, whiteSpace: 'nowrap', borderRadius: 99, fontSize: '0.7rem', boxShadow: `0 0 0 2px ${AMARELO}`, color: 'marca.marrom-950', bgcolor: e.conteudo.links[campo] ? AMARELO : 'background.paper', '&:hover': { bgcolor: AMARELO } }}>
-        Link
+        🔗 Link
       </Button>
     </Box>
   ) : null;
@@ -116,11 +116,11 @@ export function DialogoLink({ campo, rotulo, atual, destinos, aoEscolher, aoFech
       <DialogTitle>Para onde este link leva?<Typography variant="body2" color="text.secondary">{rotulo}</Typography></DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField select label="Página da loja" value={conhecido ? valor : ''} onChange={ev => { if (ev.target.value) { setValor(ev.target.value); setErro(false); } }}>
-            <MenuItem value="">Escolher uma página…</MenuItem>
-            {destinos.flatMap(g => [<ListSubheader key={`g-${g.grupo}`}>{g.grupo}</ListSubheader>, ...g.itens.map(d => <MenuItem key={`${g.grupo}-${d.href}`} value={d.href}>{d.rotulo}</MenuItem>)])}
+          <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} select label="Página da loja" value={conhecido ? valor : ''} onChange={ev => { if (ev.target.value) { setValor(ev.target.value); setErro(false); } }}>
+            <option value="">Escolher uma página…</option>
+            {destinos.map(g => <optgroup key={g.grupo} label={g.grupo}>{g.itens.map(d => <option key={`${g.grupo}-${d.href}`} value={d.href}>{d.rotulo}</option>)}</optgroup>)}
           </TextField>
-          <TextField label="Ou digite o endereço" value={valor} onChange={ev => { setValor(ev.target.value); setErro(false); }} placeholder="/catalogo ou https://site.com.br" autoComplete="off"
+          <TextField label="Ou digite o endereço" value={valor} onChange={ev => { setValor(ev.target.value); setErro(false); }} placeholder="/catalogo ou https://site.com.br" autoComplete="off" slotProps={{ formHelperText: { role: 'alert' } }}
             error={erro} helperText={erro ? 'Endereço inválido. Use um caminho da loja (/catalogo) ou um endereço completo (https://site.com.br).' : undefined} />
           <Typography variant="caption" color="text.secondary">{padrao ? `Padrão: ${padrao}. Deixe vazio para voltar a ele.` : 'Deixe vazio para ficar sem link.'} Endereços de fora abrem em outra aba.</Typography>
         </Stack>

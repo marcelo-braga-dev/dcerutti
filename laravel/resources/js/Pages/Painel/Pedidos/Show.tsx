@@ -1,6 +1,6 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Alert, Avatar, Box, Button, Card, CardContent, CardHeader, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Card, CardContent, CardHeader, Link, Stack, TextField, Typography } from '@mui/material';
 import {
   ArrowBack, CalendarMonth, Check, Close, CreditCard, History, Inventory2, LocalOffer, LocalShipping, Person, Phone, Place, PointOfSaleOutlined,
   PersonOutlined, Schedule, ShoppingBag, StorefrontOutlined, Undo, WarningAmber, WhatsApp,
@@ -38,7 +38,7 @@ type Props = {
 function Secao({ icone, titulo, extra, tom, children }: { icone: ReactNode; titulo: string; extra?: ReactNode; tom?: 'destaque' | 'perigo'; children: ReactNode }) {
   return (
     <Card sx={{ borderColor: tom === 'destaque' ? 'primary.main' : tom === 'perigo' ? 'error.light' : 'divider', borderWidth: tom === 'destaque' ? 2 : 1 }}>
-      <CardHeader avatar={icone} title={titulo} action={extra} slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 700 } } }} sx={{ pb: 0, '& .MuiCardHeader-avatar': { color: tom === 'perigo' ? 'error.main' : 'secondary.main' }, '& .MuiCardHeader-action': { alignSelf: 'center', m: 0 } }} />
+      <CardHeader avatar={icone} title={titulo} action={extra} slotProps={{ title: { variant: 'subtitle1', component: 'h2', sx: { fontWeight: 700 } } }} sx={{ pb: 0, '& .MuiCardHeader-avatar': { color: tom === 'perigo' ? 'error.main' : 'secondary.main' }, '& .MuiCardHeader-action': { alignSelf: 'center', m: 0 } }} />
       <CardContent>{children}</CardContent>
     </Card>
   );
@@ -215,11 +215,11 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
             <Secao icone={<LocalShipping />} titulo="Pagamento e entrega">
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>{pagamento?.paga ? 'O pagamento online já marcou este pedido como pago.' : 'Para o que foi combinado fora do site. O pagamento online atualiza sozinho.'}</Typography>
               <Box component="form" onSubmit={e => { e.preventDefault(); situacao.post(`/painel/pedidos/${p.id}/situacao`, { preserveScroll: true }); }} sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-                <TextField select label="Pagamento" value={situacao.data.pagamento} onChange={e => situacao.setData('pagamento', e.target.value)}>
-                  {Object.entries(SITUACOES_PAGAMENTO).map(([valor, rotulo]) => <MenuItem key={valor} value={valor}>{rotulo}</MenuItem>)}
+                <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="pagamento" select label="Pagamento" value={situacao.data.pagamento} onChange={e => situacao.setData('pagamento', e.target.value)}>
+                  {Object.entries(SITUACOES_PAGAMENTO).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
                 </TextField>
-                <TextField select label="Entrega" value={situacao.data.entrega} onChange={e => situacao.setData('entrega', e.target.value)}>
-                  {Object.entries(SITUACOES_ENTREGA).map(([valor, rotulo]) => <MenuItem key={valor} value={valor}>{rotulo}</MenuItem>)}
+                <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="entrega" select label="Entrega" value={situacao.data.entrega} onChange={e => situacao.setData('entrega', e.target.value)}>
+                  {Object.entries(SITUACOES_ENTREGA).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
                 </TextField>
                 {(situacao.errors as Record<string, string>).erro && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{(situacao.errors as Record<string, string>).erro}</Alert>}
                 <Box sx={{ gridColumn: '1 / -1' }}><Button type="submit" variant="outlined" size="small" loading={situacao.processing}>Salvar</Button></Box>

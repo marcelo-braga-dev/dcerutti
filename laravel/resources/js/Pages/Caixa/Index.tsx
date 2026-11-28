@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Box, Button, IconButton, InputAdornment, MenuItem, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, InputAdornment, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
 import { ArrowBack, Close, Fullscreen, Search } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
@@ -160,7 +160,7 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
         <Box sx={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: { lg: 'minmax(0,1fr) 420px', xl: 'minmax(0,1fr) 460px' } }}>
           <Box component="section" sx={{ minHeight: 0, display: 'flex', flexDirection: 'column' }}>
             <Stack spacing={1.5} sx={{ flexShrink: 0, px: { xs: 2, lg: 3 }, pt: 2, pb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-              <TextField inputRef={campo} autoFocus value={f.q} onChange={e => { setF(x => ({ ...x, q: e.target.value })); setMostrar(POR_VEZ); }}
+              <TextField name="q" inputRef={campo} autoFocus value={f.q} onChange={e => { setF(x => ({ ...x, q: e.target.value })); setMostrar(POR_VEZ); }}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); aoEnter(); } if (e.key === 'Escape') setF(x => ({ ...x, q: '' })); }}
                 placeholder="Código da etiqueta, nome, referência ou cor…   (F2)" autoComplete="off"
                 slotProps={{ htmlInput: { 'aria-label': 'Buscar peça ou digitar o código' }, input: { startAdornment: <InputAdornment position="start"><Search /></InputAdornment>, endAdornment: f.q ? <IconButton aria-label="Limpar a busca" onClick={() => { setF(x => ({ ...x, q: '' })); campo.current?.focus(); }}><Close /></IconButton> : undefined, sx: { height: 56, fontSize: 18, bgcolor: 'background.paper' } } }} />
@@ -207,9 +207,9 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
               <Stack spacing={2} sx={{ px: 2.5, py: 2, borderTop: 1, borderColor: 'divider' }}>
                 <BlocoCliente cliente={cliente} escolher={c => { setCliente(c); setCupom(null); }} gestor={gestor} vendedorId={vendedorId} />
                 {gestor && vendedores && (
-                  <TextField select size="small" label="Vendido por" value={vendedorId} onChange={e => setVendedorId(e.target.value)} color={precisaVendedor ? 'warning' : undefined} focused={precisaVendedor && linhas.length > 0 ? true : undefined}>
-                    <MenuItem value="">{cliente ? 'Quem atende a cliente' : 'Escolha a vendedora'}</MenuItem>
-                    {vendedores.map(v => <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>)}
+                  <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} select size="small" label="Vendido por" value={vendedorId} onChange={e => setVendedorId(e.target.value)} color={precisaVendedor ? 'warning' : undefined} focused={precisaVendedor && linhas.length > 0 ? true : undefined}>
+                    <option value="">{cliente ? 'Quem atende a cliente' : 'Escolha a vendedora'}</option>
+                    {vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </TextField>
                 )}
                 <Box sx={{ display: 'grid', gridTemplateColumns: cupons ? '1fr 1fr' : '1fr', gap: 1.5 }}>

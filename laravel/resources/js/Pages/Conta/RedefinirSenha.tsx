@@ -22,8 +22,8 @@ export default function RedefinirSenha({ token }: { token: string }) {
           {erros.erro && <Alert severity="error" sx={{ mb: 2 }}>{erros.erro} <Link href="/esqueci-senha">Pedir novo link</Link></Alert>}
           <Box component="form" noValidate onSubmit={e => { e.preventDefault(); form.post('/redefinir-senha', { onFinish: () => form.reset('senha', 'confirmacao') }); }}>
             <Stack spacing={2.5}>
-              <TextField label="Senha nova" type="password" autoComplete="new-password" value={form.data.senha} onChange={e => form.setData('senha', e.target.value)} error={!!erros.senha} helperText={erros.senha ?? 'Pelo menos 8 caracteres.'} />
-              <TextField label="Repita a senha nova" type="password" autoComplete="new-password" value={form.data.confirmacao} onChange={e => form.setData('confirmacao', e.target.value)} error={!!erros.confirmacao} helperText={erros.confirmacao} />
+              <TextField name="senha" label="Senha nova" type="password" autoComplete="new-password" value={form.data.senha} onChange={e => form.setData('senha', e.target.value)} error={!!erros.senha} helperText={erros.senha ?? 'Pelo menos 8 caracteres.'} />
+              <TextField name="confirmacao" label="Repita a senha nova" type="password" autoComplete="new-password" value={form.data.confirmacao} onChange={e => form.setData('confirmacao', e.target.value)} error={!!erros.confirmacao} helperText={erros.confirmacao} />
               <Button type="submit" variant="contained" size="large" fullWidth loading={form.processing}>{form.processing ? 'Salvando…' : 'Salvar senha'}</Button>
             </Stack>
           </Box>

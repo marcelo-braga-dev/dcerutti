@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, IconButton, InputAdornment, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, InputAdornment, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { AutoAwesome, Check } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Foto } from '@/Components/ui/Basicos';
@@ -108,15 +108,15 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
         <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2 }}>
             <Box sx={{ gridColumn: { sm: 'span 2' }, display: 'grid', gap: 1 }}>
-              <TextField select label="Cliente" value={clienteId} onChange={e => { setClienteId(e.target.value); setErro(null); }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-                <MenuItem value="">Escolha a cliente…</MenuItem>
-                {clientes.map(c => <MenuItem key={c.id} value={c.id}>{c.nome} · {c.telefone}</MenuItem>)}
+              <TextField select label="Cliente" value={clienteId} onChange={e => { setClienteId(e.target.value); setErro(null); }} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+                <option value="">Escolha a cliente…</option>
+                {clientes.map(c => <option key={c.id} value={c.id}>{c.nome} · {c.telefone}</option>)}
               </TextField>
               {clienteId && <Box><Button size="small" variant="outlined" startIcon={<AutoAwesome />} disabled={sugerindo} onClick={sugerir}>{sugerindo ? 'Escolhendo…' : 'Sugerir automaticamente'}</Button></Box>}
               {clienteId && <Typography variant="caption" color="text.secondary">{tamanhos.length ? <>Tamanhos que ela mais usa: <strong>{tamanhos.join(' · ')}</strong> (já vêm marcados ao adicionar)</> : 'Ainda sem tamanho preferido: a cliente escolhe.'}</Typography>}
             </Box>
             <TextField label="Título" value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Novidades no seu tamanho" slotProps={{ htmlInput: { maxLength: 80 } }} />
-            <TextField select label="Vale por" value={dias} onChange={e => setDias(Number(e.target.value))}>{opcoesDias.map(d => <MenuItem key={d} value={d}>{d} dias</MenuItem>)}</TextField>
+            <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} select label="Vale por" value={dias} onChange={e => setDias(Number(e.target.value))}>{opcoesDias.map(d => <option key={d} value={d}>{d} dias</option>)}</TextField>
             {cupons && <TextField label="Cupom (opcional)" value={cupom} onChange={e => setCupom(e.target.value.toUpperCase())} placeholder="Aplicado quando ela pedir" slotProps={{ htmlInput: { maxLength: 30 } }} />}
             <TextField label="Mensagem (opcional)" multiline minRows={2} value={mensagem} onChange={e => setMensagem(e.target.value)} placeholder="Chegou a coleção nova e lembrei de você…" slotProps={{ htmlInput: { maxLength: 1000 } }} sx={{ gridColumn: { sm: 'span 2' } }} />
           </Card>
@@ -152,9 +152,9 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
                       <Stack spacing={1} sx={{ minWidth: 0, fontSize: 14 }}>
                         <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}><Typography noWrap sx={{ fontSize: 14 }}>{i.peca.nome}</Typography><Button size="small" onClick={() => setItens(x => x.filter(y => y.peca.id !== i.peca.id))} sx={{ p: 0, minWidth: 0, fontSize: 12, color: 'text.secondary', textDecoration: 'underline' }}>tirar</Button></Stack>
                         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                          <TextField select size="small" value={i.varianteId ?? ''} onChange={e => mudar(i.peca.id, { varianteId: e.target.value ? Number(e.target.value) : null })} slotProps={{ select: { displayEmpty: true }, htmlInput: { 'aria-label': 'Tamanho' } }} sx={{ minWidth: 170 }}>
-                            <MenuItem value="">Ela escolhe o tamanho</MenuItem>
-                            {i.peca.variantes.map(v => <MenuItem key={v.id} value={v.id}>Tam. {v.tamanho}</MenuItem>)}
+                          <TextField select size="small" value={i.varianteId ?? ''} onChange={e => mudar(i.peca.id, { varianteId: e.target.value ? Number(e.target.value) : null })} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': 'Tamanho' } }} sx={{ minWidth: 170 }}>
+                            <option value="">Ela escolhe o tamanho</option>
+                            {i.peca.variantes.map(v => <option key={v.id} value={v.id}>Tam. {v.tamanho}</option>)}
                           </TextField>
                           <TextField size="small" value={i.pct} onChange={e => mudar(i.peca.id, { pct: e.target.value })} placeholder="0" slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': 'Desconto em %' }, input: { endAdornment: <InputAdornment position="end">% off</InputAdornment> } }} sx={{ width: 110 }} />
                           <Typography variant="caption">{especial ? <><s>{brl(i.peca.preco)}</s> <Box component="strong" sx={{ color: 'imperdivel.main' }}>{brl(especial)}</Box></> : brl(i.peca.preco)}</Typography>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Accordion, AccordionDetails, AccordionSummary, Badge, Box, Button, Chip, Drawer, Fab, IconButton, LinearProgress, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Badge, Box, Button, Chip, Drawer, Fab, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { Close, ExpandMore, Tune, WhatsApp } from '@mui/icons-material';
 import LojaLayout from '@/Layouts/LojaLayout';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
@@ -23,8 +23,8 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
   const nFiltros = contarFiltros(f);
   const parcelas = loja?.parcelas ?? 0;
   const ordem = (
-    <TextField select size="small" label="Ordenar por" value={f.ordem} onChange={e => router.visit(urlCatalogo(f, { ordem: e.target.value as Filtros['ordem'] }), { preserveScroll: true })} sx={{ minWidth: 200 }}>
-      {ORDENS.map(o => <MenuItem key={o.valor} value={o.valor}>{o.rotulo}</MenuItem>)}
+    <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="ordem" select size="small" label="Ordenar por" value={f.ordem} onChange={e => router.visit(urlCatalogo(f, { ordem: e.target.value as Filtros['ordem'] }), { preserveScroll: true })} sx={{ minWidth: 200 }}>
+      {ORDENS.map(o => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
     </TextField>
   );
 
@@ -40,7 +40,7 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
         <Stack direction="row" sx={{ mt: 1.5, flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2 }}>
           <Box>
             <Typography component="h1" sx={{ ...estiloTitulo, fontSize: { xs: '2.25rem', sm: '3rem' }, lineHeight: 1 }}>{titulo}</Typography>
-            <Typography color="text.secondary" sx={{ mt: 1 }}>{total.toLocaleString('pt-BR')} {total === 1 ? 'peça' : 'peças'}{parcelas > 1 ? ` · em até ${parcelas}x` : ''}</Typography>
+            <Typography color="text.secondary" sx={{ mt: 1 }}><span>{`${total.toLocaleString('pt-BR')} ${total === 1 ? 'peça' : 'peças'}`}</span>{parcelas > 1 ? ` · em até ${parcelas}x` : ''}</Typography>
           </Box>
           <Box sx={{ display: { xs: 'none', lg: 'block' } }}>{ordem}</Box>
         </Stack>

@@ -31,7 +31,7 @@ class PainelVendedoresTest extends TestCase
         $this->assertSame(['vendedor', '(49) 99911-2233'], [$bia->papel->value, $bia->telefone]);
         $this->assertSame(12000.0, (float) Meta::query()->where('vendedorId', $bia->id)->where('mes', Datas::mes())->value('valor'));
         $this->actingAs($this->gestora)->post('/painel/vendedores', ['nome' => 'Outra', 'email' => 'bia@loja.com', 'senha' => 'senha-forte-1'])->assertSessionHasErrors(['email' => 'Este e-mail já está em uso.']);
-        $this->actingAs($this->vendedora)->get('/painel/vendedores')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/painel/vendedores')->assertRedirect('/painel');
     }
 
     public function test_desativar_exige_transferir_e_leva_clientes_e_pedidos_em_aberto(): void

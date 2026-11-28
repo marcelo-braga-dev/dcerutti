@@ -233,9 +233,9 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                 {!usuario && <Alert severity="info">Para enviar o pedido, <LinkSimples href="/entrar?volta=%2Fsacola" sx={{ textDecoration: 'underline', fontWeight: 600 }}>entre na sua conta</LinkSimples>.</Alert>}
                 <Box>
                   <Typography sx={{ fontSize: 14, fontWeight: 700, color: 'marca.marrom-950', mb: 1 }}>Como você quer receber?</Typography>
-                  <ToggleButtonGroup exclusive fullWidth value={modo} onChange={(_, v) => { if (v) { setModo(v); setErro(null); } }} sx={{ bgcolor: 'background.paper', borderRadius: 99, p: 0.5, '& .MuiToggleButton-root': { border: 0, borderRadius: '99px !important', height: 44, fontWeight: 600, textTransform: 'none' }, '& .Mui-selected': { bgcolor: 'marca.marrom-950 !important', color: 'marca.creme !important' } }}>
-                    <ToggleButton value="compra">Pedido</ToggleButton>
-                    <ToggleButton value="condicional">Condicional</ToggleButton>
+                  <ToggleButtonGroup role="tablist" exclusive fullWidth value={modo} onChange={(_, v) => { if (v) { setModo(v); setErro(null); } }} sx={{ bgcolor: 'background.paper', borderRadius: 99, p: 0.5, '& .MuiToggleButton-root': { border: 0, borderRadius: '99px !important', height: 44, fontWeight: 600, textTransform: 'none' }, '& .Mui-selected': { bgcolor: 'marca.marrom-950 !important', color: 'marca.creme !important' } }}>
+                    <ToggleButton value="compra" role="tab" aria-selected={modo === 'compra'}>Pedido</ToggleButton>
+                    <ToggleButton value="condicional" role="tab" aria-selected={modo === 'condicional'}>Condicional</ToggleButton>
                   </ToggleButtonGroup>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{modo === 'compra' ? 'Você compra as peças e combina pagamento e entrega.' : `Receba em casa em ${cidadeCondicional}, prove e pague só o que ficar.`}</Typography>
                 </Box>

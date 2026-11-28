@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Dialog, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, IconButton, Stack, TextField, Typography } from '@mui/material';
 import { Check, Close, CreditCard, Payments, Pix, WhatsApp } from '@mui/icons-material';
 import { conferirPagamentos, FORMAS, rotuloForma, type FormaPagamento, type Pagamento } from '@/lib/caixa';
 import { brl, lerValor } from '@/lib/dinheiro';
@@ -69,8 +69,8 @@ export function Cobrar({ total, parcelasMax, pendente, erro, confirmar, fechar }
                 <TextField label="Valor nesta forma" value={t.valor} slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { startAdornment: <Box component="span" sx={{ mr: 1, color: 'text.secondary' }}>R$</Box> } }}
                   onChange={e => { const v = e.target.value; mudarTexto(i, { valor: v }); const n = lerValor(v); if (n >= 0) mudar(i, { valor: centavos(n) }); }} />
                 {p.forma === 'credito' && (
-                  <TextField select label="Parcelas" value={p.parcelas ?? 1} onChange={e => mudar(i, { parcelas: Number(e.target.value) })}>
-                    {Array.from({ length: parcelasMax }, (_, k) => k + 1).map(n => <MenuItem key={n} value={n}>{n === 1 ? 'À vista' : `${n}x de ${brl(p.valor / n)}`}</MenuItem>)}
+                  <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} select label="Parcelas" value={p.parcelas ?? 1} onChange={e => mudar(i, { parcelas: Number(e.target.value) })}>
+                    {Array.from({ length: parcelasMax }, (_, k) => k + 1).map(n => <option key={n} value={n}>{n === 1 ? 'À vista' : `${n}x de ${brl(p.valor / n)}`}</option>)}
                   </TextField>
                 )}
                 {p.forma === 'dinheiro' && (
@@ -115,7 +115,7 @@ export function VendaConcluida({ codigo, total, troco, comprovante, telefone, no
   const [copiado, setCopiado] = useState(false);
   const valido = fone.replace(/\D/g, '').length >= 10;
   return (
-    <Dialog open onClose={novaVenda} fullWidth maxWidth="xs" aria-label="Venda registrada" slotProps={{ paper: { sx: { bgcolor: 'marca.creme', p: { xs: 3, sm: 4 }, textAlign: 'center' } } }}>
+    <Dialog open onClose={novaVenda} fullWidth maxWidth="xs" slotProps={{ paper: { 'aria-label': 'Venda registrada', sx: { bgcolor: 'marca.creme', p: { xs: 3, sm: 4 }, textAlign: 'center' } } }}>
       <Stack spacing={3}>
         <Box sx={{ mx: 'auto', width: 64, height: 64, borderRadius: '50%', bgcolor: 'success.main', color: 'marca.creme', display: 'grid', placeItems: 'center' }}><Check sx={{ fontSize: 34 }} /></Box>
         <Box>

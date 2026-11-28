@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import { DragIndicator } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
@@ -90,7 +90,7 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
         {(erro || errors.erro) && <Alert severity="error">{erro ?? errors.erro}</Alert>}
         {flash.sucesso && <Alert severity="warning">{flash.sucesso}</Alert>}
         {pendencias.map(p => (
-          <Alert key={p.id} severity="warning" action={<Button size="small" color="inherit" onClick={() => postar(`/painel/numeros/vinculos/${p.id}/conexao`, { estado: 'desconectado' })}>Já desconectei</Button>}>
+          <Alert key={p.id} role="status" severity="warning" action={<Button size="small" color="inherit" onClick={() => postar(`/painel/numeros/vinculos/${p.id}/conexao`, { estado: 'desconectado' })}>Já desconectei</Button>}>
             <strong>Desconectar {p.nome}</strong> do número {p.numero}, {formatarTelefone(p.telefone)}, em Aparelhos conectados no WhatsApp. Saiu {tempoDesde(p.desde)}.
           </Alert>
         ))}
@@ -106,9 +106,9 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                   <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>{p.nome} {p.semNumero && <Box component="span" title="Sem número" sx={{ color: 'secondary.main' }}>⚠</Box>}</Typography>
                   <Typography variant="caption" color="text.secondary">{p.papel === 'gestor' ? 'Gestor' : plural(p.clientes, 'cliente', 'clientes')}</Typography>
                 </Alca>
-                <TextField select size="small" fullWidth value="" onChange={e => { const n = emUso.find(x => x.id === Number(e.target.value)); if (n) ligar(n, p); }} slotProps={{ select: { displayEmpty: true }, htmlInput: { 'aria-label': `Ligar ${p.nome} a um número` } }} sx={{ mt: 1 }}>
-                  <MenuItem value="">Ligar a um número…</MenuItem>
-                  {emUso.filter(n => !n.vinculos.some(v => v.usuarioId === p.id)).map(n => <MenuItem key={n.id} value={n.id}>{n.apelido}</MenuItem>)}
+                <TextField select size="small" fullWidth value="" onChange={e => { const n = emUso.find(x => x.id === Number(e.target.value)); if (n) ligar(n, p); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Ligar ${p.nome} a um número` } }} sx={{ mt: 1 }}>
+                  <option value="">Ligar a um número…</option>
+                  {emUso.filter(n => !n.vinculos.some(v => v.usuarioId === p.id)).map(n => <option key={n.id} value={n.id}>{n.apelido}</option>)}
                 </TextField>
               </Box>
             ))}
@@ -137,9 +137,9 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                         {!v.principal && v.papel === 'vendedor' && n.status === 'ativo' && <Button size="small" sx={link} onClick={() => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId })}>Tornar principal</Button>}
                         <Button size="small" color="error" sx={link} onClick={() => pedirRemocao(n, v)}>Remover</Button>
                         {emUso.length > 1 && (
-                          <TextField select size="small" variant="standard" value="" onChange={e => { const alvo = emUso.find(x => x.id === Number(e.target.value)); if (alvo) setPerguntaMover({ origem: n, destino: alvo, vinculo: v }); }} slotProps={{ select: { displayEmpty: true }, htmlInput: { 'aria-label': `Mover ${v.nome} para outro número` } }} sx={{ fontSize: 12, minWidth: 90 }}>
-                            <MenuItem value="">Mover…</MenuItem>
-                            {emUso.filter(x => x.id !== n.id && !x.vinculos.some(y => y.usuarioId === v.usuarioId)).map(x => <MenuItem key={x.id} value={x.id}>{x.apelido}</MenuItem>)}
+                          <TextField select size="small" variant="standard" value="" onChange={e => { const alvo = emUso.find(x => x.id === Number(e.target.value)); if (alvo) setPerguntaMover({ origem: n, destino: alvo, vinculo: v }); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Mover ${v.nome} para outro número` } }} sx={{ fontSize: 12, minWidth: 90 }}>
+                            <option value="">Mover…</option>
+                            {emUso.filter(x => x.id !== n.id && !x.vinculos.some(y => y.usuarioId === v.usuarioId)).map(x => <option key={x.id} value={x.id}>{x.apelido}</option>)}
                           </TextField>
                         )}
                       </Stack>
@@ -180,9 +180,9 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                 {remover.vinculo.conexao === 'conectado' && <li><strong>O aparelho continua conectado</strong> até você desconectar no WhatsApp. Fica uma pendência no topo desta página.</li>}
               </Box>
               {remover.impacto.podeTransferir && (
-                <TextField select label="Carteira" value={transferir} onChange={e => setTransferir(e.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-                  <MenuItem value="">Manter com {remover.vinculo.nome.split(' ')[0]}</MenuItem>
-                  {remover.impacto.vendedoras.map(v => <MenuItem key={v.id} value={v.id}>Transferir para {v.name}</MenuItem>)}
+                <TextField select label="Carteira" value={transferir} onChange={e => setTransferir(e.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+                  <option value="">Manter com {remover.vinculo.nome.split(' ')[0]}</option>
+                  {remover.impacto.vendedoras.map(v => <option key={v.id} value={v.id}>Transferir para {v.name}</option>)}
                 </TextField>
               )}
               <TextField label="Motivo (opcional)" value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Férias, troca de função…" slotProps={{ htmlInput: { maxLength: 200 } }} />

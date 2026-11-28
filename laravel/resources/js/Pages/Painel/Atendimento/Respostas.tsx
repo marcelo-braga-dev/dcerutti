@@ -11,9 +11,9 @@ function FormResposta({ r, gestor }: { r?: Resposta; gestor: boolean }) {
   const e = form.errors as Record<string, string>;
   return (
     <Stack component="form" spacing={1.5} sx={{ mt: r ? 1 : 0 }} onSubmit={(ev: React.FormEvent) => { ev.preventDefault(); form.post('/painel/atendimento/respostas', { preserveScroll: true, onSuccess: () => { if (!r) form.reset(); } }); }}>
-      <TextField size="small" label="Título" value={form.data.titulo} onChange={x => form.setData('titulo', x.target.value)} placeholder="Boas-vindas" error={!!e.titulo} helperText={e.titulo} />
-      <TextField label="Texto" multiline minRows={r ? 3 : 4} value={form.data.texto} onChange={x => form.setData('texto', x.target.value)} placeholder="Oi, {nome}! Aqui é {vendedora}…" error={!!e.texto} helperText={e.texto} />
-      {!r && gestor && <FormControlLabel control={<Checkbox checked={form.data.daLoja} onChange={x => form.setData('daLoja', x.target.checked)} />} label="Disponível para toda a equipe" />}
+      <TextField name="titulo" size="small" label="Título" value={form.data.titulo} onChange={x => form.setData('titulo', x.target.value)} placeholder="Boas-vindas" error={!!e.titulo} helperText={e.titulo} />
+      <TextField name="texto" label="Texto" multiline minRows={r ? 3 : 4} value={form.data.texto} onChange={x => form.setData('texto', x.target.value)} placeholder="Oi, {nome}! Aqui é {vendedora}…" error={!!e.texto} helperText={e.texto} />
+      {!r && gestor && <FormControlLabel control={<Checkbox name="daLoja" checked={form.data.daLoja} onChange={x => form.setData('daLoja', x.target.checked)} />} label="Disponível para toda a equipe" />}
       {e.erro && <Alert severity="error">{e.erro}</Alert>}
       <Stack direction="row" spacing={1}>
         <Button type="submit" variant={r ? 'outlined' : 'contained'} loading={form.processing}>{r ? 'Salvar' : 'Criar resposta'}</Button>

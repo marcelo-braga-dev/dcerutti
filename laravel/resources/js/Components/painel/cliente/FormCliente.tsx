@@ -1,5 +1,5 @@
 import { useForm } from '@inertiajs/react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, TextField, Typography } from '@mui/material';
 import { formatarTelefone, formatarCep } from '@/lib/telefone';
 import { formatarCpf } from '@/lib/cpf';
 import { aceitaOfertas } from '@/lib/pos-venda';
@@ -35,12 +35,13 @@ export function FormCliente({ cliente, vendedores, gestor }: { cliente: ClienteF
       {campo('instagram', 'Instagram (opcional)', { placeholder: '@usuario' })}
       {campo('preferencias', 'Preferências', { placeholder: 'Tricôs · Tam. M' })}
       <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
-        <FormControlLabel control={<Checkbox checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Aceita receber ofertas" />
+        <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Aceita receber ofertas" />
         <FormHelperText sx={{ mt: -0.5 }}>Marque só se ela pediu ou concordou. Desmarcado, ela sai da fila de ofertas; contato sobre o próprio pedido continua.</FormHelperText>
       </Box>
       {vendedores && (
-        <TextField select label="Vendedor que atende" value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)} error={!!erros.vendedorId} helperText={erros.vendedorId} sx={{ gridColumn: { sm: '1 / -1' } }}>
-          {vendedores.map(v => <MenuItem key={v.id} value={v.id}>{v.nome}</MenuItem>)}
+        <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="vendedorId" select label="Vendedor que atende" value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)} error={!!erros.vendedorId} helperText={erros.vendedorId} sx={{ gridColumn: { sm: '1 / -1' } }}>
+          <option value="">Escolha…</option>
+          {vendedores.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
         </TextField>
       )}
       <Box component="fieldset" sx={{ gridColumn: { sm: '1 / -1' }, border: 0, borderTop: 1, borderColor: 'divider', p: 0, pt: 2.5, m: 0, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>

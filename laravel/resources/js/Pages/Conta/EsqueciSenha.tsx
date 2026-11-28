@@ -14,7 +14,7 @@ export default function EsqueciSenha() {
       {flash.sucesso ? <Alert severity="success">{flash.sucesso}</Alert> : (
         <Box component="form" noValidate onSubmit={e => { e.preventDefault(); form.post('/esqueci-senha'); }}>
           <Stack spacing={2.5}>
-            <TextField label="E-mail" type="email" autoComplete="email" value={form.data.email} onChange={e => form.setData('email', e.target.value)} error={!!form.errors.email} helperText={form.errors.email} />
+            <TextField name="email" label="E-mail" type="email" autoComplete="email" value={form.data.email} onChange={e => form.setData('email', e.target.value)} error={!!form.errors.email} helperText={form.errors.email} />
             <Button type="submit" variant="contained" size="large" fullWidth loading={form.processing}>{form.processing ? 'Enviando…' : 'Enviar link'}</Button>
           </Stack>
         </Box>

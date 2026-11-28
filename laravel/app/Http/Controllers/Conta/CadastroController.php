@@ -28,9 +28,6 @@ use function Illuminate\Support\defer;
 /** A cliente cria a conta pela loja (src/app/(conta)/cadastro, acoes/conta.ts → cadastrarCliente). */
 class CadastroController extends Controller
 {
-    /** Cadastros concluídos por conexão (CADASTRO_POR_IP): 5 por hora. */
-    private const POR_IP = 5;
-
     public function show(Request $request): Response
     {
         $vendedores = User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']);
@@ -46,7 +43,7 @@ class CadastroController extends Controller
     public function store(Request $request, Contas $contas, Config $config, Notificacoes $notificacoes): RedirectResponse
     {
         $chave = 'cadastro:ip:'.$request->ip();
-        if (RateLimiter::tooManyAttempts($chave, self::POR_IP)) {
+        if (RateLimiter::tooManyAttempts($chave, (int) config('services.cadastro_por_ip'))) {
             throw ValidationException::withMessages(['erro' => 'Muitos cadastros a partir desta conexão. Tente de novo em '.max(1, (int) ceil(RateLimiter::availableIn($chave) / 60)).' min.']);
         }
         $d = $request->validate([

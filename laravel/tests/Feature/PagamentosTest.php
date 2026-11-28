@@ -466,7 +466,7 @@ class PagamentosTest extends TestCase
         $this->falso()->simularPagamento($c->mpOrderId, ['meio' => 'pix', 'tipoMeio' => 'bank_transfer', 'taxa' => 1.09]);
         $this->avisar($c->mpOrderId);
         $this->actingAs($this->vendedora)->get("/painel/pedidos/{$p->id}")->assertInertia(fn (AssertableInertia $x) => $x->where('pagamento.paga.status', 'aprovada')->where('pagamento.paga.valor', 110)->where('pagamento.podeEstornar', false));
-        $this->get('/painel/pagamentos')->assertForbidden();
+        $this->get('/painel/pagamentos')->assertRedirect('/painel');
         $this->actingAs($this->gestora)->get('/painel/pagamentos?status=pagas')->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Pagamentos/Index')->where('lista.0.id', $c->id)
             ->where('resumo.bruto', 110)->where('resumo.taxas', 1.09)->where('resumo.liquido', 108.91));
 

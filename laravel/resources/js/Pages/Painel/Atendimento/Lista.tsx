@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
@@ -30,12 +30,12 @@ export default function Lista({ filtros: f, total, lista, contagem, vendedores }
       </Stack>
       <Stack component="form" direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mb: 3 }} onSubmit={(e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const d = new FormData(e.currentTarget); router.visit(url({ q: String(d.get('q') || '') || null, canal: String(d.get('canal') || '') || null, vendedor: String(d.get('vendedor') || '') || null, pagina: null })); }}>
         <TextField name="q" size="small" defaultValue={f.q} placeholder="Nome, WhatsApp, @ ou código" slotProps={{ htmlInput: { 'aria-label': 'Buscar' } }} sx={{ flex: 1, minWidth: 200 }} />
-        <TextField select name="canal" size="small" defaultValue={f.canal ?? ''} slotProps={{ select: { displayEmpty: true }, htmlInput: { 'aria-label': 'Canal' } }} sx={{ minWidth: 170 }}>
-          <MenuItem value="">Todos os canais</MenuItem>{(Object.keys(CANAIS) as Canal[]).map(c => <MenuItem key={c} value={c}>{CANAIS[c]}</MenuItem>)}
+        <TextField select name="canal" size="small" defaultValue={f.canal ?? ''} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': 'Canal' } }} sx={{ minWidth: 170 }}>
+          <option value="">Todos os canais</option>{(Object.keys(CANAIS) as Canal[]).map(c => <option key={c} value={c}>{CANAIS[c]}</option>)}
         </TextField>
         {gestor && (
-          <TextField select name="vendedor" size="small" defaultValue={f.vendedor ?? ''} slotProps={{ select: { displayEmpty: true }, htmlInput: { 'aria-label': 'Quem atende' } }} sx={{ minWidth: 170 }}>
-            <MenuItem value="">Toda a equipe</MenuItem><MenuItem value="nenhum">Sem responsável</MenuItem>{vendedores.map(v => <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>)}
+          <TextField select name="vendedor" size="small" defaultValue={f.vendedor ?? ''} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': 'Quem atende' } }} sx={{ minWidth: 170 }}>
+            <option value="">Toda a equipe</option><option value="nenhum">Sem responsável</option>{vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </TextField>
         )}
         <Button type="submit" variant="outlined">Filtrar</Button>

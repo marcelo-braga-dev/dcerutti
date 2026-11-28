@@ -13,9 +13,9 @@ export function FormNumero({ numero, aoConcluir }: { numero?: { id: number; tele
   };
   return (
     <Stack component="form" spacing={2} noValidate onSubmit={enviar}>
-      <TextField label="WhatsApp" type="tel" placeholder="(49) 99999-9999" value={form.data.telefone} onChange={x => form.setData('telefone', formatarTelefone(x.target.value))} error={!!e.telefone} helperText={e.telefone} />
-      <TextField label="Nome do número" placeholder="Loja Centro" value={form.data.apelido} onChange={x => form.setData('apelido', x.target.value)} error={!!e.apelido} helperText={e.apelido ?? 'Como a equipe reconhece este número.'} />
-      <TextField label="Observação (opcional)" multiline minRows={2} placeholder="Chip na gaveta do caixa, celular da loja…" value={form.data.observacao} onChange={x => form.setData('observacao', x.target.value)} error={!!e.observacao} helperText={e.observacao} />
+      <TextField name="telefone" label="WhatsApp" type="tel" placeholder="(49) 99999-9999" value={form.data.telefone} onChange={x => form.setData('telefone', formatarTelefone(x.target.value))} error={!!e.telefone} helperText={e.telefone} />
+      <TextField name="apelido" label="Nome do número" placeholder="Loja Centro" value={form.data.apelido} onChange={x => form.setData('apelido', x.target.value)} error={!!e.apelido} helperText={e.apelido ?? 'Como a equipe reconhece este número.'} />
+      <TextField name="observacao" label="Observação (opcional)" multiline minRows={2} placeholder="Chip na gaveta do caixa, celular da loja…" value={form.data.observacao} onChange={x => form.setData('observacao', x.target.value)} error={!!e.observacao} helperText={e.observacao} />
       {e.erro && <Box sx={{ color: 'error.main', fontSize: 14 }}>{e.erro}</Box>}
       <Box><Button type="submit" variant="contained" loading={form.processing}>{numero ? 'Salvar' : 'Cadastrar número'}</Button></Box>
     </Stack>

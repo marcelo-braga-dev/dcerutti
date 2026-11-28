@@ -165,7 +165,7 @@ class RetaguardaTest extends TestCase
         $t = $this->produtoDeTeste(['M' => 5], 100, 40);
         $p = $this->criarPedido([['varianteId' => $t['v']['M'], 'quantidade' => 2]]);
         $this->pedidos()->confirmar($p['id'], [], $this->vendedora->id);
-        $this->actingAs($this->vendedora)->get('/painel/resultados')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/painel/resultados')->assertRedirect('/painel');
         $this->actingAs($this->gestora)->get('/painel/resultados')->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Resultados')
             ->where('r.receita', 200)->where('r.custo', 80)->where('r.lucro', 120)->where('r.vendas', 1)->where('r.porProduto.0.lucro', 120));
         $this->get('/painel/resultados?mes=2020-01')->assertInertia(fn (AssertableInertia $x) => $x->where('r.vendas', 0));
@@ -178,7 +178,7 @@ class RetaguardaTest extends TestCase
         AtividadeEquipe::query()->create(['usuarioId' => $this->vendedora->id, 'tipo' => 'cliente_cadastrado', 'criadoEm' => now()]);
         $this->actingAs($this->gestora)->get('/painel/equipe')->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Equipe')
             ->where('linhas.0.resumo.clientes', 1)->where('linhas.0.vendido', 200)->where('total', 1));
-        $this->actingAs($this->vendedora)->get('/painel/equipe')->assertForbidden();
+        $this->actingAs($this->vendedora)->get('/painel/equipe')->assertRedirect('/painel');
     }
 
     /** Planilha .xlsx mínima, montada à mão (o formato é um zip de XMLs). */

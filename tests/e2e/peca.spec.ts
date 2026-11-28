@@ -52,7 +52,7 @@ test.describe('Link da peça', () => {
 
     await ana.goto('/painel/atendimento');
     await ana.getByRole('link', { name: nome }).click();
-    await expect(ana.getByText('Link da peça')).toBeVisible();
+    await expect(ana.getByText('Link da peça', { exact: true }).first()).toBeVisible();
     await expect(ana.getByText(/Número informado pela própria pessoa/)).toBeVisible();
     await expect(ana.getByText('Total das peças')).toBeVisible();
     await expect(ana.getByRole('button', { name: 'Criar pedido' })).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Box, Button, Checkbox, Dialog, FormControlLabel, IconButton, Stack, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Check, Close, IosShare } from '@mui/icons-material';
 import { FotoCheia, estiloTitulo } from '@/Components/loja/Vitrine';
@@ -31,11 +31,12 @@ export function gravarContato(nome: string, telefone: string) {
 export function Gaveta({ titulo, aberta, fechar, children, largura = 'sm' }: { titulo: string; aberta: boolean; fechar: () => void; children: ReactNode; largura?: 'sm' | 'md' }) {
   const tema = useTheme();
   const celular = useMediaQuery(tema.breakpoints.down('sm'));
+  const idTitulo = useId();
   return (
-    <Dialog open={aberta} onClose={fechar} fullWidth maxWidth={largura} aria-label={titulo}
+    <Dialog open={aberta} onClose={fechar} fullWidth maxWidth={largura} aria-labelledby={idTitulo}
       slotProps={{ paper: { sx: { bgcolor: 'marca.creme', borderRadius: celular ? '24px 24px 0 0' : 6, m: celular ? 0 : 2, maxHeight: '92dvh', ...(celular ? { position: 'fixed', bottom: 0, left: 0, right: 0, width: '100%', maxWidth: '100%' } : {}) } } }}>
       <Box sx={{ position: 'sticky', top: 0, zIndex: 1, bgcolor: 'marca.creme', px: 2.5, py: 1.5, borderBottom: 1, borderColor: 'marca.borda', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Typography component="h2" sx={{ ...estiloTitulo, fontSize: '1.25rem' }}>{titulo}</Typography>
+        <Typography id={idTitulo} component="h2" sx={{ ...estiloTitulo, fontSize: '1.25rem' }}>{titulo}</Typography>
         <IconButton onClick={fechar} aria-label={`Fechar: ${titulo}`}><Close /></IconButton>
       </Box>
       {children}
@@ -125,11 +126,12 @@ export function Compartilhar({ titulo }: { titulo: string }) {
 }
 
 /** Um tamanho: botão quando há estoque; riscado quando esgotado. */
-export function BotaoTamanho({ tamanho, ativo, esgotado, destaque, grande, rotulo, onClick }: { tamanho: string; ativo?: boolean; esgotado?: boolean; destaque?: boolean; grande?: boolean; rotulo?: string; onClick?: () => void }) {
+/** Botão de tamanho. `radio`: escolha única dentro de um `radiogroup` (página da peça); sem ele, liga e desliga (vitrine). */
+export function BotaoTamanho({ tamanho, ativo, esgotado, destaque, grande, rotulo, radio, onClick }: { tamanho: string; ativo?: boolean; esgotado?: boolean; destaque?: boolean; grande?: boolean; rotulo?: string; radio?: boolean; onClick?: () => void }) {
   const sx = { minWidth: grande ? 48 : 36, height: grande ? 48 : 36, px: 0.75, borderRadius: grande ? 3 : 2, fontSize: grande ? 14 : 12, fontWeight: 600, border: 1 };
   if (esgotado) return <Box component="span" title="Esgotado" sx={{ ...sx, display: 'grid', placeItems: 'center', borderColor: 'marca.borda', color: 'marca.borda-forte', textDecoration: 'line-through' }}><span aria-hidden>{tamanho}</span><Box component="span" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{tamanho} esgotado</Box></Box>;
   return (
-    <Box component="button" type="button" aria-pressed={ativo} aria-label={rotulo} onClick={onClick}
+    <Box component="button" type="button" {...(radio ? { role: 'radio', 'aria-checked': !!ativo } : { 'aria-pressed': ativo })} aria-label={rotulo} onClick={onClick}
       sx={{ ...sx, cursor: 'pointer', fontFamily: 'inherit', bgcolor: ativo ? 'marca.marrom-950' : 'marca.card', color: ativo ? 'marca.creme' : 'marca.marrom-950', borderColor: ativo || destaque ? 'marca.marrom-950' : 'marca.borda-forte', '&:hover': { borderColor: 'marca.marrom-950' } }}>
       {tamanho}
     </Box>

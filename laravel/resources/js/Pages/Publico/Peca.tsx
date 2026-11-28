@@ -146,7 +146,7 @@ function QueroPeca({ chave, p, duvida }: { chave: string; p: P; duvida: string }
         <Stack direction="row" useFlexGap role="radiogroup" aria-label="Tamanho" sx={{ flexWrap: 'wrap', gap: 1 }}>
           {p.tamanhos.map(t => {
             const v = p.variantes.find(x => x.tamanho === t.tamanho);
-            return v ? <BotaoTamanho key={t.tamanho} tamanho={t.tamanho} grande ativo={v.id === varianteId} onClick={() => { setVarianteId(v.id); setAviso(null); }} />
+            return v ? <BotaoTamanho key={t.tamanho} tamanho={t.tamanho} grande radio ativo={v.id === varianteId} onClick={() => { setVarianteId(v.id); setAviso(null); }} />
               : <BotaoTamanho key={t.tamanho} tamanho={t.tamanho} grande esgotado />;
           })}
         </Stack>

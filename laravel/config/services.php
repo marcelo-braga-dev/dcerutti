@@ -44,6 +44,9 @@ return [
      * Pagamento online (docs/27). `gateway` = 'falso' liga o Mercado Pago simulado (nunca vale na produção: `producao`
      * ou banco terminado em _producao). Credenciais só no .env.
      */
+    /** Cadastros concluídos por conexão, por hora (CADASTRO_POR_IP). No desenvolvimento, alto para os testes ponta a ponta. */
+    'cadastro_por_ip' => (int) env('CADASTRO_POR_IP') ?: 5,
+
     'pagamento' => [
         'gateway' => env('PAGAMENTO_GATEWAY'),
         'producao' => (bool) env('PAGAMENTO_PRODUCAO', false),

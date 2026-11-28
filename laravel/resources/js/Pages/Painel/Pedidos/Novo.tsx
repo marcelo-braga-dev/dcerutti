@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  Alert, Autocomplete, Avatar, Badge, Box, Button, Card, CardContent, CardHeader, Chip, IconButton, InputAdornment, Link, Stack, Step, StepButton, Stepper, TextField, Typography,
+  Alert, Avatar, Badge, Box, Button, Card, CardContent, CardHeader, Chip, IconButton, InputAdornment, Link, Stack, Step, StepButton, Stepper, TextField, Typography,
 } from '@mui/material';
 import { Add, ArrowBack, Check, Checkroom, DeleteOutlined, InfoOutlined, Inventory2, LocalOffer, Person, PointOfSaleOutlined, Remove, Search, ShoppingBag, WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
@@ -23,7 +23,7 @@ type Resposta = { ok: true; pedidoId: string; codigo: string; tipo: 'compra' | '
 function Secao({ id, icone, titulo, extra, children, sx }: { id: string; icone: ReactNode; titulo: string; extra?: ReactNode; children: ReactNode; sx?: object }) {
   return (
     <Card id={id} sx={{ scrollMarginTop: 80, ...sx }}>
-      <CardHeader avatar={icone} title={titulo} action={extra} slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 700 } } }} sx={{ pb: 0, '& .MuiCardHeader-avatar': { color: 'secondary.main' }, '& .MuiCardHeader-action': { alignSelf: 'center', m: 0 } }} />
+      <CardHeader avatar={icone} title={titulo} action={extra} slotProps={{ title: { variant: 'subtitle1', component: 'h2', sx: { fontWeight: 700 } } }} sx={{ pb: 0, '& .MuiCardHeader-avatar': { color: 'secondary.main' }, '& .MuiCardHeader-action': { alignSelf: 'center', m: 0 } }} />
       <CardContent>{children}</CardContent>
     </Card>
   );
@@ -121,9 +121,10 @@ export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoIni
         <Stack sx={{ gap: 2, minWidth: 0 }}>
           <Secao id="m-cliente" icone={<Person />} titulo="1 · Cliente e tipo">
             <Stack sx={{ gap: 2 }}>
-              <Autocomplete options={clientes} value={cliente} onChange={(_, c) => { setClienteId(c?.id ?? ''); setErro(null); }}
-                getOptionLabel={c => `${c.nome} · ${c.telefone}`} isOptionEqualToValue={(a, b) => a.id === b.id} noOptionsText="Nenhum cliente"
-                renderInput={params => <TextField {...params} label="Cliente" required placeholder="Escolha o cliente…" />} />
+              <TextField name="clienteId" select label="Cliente" required value={clienteId} onChange={e => { setClienteId(e.target.value); setErro(null); }} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+                <option value="">Escolha o cliente…</option>
+                {clientes.map(c => <option key={c.id} value={c.id}>{c.nome} · {c.telefone}</option>)}
+              </TextField>
               <Box role="group" aria-label="Tipo" sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1 }}>
                 {TIPOS.map(t => (
                   <Button key={t.valor} aria-pressed={tipo === t.valor} aria-label={t.rotulo} onClick={() => setTipo(t.valor)} variant={tipo === t.valor ? 'contained' : 'outlined'}
@@ -153,7 +154,7 @@ export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoIni
                         <Stack direction="row" sx={{ mt: 0.75, gap: 0.5, flexWrap: 'wrap' }}>
                           {p.variantes.map(v => (
                             <Badge key={v.id} variant="dot" color="secondary" invisible={v.disponivel !== 1}>
-                              <Button size="small" variant={linhas.some(l => l.variante.id === v.id) ? 'contained' : 'outlined'} onClick={() => adicionar(p, v)}
+                              <Button className="min-w-9" size="small" variant={linhas.some(l => l.variante.id === v.id) ? 'contained' : 'outlined'} onClick={() => adicionar(p, v)}
                                 title={`Cód. ${v.codigoInterno ?? '—'} · ${v.disponivel} em estoque`} aria-label={`Adicionar ${p.nome} tamanho ${v.tamanho}`} sx={{ minWidth: 40, px: 1, fontWeight: 700 }}>{v.tamanho}</Button>
                             </Badge>
                           ))}

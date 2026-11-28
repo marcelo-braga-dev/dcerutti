@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Select, Stack, ToggleButton, ToggleButtonGroup, Typography, TextField } from '@mui/material';
+import { Alert, Box, Button, Chip, Select, Stack, ToggleButton, ToggleButtonGroup, Typography, TextField } from '@mui/material';
 import { Check, Close, InfoOutlined } from '@mui/icons-material';
 import { Foto } from '@/Components/ui/Basicos';
 import { Dialogo, Rodape } from '@/Components/ui/Dialogo';
@@ -48,9 +48,9 @@ export function FecharPedido({ pedidoId, codigo, condicional, itens, cupom, venc
                   </Box>
                 </Stack>
                 {i.quantidade > 1 ? (
-                  <Select size="small" value={ficaram[i.id] ?? ''} displayEmpty onChange={e => marcar(i.id, Number(e.target.value))} inputProps={{ 'aria-label': `Unidades de ${i.nome} que ficaram` }}>
-                    <MenuItem value="" disabled>Ficaram…</MenuItem>
-                    {Array.from({ length: i.quantidade + 1 }, (_, n) => <MenuItem key={n} value={n}>{n} de {i.quantidade}</MenuItem>)}
+                  <Select native size="small" value={ficaram[i.id] ?? ''} onChange={e => marcar(i.id, Number(e.target.value))} inputProps={{ 'aria-label': `Unidades de ${i.nome} que ficaram` }}>
+                    <option value="" disabled>Ficaram…</option>
+                    {Array.from({ length: i.quantidade + 1 }, (_, n) => <option key={n} value={n}>{n} de {i.quantidade}</option>)}
                   </Select>
                 ) : (
                   <ToggleButtonGroup size="small" exclusive value={ficaram[i.id] ?? null} onChange={(_, v) => v != null && marcar(i.id, v)} aria-label={`Situação de ${i.nome}`}>

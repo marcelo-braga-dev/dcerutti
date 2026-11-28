@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Button, Stack, TextField, Typography } from '@mui/material';
 import { Instagram, WhatsApp } from '@mui/icons-material';
 import { linkDirect, montarResposta, type VariaveisResposta } from '@/lib/atendimento';
 import { postJson } from '@/lib/http';
@@ -33,9 +33,9 @@ export function PainelContato({ id, telefone, instagram, respostas, variaveis, m
   const [texto, setTexto] = useState('');
   return (
     <Stack spacing={1.5}>
-      <TextField select size="small" label="Resposta pronta" value="" onChange={e => { const r = respostas.find(x => x.id === Number(e.target.value)); if (r) setTexto(montarResposta(r.texto, variaveis)); }} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-        <MenuItem value="">Escolha um modelo…</MenuItem>
-        {respostas.map(r => <MenuItem key={r.id} value={r.id}>{r.titulo}</MenuItem>)}
+      <TextField select size="small" label="Resposta pronta" value="" onChange={e => { const r = respostas.find(x => x.id === Number(e.target.value)); if (r) setTexto(montarResposta(r.texto, variaveis)); }} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
+        <option value="">Escolha um modelo…</option>
+        {respostas.map(r => <option key={r.id} value={r.id}>{r.titulo}</option>)}
       </TextField>
       <TextField label="Mensagem" multiline minRows={4} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Confira o texto antes de enviar." slotProps={{ htmlInput: { maxLength: 2000 } }} />
       {!telefone && !instagram && <Typography variant="body2" color="error.main">Sem WhatsApp nem @: informe um contato abaixo.</Typography>}

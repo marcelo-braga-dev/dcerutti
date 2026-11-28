@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta } from '@/Components/ui/Basicos';
 import { formatarDataHora } from '@/lib/datas';
@@ -55,11 +55,11 @@ export default function ConfigPagamento({ cfg, saude: s, pronto }: { cfg: Cfg; s
   ];
   const marcar = (k: keyof Cfg, rotulo: string, ajuda: string) => (
     <Box sx={{ gridColumn: k === 'pix' || k === 'cartao' ? undefined : { sm: 'span 2' } }}>
-      <FormControlLabel control={<Checkbox checked={d[k] as boolean} onChange={x => form.setData(k, x.target.checked as never)} />} label={rotulo} />
+      <FormControlLabel control={<Checkbox name={String(k)} checked={d[k] as boolean} onChange={x => form.setData(k, x.target.checked as never)} />} label={rotulo} />
       <FormHelperText error={!!e[k]} sx={{ mt: -0.5, ml: 4 }}>{e[k] ?? ajuda}</FormHelperText>
     </Box>
   );
-  const numero = (k: keyof Cfg, rotulo: string, ajuda: string) => <TextField type="number" label={rotulo} value={d[k]} onChange={x => form.setData(k, x.target.value as never)} error={!!e[k]} helperText={e[k] ?? ajuda} />;
+  const numero = (k: keyof Cfg, rotulo: string, ajuda: string) => <TextField name={String(k)} type="number" label={rotulo} value={d[k]} onChange={x => form.setData(k, x.target.value as never)} error={!!e[k]} helperText={e[k] ?? ajuda} />;
   const titulo = (t: string) => <Typography sx={{ gridColumn: { sm: 'span 2' }, borderTop: 1, borderColor: 'divider', pt: 2, fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase' }}>{t}</Typography>;
 
   return (
@@ -119,9 +119,9 @@ export default function ConfigPagamento({ cfg, saude: s, pronto }: { cfg: Cfg; s
               {titulo('Pedido e equipe')}
               {marcar('confirmarAoPagar', 'Confirmar a venda sozinho quando a compra é paga', 'Baixa o estoque e conta na meta da vendedora da cliente na hora do pagamento. Desmarcado, o pedido fica pago e a vendedora confirma.')}
               {marcar('pagarNaSacola', 'Mostrar "Pagar agora" para a cliente', 'Depois de enviar a sacola e em Minha conta, quando o pedido já tem frete definido. Desmarcado, só pelo link da vendedora.')}
-              <TextField select label="Quem pode estornar" value={d.quemEstorna} onChange={x => form.setData('quemEstorna', x.target.value as Cfg['quemEstorna'])} error={!!e.quemEstorna} helperText={e.quemEstorna}>
-                <MenuItem value="gestor">Só o gestor</MenuItem>
-                <MenuItem value="equipe">Gestor e vendedores (dos próprios pedidos)</MenuItem>
+              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="quemEstorna" select label="Quem pode estornar" value={d.quemEstorna} onChange={x => form.setData('quemEstorna', x.target.value as Cfg['quemEstorna'])} error={!!e.quemEstorna} helperText={e.quemEstorna}>
+                <option value="gestor">Só o gestor</option>
+                <option value="equipe">Gestor e vendedores (dos próprios pedidos)</option>
               </TextField>
               <Box sx={{ gridColumn: { sm: 'span 2' } }}><Button type="submit" variant="contained" disabled={form.processing}>Salvar</Button></Box>
             </Box>

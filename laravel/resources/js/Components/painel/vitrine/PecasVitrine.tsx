@@ -57,7 +57,7 @@ export function PecasVitrine({ id, pecas }: { id: string; pecas: PecaVitrine[] }
                 </Box>
                 <Box component="form" key={String(p.oferta)} onSubmit={(ev: React.FormEvent<HTMLFormElement>) => { ev.preventDefault(); const texto = String(new FormData(ev.currentTarget).get('oferta') ?? ''); executar(() => enviarAcao(`/painel/vitrines/${id}/pecas/${p.id}/oferta`, { oferta: texto })); }}
                   sx={{ gridColumn: { xs: 'span 2', sm: 'auto' }, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  <TextField name="oferta" size="small" defaultValue={p.oferta == null ? '' : p.oferta.toFixed(2).replace('.', ',')} placeholder="Preço especial" slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': `Preço especial de ${p.nome}` } }} sx={{ width: { xs: '100%', sm: 150 } }} />
+                  <TextField name="oferta" size="small" defaultValue={p.oferta == null ? '' : String(p.oferta).replace('.', ',')} placeholder="Preço especial" slotProps={{ htmlInput: { inputMode: 'decimal', 'aria-label': `Preço especial de ${p.nome}` } }} sx={{ width: { xs: '100%', sm: 150 } }} />
                   <Button type="submit" variant="outlined" size="small" disabled={pendente}>Salvar</Button>
                 </Box>
                 <Stack direction="row" sx={{ gridColumn: { xs: 'span 2', sm: 'auto' }, justifyContent: 'flex-end', alignItems: 'center' }}>

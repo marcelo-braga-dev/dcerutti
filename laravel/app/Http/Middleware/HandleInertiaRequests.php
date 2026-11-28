@@ -8,12 +8,22 @@ use App\Models\Notificacao;
 use App\Models\Pedido;
 use App\Models\User;
 use App\Services\Config;
+use Closure;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 /** Props que toda página recebe (resources/js/types/inertia.d.ts). */
 class HandleInertiaRequests extends Middleware
 {
+    /**
+     * A URL da página como chegou, sem reordenar a query (o padrão usa fullUrl(), que ordena os parâmetros e faz o
+     * endereço da barra mudar sozinho, ex.: /catalogo?genero=feminino&estoque=disponiveis).
+     */
+    public function urlResolver(): Closure
+    {
+        return fn (Request $request): string => $request->getRequestUri();
+    }
+
     protected $rootView = 'app';
 
     /** @return array<string, mixed> */
@@ -37,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => ['sucesso' => $request->session()->get('sucesso'), 'erro' => $request->session()->get('erro'), 'avisarCliente' => (bool) $request->session()->get('avisarCliente')],
             // Menu do painel (D-35): só para a equipe e só nas telas do painel.
+            'menuRecolhido' => fn () => $request->cookie('menu-recolhido') === '1',
             'painel' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*') ? [
                 'pendentes' => Pedido::query()->where('status', StatusPedido::Pendente)->when(! $u->ehGestor(), fn ($q) => $q->where('vendedorId', $u->id))->count(),
                 'notificacoes' => Notificacao::query()->where('usuarioId', $u->id)->whereNull('lidaEm')->count(),

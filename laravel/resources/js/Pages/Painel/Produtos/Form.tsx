@@ -1,7 +1,8 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type ReactNode } from 'react';
 import {
-  Alert, Avatar, Box, Button, Card, CardContent, CardHeader, Chip, FormControlLabel, InputAdornment, LinearProgress, Link, MenuItem, Paper, Stack, Switch, TextField, ToggleButton,
+  Radio, RadioGroup,
+  Alert, Avatar, Box, Button, Card, CardContent, CardHeader, Chip, FormControlLabel, InputAdornment, LinearProgress, Link, Paper, Stack, Switch, TextField, ToggleButton,
   ToggleButtonGroup, Typography,
 } from '@mui/material';
 import { ArrowBack, Checkroom, DeleteOutlined, History, Image, LocalOffer, OpenInNew, Paid, Straighten } from '@mui/icons-material';
@@ -40,7 +41,7 @@ function Secao({ numero, icone, titulo, descricao, children }: { numero: number;
 
 /** Cadastro e edição de produto (src/components/painel/form-produto.tsx e src/app/(painel)/painel/produtos/[id]/page.tsx). */
 export default function FormProduto({ produto: p, marcas, categorias, movimentos = [] }: Props) {
-  const { flash } = usePage().props;
+  const { flash, errors: errosDaPagina } = usePage().props as unknown as { flash: { sucesso?: string | null; erro?: string | null }; errors: Record<string, string> };
   const form = useForm({
     referencia: p?.referencia ?? '', nome: p?.nome ?? '', marcaId: p?.marcaId ? String(p.marcaId) : '', categoriaId: p?.categoriaId ? String(p.categoriaId) : '', novaCategoria: '',
     subcategoria: p?.subcategoria ?? '', genero: p?.genero ?? '', estacao: p?.estacao ?? '', cor: p?.cor ?? '', composicao: p?.composicao ?? '', descricao: p?.descricao ?? '',
@@ -61,11 +62,11 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
   const margem = Number.isFinite(lucro) ? (lucro / venda) * 100 : NaN;
   const corMargem = !Number.isFinite(margem) ? 'text.secondary' : margem < 0 ? 'error.main' : margem < 30 ? 'secondary.main' : 'success.main';
   const campo = (nome: 'referencia' | 'nome' | 'subcategoria' | 'composicao' | 'descricao' | 'novaCategoria', rotulo: string, extra: Record<string, unknown> = {}) => (
-    <TextField label={rotulo} value={d[nome]} onChange={e => form.setData(nome, nome === 'referencia' ? e.target.value.toUpperCase() : e.target.value)} error={!!erros[nome]} helperText={erros[nome] ?? (extra.ajuda as ReactNode)}
+    <TextField name={nome} label={rotulo} value={d[nome]} onChange={e => form.setData(nome, nome === 'referencia' ? e.target.value.toUpperCase() : e.target.value)} error={!!erros[nome]} helperText={erros[nome] ?? (extra.ajuda as ReactNode)}
       {...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'ajuda'))} />
   );
   const dinheiro = (nome: 'preco' | 'precoCheio' | 'custo', rotulo: string, fim?: ReactNode) => (
-    <TextField label={rotulo} value={d[nome]} onChange={e => form.setData(nome, e.target.value)} placeholder="0,00" error={!!erros[nome]} helperText={erros[nome]}
+    <TextField name={nome} label={rotulo} value={d[nome]} onChange={e => form.setData(nome, e.target.value)} placeholder="0,00" error={!!erros[nome]} helperText={erros[nome]}
       onBlur={e => { const v = lerValor(e.target.value); if (Number.isFinite(v)) form.setData(nome, valor(v)); }}
       slotProps={{ input: { startAdornment: <InputAdornment position="start">R$</InputAdornment>, endAdornment: fim ? <InputAdornment position="end">{fim}</InputAdornment> : undefined }, htmlInput: { inputMode: 'decimal', style: { textAlign: 'right', fontWeight: 600 } } }} />
   );
@@ -89,7 +90,7 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
     <PainelLayout titulo={p ? p.nome : 'Novo produto'}>
       <Head title={p ? p.nome : 'Novo produto'} />
       <Link href="/painel/produtos" variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Produtos</Link>
-      <CabecalhoPagina sobre={p?.referencia ?? 'Catálogo'} titulo={p?.nome ?? 'Novo produto'} acoes={p && <>
+      <CabecalhoPagina sobre={p?.referencia ?? 'Catálogo'} titulo={p?.nome ?? 'Cadastrar produto'} acoes={p && <>
         <Button variant="outlined" size="small" startIcon={<Image />} href={`/painel/produtos/${p.id}/midia`}>Só fotos e vídeos</Button>
         {p.ativo && <Button variant="contained" size="small" startIcon={<OpenInNew />} href={`/produto/${p.referencia}`} target="_blank">Ver na loja</Button>}
       </>}>
@@ -99,7 +100,7 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
         </Stack>}
       </CabecalhoPagina>
       {flash.sucesso && <Alert severity="success" sx={{ mb: 2 }}>{flash.sucesso}</Alert>}
-      {(flash.erro || erros.erro) && <Alert severity="error" sx={{ mb: 2 }}>{flash.erro ?? erros.erro}</Alert>}
+      {(flash.erro || erros.erro || errosDaPagina.erro) && <Alert severity="error" sx={{ mb: 2 }}>{flash.erro ?? erros.erro ?? errosDaPagina.erro}</Alert>}
 
       <Box component="form" noValidate onSubmit={e => { e.preventDefault(); salvar(); }} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0,1fr) 300px' }, gap: 2.5, alignItems: 'start', pb: 10 }}>
         <Stack sx={{ gap: 2, minWidth: 0 }}>
@@ -107,13 +108,15 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
             <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 2fr' }, gap: 2 }}>
               {campo('referencia', 'Referência', { required: true, placeholder: 'SC431GSI', slotProps: { htmlInput: { maxLength: 20, style: { fontFamily: 'monospace', letterSpacing: 1 } } } })}
               {campo('nome', 'Nome na loja', { required: true, placeholder: 'Ex.: Camiseta Gola V - Off White', ajuda: 'Termine com “ - Cor” para juntar as cores do mesmo modelo.', slotProps: { htmlInput: { maxLength: 160 } } })}
-              <TextField select required label="Marca" value={d.marcaId} onChange={e => form.setData('marcaId', e.target.value)} error={!!erros.marcaId} helperText={erros.marcaId}>
-                {marcas.map(m => <MenuItem key={m.id} value={String(m.id)}>{m.nome}</MenuItem>)}
+              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="marcaId" select required label="Marca" value={d.marcaId} onChange={e => form.setData('marcaId', e.target.value)} error={!!erros.marcaId} helperText={erros.marcaId}>
+                <option value="">Escolha a marca…</option>
+                {marcas.map(m => <option key={m.id} value={String(m.id)}>{m.nome}</option>)}
               </TextField>
               <Stack sx={{ gap: 2 }}>
-                <TextField select required label="Categoria" value={d.categoriaId} onChange={e => form.setData('categoriaId', e.target.value)} error={!!erros.categoriaId} helperText={erros.categoriaId}>
-                  {categorias.map(c => <MenuItem key={c.id} value={String(c.id)}>{c.nome}</MenuItem>)}
-                  <MenuItem value="nova">+ Nova categoria…</MenuItem>
+                <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="categoriaId" select required label="Categoria" value={d.categoriaId} onChange={e => form.setData('categoriaId', e.target.value)} error={!!erros.categoriaId} helperText={erros.categoriaId}>
+                  <option value="">Escolha a categoria…</option>
+                  {categorias.map(c => <option key={c.id} value={String(c.id)}>{c.nome}</option>)}
+                  <option value="nova">+ Nova categoria…</option>
                 </TextField>
                 {d.categoriaId === 'nova' && campo('novaCategoria', 'Nova categoria', { required: true, placeholder: 'Ex.: Macacões', autoFocus: true })}
               </Stack>
@@ -151,9 +154,9 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
               <Stack direction="row" sx={{ gap: 4, flexWrap: 'wrap' }}>
                 <Box>
                   <Typography variant="overline" color={erros.genero ? 'error' : 'text.secondary'} sx={{ display: 'block' }}>Gênero *</Typography>
-                  <ToggleButtonGroup exclusive size="small" value={d.genero} onChange={(_, v) => v && form.setData('genero', v)}>
-                    <ToggleButton value="feminino">Feminino</ToggleButton><ToggleButton value="masculino">Masculino</ToggleButton><ToggleButton value="unissex">Unissex</ToggleButton>
-                  </ToggleButtonGroup>
+                  <RadioGroup row name="genero" value={d.genero} onChange={e => form.setData('genero', e.target.value)}>
+                    {[['feminino', 'Feminino'], ['masculino', 'Masculino'], ['unissex', 'Unissex']].map(([v, r]) => <FormControlLabel key={v} value={v} control={<Radio size="small" />} label={r} />)}
+                  </RadioGroup>
                   {erros.genero && <Typography variant="caption" color="error" sx={{ display: 'block' }}>{erros.genero}</Typography>}
                 </Box>
                 <Box>
@@ -165,7 +168,7 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
               </Stack>
               <Box sx={{ display: 'grid', gridTemplateColumns: { md: '1fr 1fr' }, gap: 2 }}>
                 <Box>
-                  <TextField label="Cor" value={d.cor} onChange={e => form.setData('cor', e.target.value)} placeholder="Ex.: Azul Marinho" slotProps={{ htmlInput: { maxLength: 60 } }} />
+                  <TextField name="cor" label="Cor" value={d.cor} onChange={e => form.setData('cor', e.target.value)} placeholder="Ex.: Azul Marinho" slotProps={{ htmlInput: { maxLength: 60 } }} />
                   <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap', mt: 1 }}>{CORES.map(c => <Chip key={c} size="small" label={c} onClick={() => form.setData('cor', c)} color={d.cor.toLowerCase() === c.toLowerCase() ? 'primary' : 'default'} variant="outlined" />)}</Stack>
                 </Box>
                 {campo('composicao', 'Composição', { placeholder: 'Ex.: 95% algodão, 5% elastano', slotProps: { htmlInput: { maxLength: 500 } } })}
@@ -185,8 +188,8 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
 
         <Stack sx={{ gap: 2, position: { lg: 'sticky' }, top: { lg: 80 } }}>
           <Card><CardContent sx={{ py: 1 }}>
-            <FormControlLabel sx={{ display: 'flex', justifyContent: 'space-between', ml: 0 }} labelPlacement="start" control={<Switch color="success" checked={d.ativo} onChange={e => form.setData('ativo', e.target.checked)} />} label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Ativo no catálogo</Typography><Typography variant="caption" color="text.secondary">Desligado, some da loja.</Typography></Box>} />
-            <FormControlLabel sx={{ display: 'flex', justifyContent: 'space-between', ml: 0 }} labelPlacement="start" control={<Switch color="error" checked={d.imperdivel} onChange={e => form.setData('imperdivel', e.target.checked)} />} label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Imperdível</Typography><Typography variant="caption" color="text.secondary">Selo vermelho de destaque.</Typography></Box>} />
+            <FormControlLabel sx={{ display: 'flex', justifyContent: 'space-between', ml: 0 }} labelPlacement="start" control={<Switch name="ativo" color="success" checked={d.ativo} onChange={e => form.setData('ativo', e.target.checked)} />} label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Ativo no catálogo</Typography><Typography variant="caption" color="text.secondary">Desligado, some da loja.</Typography></Box>} />
+            <FormControlLabel sx={{ display: 'flex', justifyContent: 'space-between', ml: 0 }} labelPlacement="start" control={<Switch name="imperdivel" color="error" checked={d.imperdivel} onChange={e => form.setData('imperdivel', e.target.checked)} />} label={<Box><Typography variant="body2" sx={{ fontWeight: 600 }}>Imperdível</Typography><Typography variant="caption" color="text.secondary">Selo vermelho de destaque.</Typography></Box>} />
           </CardContent></Card>
           <Card><CardContent>
             <Stack direction="row" sx={{ gap: 1.5 }}>
@@ -251,14 +254,15 @@ function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movime
             {p.variantes.length > 0 && (
               <Paper variant="outlined" component="form" onSubmit={e => { e.preventDefault(); mov.post(`/painel/produtos/${p.id}/estoque`, { preserveScroll: true, onSuccess: () => mov.reset() }); }} sx={{ p: 2, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, bgcolor: 'background.default' }}>
                 <Typography variant="overline" color="secondary" sx={{ gridColumn: '1 / -1' }}>Movimentar estoque</Typography>
-                <TextField select label="Tamanho" value={mov.data.varianteId} onChange={e => mov.setData('varianteId', e.target.value)} error={!!em.varianteId} helperText={em.varianteId}>
-                  {p.variantes.map(v => <MenuItem key={v.id} value={String(v.id)}>{v.tamanho} ({v.estoque})</MenuItem>)}
+                <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="varianteId" select label="Tamanho" value={mov.data.varianteId} onChange={e => mov.setData('varianteId', e.target.value)} error={!!em.varianteId} helperText={em.varianteId}>
+                  <option value="">Escolha…</option>
+                  {p.variantes.map(v => <option key={v.id} value={String(v.id)}>{v.tamanho} ({v.estoque})</option>)}
                 </TextField>
-                <TextField select label="Tipo" value={mov.data.tipo} onChange={e => mov.setData('tipo', e.target.value)}>
-                  <MenuItem value="entrada">Entrada (somar)</MenuItem><MenuItem value="ajuste">Ajuste (quantidade contada)</MenuItem>
+                <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="tipo" select label="Tipo" value={mov.data.tipo} onChange={e => mov.setData('tipo', e.target.value)}>
+                  <option value="entrada">Entrada (somar)</option><option value="ajuste">Ajuste (quantidade contada)</option>
                 </TextField>
-                <TextField label="Quantidade" type="number" value={mov.data.quantidade} onChange={e => mov.setData('quantidade', e.target.value)} error={!!em.quantidade} helperText={em.quantidade} />
-                <TextField label="Observação" placeholder="Nota fiscal, contagem…" value={mov.data.observacao} onChange={e => mov.setData('observacao', e.target.value)} />
+                <TextField name="quantidade" label="Quantidade" type="number" value={mov.data.quantidade} onChange={e => mov.setData('quantidade', e.target.value)} error={!!em.quantidade} helperText={em.quantidade} />
+                <TextField name="observacao" label="Observação" placeholder="Nota fiscal, contagem…" value={mov.data.observacao} onChange={e => mov.setData('observacao', e.target.value)} />
                 {em.erro && <Alert severity="error" sx={{ gridColumn: '1 / -1' }}>{em.erro}</Alert>}
                 <Box><Button type="submit" variant="contained" size="small" loading={mov.processing}>Registrar</Button></Box>
               </Paper>
@@ -268,10 +272,10 @@ function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movime
               <Stack sx={{ gridColumn: '1 / -1', gap: 0.5 }}>{TAMANHOS_RAPIDOS.map((g, i) => (
                 <Stack key={i} direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>{g.filter(t => !p.variantes.some(v => v.tamanho === t)).map(t => <Chip key={t} size="small" label={t} onClick={() => tam.setData('tamanho', t)} color={tam.data.tamanho === t ? 'primary' : 'default'} variant="outlined" />)}</Stack>
               ))}</Stack>
-              <TextField label="Tamanho" placeholder="M" value={tam.data.tamanho} onChange={e => tam.setData('tamanho', e.target.value.toUpperCase())} error={!!et.tamanho} helperText={et.tamanho} />
-              <TextField label="Estoque inicial" type="number" value={tam.data.estoque} onChange={e => tam.setData('estoque', e.target.value)} error={!!et.estoque} helperText={et.estoque} />
-              <TextField label="Código interno" value={tam.data.codigoInterno} onChange={e => tam.setData('codigoInterno', e.target.value)} error={!!et.codigoInterno} helperText={et.codigoInterno} />
-              <TextField label="EAN" placeholder="Só números" value={tam.data.ean} onChange={e => tam.setData('ean', e.target.value)} error={!!et.ean} helperText={et.ean} />
+              <TextField name="tamanho" label="Tamanho" placeholder="M" value={tam.data.tamanho} onChange={e => tam.setData('tamanho', e.target.value.toUpperCase())} error={!!et.tamanho} helperText={et.tamanho} />
+              <TextField name="estoque" label="Estoque inicial" type="number" value={tam.data.estoque} onChange={e => tam.setData('estoque', e.target.value)} error={!!et.estoque} helperText={et.estoque} />
+              <TextField name="codigoInterno" label="Código interno" value={tam.data.codigoInterno} onChange={e => tam.setData('codigoInterno', e.target.value)} error={!!et.codigoInterno} helperText={et.codigoInterno} />
+              <TextField name="ean" label="EAN" placeholder="Só números" value={tam.data.ean} onChange={e => tam.setData('ean', e.target.value)} error={!!et.ean} helperText={et.ean} />
               <Box><Button type="submit" variant="outlined" size="small" loading={tam.processing}>Adicionar</Button></Box>
             </Paper>
           </Box>
@@ -284,10 +288,10 @@ function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movime
             <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} sx={{ maxHeight: 260, overflowY: 'auto' }}>
               {movimentos.map(m => (
                 <Stack key={m.id} direction="row" sx={{ py: 1, justifyContent: 'space-between', gap: 1.5, fontSize: 14 }}>
-                  <Stack direction="row" sx={{ gap: 1 }}>
-                    <Chip size="small" label={`${m.delta > 0 ? '+' : ''}${m.delta}`} color={m.delta > 0 ? 'success' : 'error'} variant="outlined" />
-                    <span>Tam. {m.tamanho} · {MOTIVOS[m.motivo]}{m.observacao && <Box component="span" sx={{ color: 'text.secondary' }}> · {m.observacao}</Box>}</span>
-                  </Stack>
+                  <span>
+                    <Box component="span" sx={{ fontWeight: 700, color: m.delta > 0 ? 'success.main' : 'error.main' }}>{`${m.delta > 0 ? '+' : ''}${m.delta}`}</Box>
+                    {` · Tam. ${m.tamanho} · ${MOTIVOS[m.motivo]}`}{m.observacao && <Box component="span" sx={{ color: 'text.secondary' }}>{` · ${m.observacao}`}</Box>}
+                  </span>
                   <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarDataHora(m.criadoEm)}{m.usuario && <><br />{m.usuario.split(' ')[0]}</>}</Typography>
                 </Stack>
               ))}

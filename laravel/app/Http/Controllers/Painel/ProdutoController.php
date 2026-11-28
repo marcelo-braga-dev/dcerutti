@@ -15,6 +15,7 @@ use App\Services\Catalogo;
 use App\Services\Estoque;
 use App\Support\Dinheiro;
 use App\Support\Pecas;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -154,7 +155,12 @@ class ProdutoController extends Controller
             'referencia' => ['required', 'string', 'min:2', 'max:20'], 'nome' => ['required', 'string', 'min:3', 'max:160'], 'marcaId' => ['required', 'integer', 'min:1'],
             'categoriaId' => ['required'], 'novaCategoria' => ['nullable', 'string', 'max:60'], 'subcategoria' => ['nullable', 'string', 'max:60'],
             'genero' => ['required', 'in:feminino,masculino,unissex'], 'estacao' => ['nullable', 'in:inverno,verao'], 'cor' => ['nullable', 'string', 'max:60'],
-            'preco' => ['required'], 'precoCheio' => ['nullable'], 'custo' => ['nullable'], 'descricao' => ['nullable', 'string', 'max:4000'], 'composicao' => ['nullable', 'string', 'max:500'],
+            'preco' => ['required', function (string $atributo, mixed $valor, Closure $falhar): void {
+                $preco = Dinheiro::lerValor((string) $valor);
+                if (! ($preco > 0 && $preco < 100_000)) {
+                    $falhar('Informe o preço de venda.');
+                }
+            }], 'precoCheio' => ['nullable'], 'custo' => ['nullable'], 'descricao' => ['nullable', 'string', 'max:4000'], 'composicao' => ['nullable', 'string', 'max:500'],
         ], [
             'referencia.required' => 'Informe a referência.', 'referencia.min' => 'Informe a referência.', 'nome.required' => 'Informe o nome.', 'nome.min' => 'Informe o nome.',
             'marcaId.*' => 'Escolha a marca.', 'categoriaId.required' => 'Escolha a categoria.', 'genero.*' => 'Escolha o gênero.', 'preco.required' => 'Informe o preço de venda.',
@@ -162,9 +168,6 @@ class ProdutoController extends Controller
         $erro = fn (string $campo, string $msg) => throw ValidationException::withMessages([$campo => $msg]);
         $ref = mb_strtoupper(trim($d['referencia']));
         $preco = Dinheiro::lerValor((string) $d['preco']);
-        if (! ($preco > 0 && $preco < 100_000)) {
-            $erro('preco', 'Informe o preço de venda.');
-        }
         $precoCheio = trim((string) ($d['precoCheio'] ?? '')) !== '' ? Dinheiro::lerValor((string) $d['precoCheio']) : $preco;
         if (! ($precoCheio >= $preco)) {
             $erro('precoCheio', 'O preço cheio deve ser maior ou igual ao preço de venda.');

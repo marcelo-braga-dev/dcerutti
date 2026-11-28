@@ -37,8 +37,14 @@ export function Galeria({ imagens, videos, nome }: { imagens: string[]; videos: 
           {midia(itens[atual])}
         </Box>
         {itens.length > 1 && (
-          <Stack direction="row" spacing={0.75} sx={{ display: { lg: 'none' }, justifyContent: 'center', mt: 1.5 }}>
-            {itens.map((i, n) => <Box key={i.src} sx={{ width: n === atual ? 20 : 6, height: 6, borderRadius: 99, bgcolor: n === atual ? 'marca.marrom-950' : 'marca.borda-forte', transition: 'all .2s' }} />)}
+          <Stack direction="row" sx={{ display: { lg: 'none' }, justifyContent: 'center', mt: 0.75 }}>
+            {itens.map((i, n) => (
+              <Box key={i.src} component="button" type="button" aria-label={`${i.tipo === 'video' ? 'Vídeo' : 'Foto'} ${n + 1}`} aria-current={n === atual}
+                onClick={() => { setAtual(n); const el = trilho.current; el?.scrollTo({ left: n * el.clientWidth, behavior: 'smooth' }); }}
+                sx={{ p: 0.75, border: 0, bgcolor: 'transparent', cursor: 'pointer', display: 'grid', placeItems: 'center' }}>
+                <Box component="span" sx={{ width: n === atual ? 20 : 6, height: 6, borderRadius: 99, bgcolor: n === atual ? 'marca.marrom-950' : 'marca.borda-forte', transition: 'all .2s' }} />
+              </Box>
+            ))}
           </Stack>
         )}
       </Box>

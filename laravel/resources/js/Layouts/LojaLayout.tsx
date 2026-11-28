@@ -102,6 +102,9 @@ function Cabecalho({ estatico }: { estatico: boolean }) {
         <Box sx={{ display: { xs: 'none', md: 'flex' }, flex: 1, maxWidth: 560, mx: 'auto' }}>{campoBusca()}</Box>
         <Box sx={{ flex: { xs: 1, md: 0 } }} />
         <IconButton sx={{ display: { md: 'none' } }} onClick={() => setBuscaAberta(v => !v)} aria-label="Buscar"><Search /></IconButton>
+        {usuario && (
+          <IconButton href={cliente ? '/minha-conta/pedidos' : '/painel'} aria-label={cliente ? 'Minha conta' : 'Painel'} sx={{ display: { sm: 'none' } }}><PersonOutlined /></IconButton>
+        )}
         {usuario ? (
           <Button href={cliente ? '/minha-conta/pedidos' : '/painel'} startIcon={<PersonOutlined />} sx={{ color: 'marca.marrom-950', borderRadius: 99, display: { xs: 'none', sm: 'inline-flex' } }}>
             {cliente ? `Olá, ${primeiroNome}` : 'Painel'}

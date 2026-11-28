@@ -109,7 +109,7 @@ export default function EditorIdentidade({ inicial, padrao }: { inicial: Identid
             : <Typography variant="body2" sx={{ color: 'success.main' }}>✓ Todas as combinações de texto e fundo estão legíveis.</Typography>}
         </Box>
       </Box>
-      <Box sx={{ position: 'fixed', bottom: 0, left: { xs: 0, lg: 248 }, right: 0, zIndex: 20, bgcolor: 'rgba(255,253,249,.95)', backdropFilter: 'blur(8px)', borderTop: 1, borderColor: 'divider', px: { xs: 2, sm: 4 }, py: 1.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+      <Box sx={{ position: 'fixed', bottom: 0, left: { xs: 0, md: 256 }, right: 0, zIndex: 20, bgcolor: 'rgba(255,253,249,.95)', backdropFilter: 'blur(8px)', borderTop: 1, borderColor: 'divider', px: { xs: 2, sm: 4 }, py: 1.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
         {(aviso || errors.erro) && <Typography variant="body2" color="error">{aviso ?? errors.erro}</Typography>}
         {!aviso && !errors.erro && flash.sucesso && !mudou && <Typography variant="body2" sx={{ color: 'success.main' }}>{flash.sucesso}</Typography>}
         <Stack direction="row" spacing={1.5} sx={{ ml: 'auto', alignItems: 'center' }}>

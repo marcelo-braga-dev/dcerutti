@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Dialog, IconButton, LinearProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Dialog, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
 import { ChevronLeft, ChevronRight, CloudUpload, DeleteOutlined, PlayArrow, Videocam } from '@mui/icons-material';
 import { Foto } from '@/Components/ui/Basicos';
 import { enviarCapa, enviarComProgresso, enviarFoto, tamanhoLegivel } from '@/lib/midia';
@@ -28,6 +28,14 @@ const mover = <T,>(lista: T[], i: number, d: number) => { const n = [...lista]; 
 export function FotosProduto({ referencia, valor, mudar, restrito = false, iniciais = [] }: { referencia: string; valor: string[]; mudar: (v: string[]) => void; restrito?: boolean; iniciais?: string[] }) {
   const [estado, setEstado] = useState<string | null>(null);
   const [progresso, setProgresso] = useState<number | null>(null);
+  const [link, setLink] = useState('');
+  const adicionarLink = () => {
+    const u = link.trim();
+    if (!/^https:\/\/\S+$/.test(u)) return setEstado('Use um endereço que comece com https://');
+    mudar([...valor, u]);
+    setLink('');
+    setEstado(null);
+  };
   const enviar = async (arquivos: File[]) => {
     let lista = valor;
     for (const [i, a] of arquivos.entries()) {
@@ -38,7 +46,7 @@ export function FotosProduto({ referencia, valor, mudar, restrito = false, inici
       mudar(lista);
     }
     setProgresso(null);
-    setEstado('Fotos enviadas. Salve para gravar.');
+    setEstado(restrito ? 'Fotos enviadas. Toque em Salvar para gravar.' : 'Fotos enviadas. Salve o produto para gravar.');
   };
   return (
     <Stack sx={{ gap: 1.5 }}>
@@ -59,8 +67,17 @@ export function FotosProduto({ referencia, valor, mudar, restrito = false, inici
       )}
       <ZonaEnvio rotulo="Arraste fotos aqui ou clique para escolher" detalhe="JPG, PNG, WebP ou AVIF · até 8 MB · viram WebP leve" aceita="image/*"
         bloqueio={!referencia ? 'Preencha a referência para liberar o envio.' : progresso != null ? 'Aguarde o envio terminar.' : null} aoEscolher={enviar} />
+      {!restrito && (
+        <Stack direction="row" sx={{ gap: 1 }}>
+          <TextField size="small" fullWidth value={link} onChange={e => setLink(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); adicionarLink(); } }}
+            placeholder="ou cole o endereço de uma foto (https://…)" slotProps={{ htmlInput: { 'aria-label': 'Endereço de foto' } }} />
+          <Button variant="outlined" onClick={adicionarLink}>Adicionar</Button>
+        </Stack>
+      )}
+      {/* A lista em texto, uma por linha (o mesmo campo do formulário original). */}
+      <input type="hidden" name="imagens" value={valor.join('\n')} />
       {progresso != null && <LinearProgress variant="determinate" value={progresso} />}
-      {estado && <Typography variant="caption" color="text.secondary">{estado}</Typography>}
+      {estado && <Typography role="status" variant="caption" color="text.secondary">{estado}</Typography>}
     </Stack>
   );
 }
@@ -117,7 +134,8 @@ export function VideosProduto({ referencia, valor, mudar, restrito = false, inic
       {enviando && <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}><CircularProgress size={20} variant={enviando.etapa === 'capa' ? 'indeterminate' : 'determinate'} value={enviando.pct} /><Typography variant="caption">{enviando.etapa === 'capa' ? 'Gerando capa…' : `${enviando.pct}% de ${tamanhoLegivel(enviando.tamanho)}`}</Typography></Stack>}
       <ZonaEnvio rotulo="Arraste vídeos aqui ou clique para escolher" detalhe="MP4, MOV ou WebM · até 100 MB · curto e na vertical" aceita="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
         bloqueio={!referencia ? 'Preencha a referência para liberar o envio.' : enviando ? 'Aguarde o envio terminar.' : valor.length >= MAX_VIDEOS ? 'Remova um vídeo para enviar outro.' : null} aoEscolher={enviar} />
-      {estado && <Typography variant="caption" color="text.secondary">{estado}</Typography>}
+      <input type="hidden" name="videos" value={JSON.stringify(valor)} />
+      {estado && <Typography role="status" variant="caption" color="text.secondary">{estado}</Typography>}
       <Dialog open={!!vendo} onClose={() => setVendo(null)} maxWidth="sm">{vendo && <Box component="video" src={vendo} controls autoPlay playsInline sx={{ display: 'block', maxWidth: '100%', maxHeight: '85dvh' }} />}</Dialog>
     </Stack>
   );

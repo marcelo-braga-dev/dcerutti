@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [ContaAtiva::class, HandleInertiaRequests::class]);
         $middleware->alias(['loja' => AcessoLoja::class, 'papel' => ExigirPapel::class]);
         // sendBeacon não manda cabeçalhos: a rota confere a origem (SinalEquipeController).
+        $middleware->encryptCookies(except: ['menu-recolhido']);
         $middleware->validateCsrfTokens(except: ['api/equipe', 'api/atividade', 'api/pagamentos/mercadopago']);
         // src/proxy.ts: quem não entrou vai para /entrar e volta para onde estava.
         $middleware->redirectGuestsTo(fn (Request $request) => '/entrar?volta='.urlencode($request->getRequestUri()));
@@ -28,4 +29,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // 404 com a cara do site: "Não encontrado" no painel, "Página não encontrada" na loja.
+        $exceptions->respond(function ($resposta, Throwable $e, Request $request) {
+            if ($resposta->getStatusCode() !== 404 || $request->is('api/*') || $request->expectsJson() || str_ends_with($request->path(), '.jpg')) {
+                return $resposta;
+            }
+
+            return Inertia\Inertia::render('Erro/NaoEncontrado', ['painel' => $request->is('painel', 'painel/*', 'caixa', 'caixa/*')])
+                ->toResponse($request)->setStatusCode(404);
+        });
     })->create();

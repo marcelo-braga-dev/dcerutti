@@ -106,9 +106,9 @@ export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje
           <Bloco titulo="Registrar venda na loja">
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Com as peças vendidas, o estoque baixa sozinho: <Link href={`/painel/pedidos/novo?cliente=${c.id}&tipo=balcao`}>escolher as peças</Link>. Sem peças, registre só o valor:</Typography>
             <Box component="form" onSubmit={e => { e.preventDefault(); venda.post(`/painel/clientes/${c.id}/vendas`, { preserveScroll: true, onSuccess: () => venda.reset('valor', 'observacao') }); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2 }}>
-              <TextField label="Valor (R$)" placeholder="289,90" value={venda.data.valor} onChange={e => venda.setData('valor', e.target.value)} error={!!erros.valor} helperText={erros.valor} />
-              <TextField label="Data" type="date" value={venda.data.data} onChange={e => venda.setData('data', e.target.value)} error={!!erros.data} helperText={erros.data} slotProps={{ inputLabel: { shrink: true } }} />
-              <TextField label="Observação" placeholder="Loja, WhatsApp…" value={venda.data.observacao} onChange={e => venda.setData('observacao', e.target.value)} sx={{ gridColumn: { sm: '1 / -1' } }} />
+              <TextField name="valor" label="Valor (R$)" placeholder="289,90" value={venda.data.valor} onChange={e => venda.setData('valor', e.target.value)} error={!!erros.valor} helperText={erros.valor} />
+              <TextField name="data" label="Data" type="date" value={venda.data.data} onChange={e => venda.setData('data', e.target.value)} error={!!erros.data} helperText={erros.data} slotProps={{ inputLabel: { shrink: true } }} />
+              <TextField name="observacao" label="Observação" placeholder="Loja, WhatsApp…" value={venda.data.observacao} onChange={e => venda.setData('observacao', e.target.value)} sx={{ gridColumn: { sm: '1 / -1' } }} />
               <Box><Button type="submit" variant="contained" color="success" loading={venda.processing}>Registrar venda</Button></Box>
             </Box>
           </Bloco>

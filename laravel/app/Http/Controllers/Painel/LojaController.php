@@ -56,7 +56,15 @@ class LojaController extends Controller
             $erros['cidadeCondicional'] = 'Informe a cidade.';
         }
         $parcelas = $inteiro('parcelas', 0, 12, 'De 0 a 12.');
-        $dias = $inteiro('diasExpiracao', 0, 90, 'De 0 (nunca vence) a 90 dias.');
+        $dias = $inteiro('diasExpiracao', 0, 90, 'Use um número inteiro de dias.');
+        $bruto = trim((string) $request->input('diasExpiracao'));
+        if (preg_match('/^-?\d+$/', $bruto)) {
+            if ((int) $bruto > 90) {
+                $erros['diasExpiracao'] = 'No máximo 90 dias.';
+            } elseif ((int) $bruto < 0) {
+                $erros['diasExpiracao'] = 'Use 0 para nunca expirar.';
+            }
+        }
         $horas = $inteiro('horasSacola', 1, 168, 'De 1 a 168 horas (7 dias).', true);
         $parcelasMax = $inteiro('parcelasMax', 1, 24, 'De 1 a 24.', true);
         $posVenda = [];

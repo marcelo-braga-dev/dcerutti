@@ -141,7 +141,7 @@ class AtendimentoController extends Controller
             'lista' => $consulta->orderByRaw('fechadoEm is not null, fechadoEm')->orderByRaw('proximoContatoEm is null, proximoContatoEm')->orderByDesc('criadoEm')->take(40 * $f['pagina'])->get()->map(self::linha(...))->values(),
             'contagem' => $base()->reorder()->selectRaw('etapa, count(*) as n')->groupBy('etapa')->pluck('n', 'etapa'),
             'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
-            'vitrines' => Vitrine::query()->orderByDesc('criadaEm')->take(30)->get(['id', 'titulo']),
+            'vitrines' => Vitrine::query()->orderByDesc('criadoEm')->take(30)->get(['id', 'titulo']),
         ]);
     }
 

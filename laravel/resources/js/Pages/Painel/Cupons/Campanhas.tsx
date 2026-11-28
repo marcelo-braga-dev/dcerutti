@@ -1,5 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, MenuItem, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
@@ -63,12 +63,12 @@ function FormCampanha({ campanha, inicial }: { campanha: 'primeiraCompra' | 'pro
     <Box component="form" noValidate onSubmit={ev => { ev.preventDefault(); form.post('/painel/cupons/campanhas', { preserveScroll: true }); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>
       {marcar('ativo', primeira ? 'Campanha de primeira compra ligada' : 'Campanha de próxima compra ligada', 'Só funciona com os cupons ligados em Configurações.')}
       {primeira && campo('codigo', 'Código público', 'Aparece sozinho na sacola de quem nunca comprou; pode ser divulgado fora do site.', { placeholder: 'BEMVINDA' })}
-      <TextField select label="Tipo" value={d.tipo} onChange={x => form.setData('tipo', x.target.value as TipoCupom)}>{(Object.keys(TIPOS) as TipoCupom[]).map(t => <MenuItem key={t} value={t}>{TIPOS[t]}</MenuItem>)}</TextField>
+      <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="tipo" select label="Tipo" value={d.tipo} onChange={x => form.setData('tipo', x.target.value as TipoCupom)}>{(Object.keys(TIPOS) as TipoCupom[]).map(t => <option key={t} value={t}>{TIPOS[t]}</option>)}</TextField>
       {d.tipo !== 'freteGratis' && campo('valor', d.tipo === 'percentual' ? 'Desconto (%)' : 'Desconto (R$)')}
       {d.tipo === 'percentual' && campo('tetoDesconto', 'Teto do desconto (R$, opcional)')}
       {campo('minimoCompra', 'Valor mínimo do pedido para usar (R$, opcional)')}
-      <TextField select label="Quem pode aplicar" value={d.quemAplica} onChange={x => form.setData('quemAplica', x.target.value)}>{Object.entries(QUEM_APLICA).map(([v, r]) => <MenuItem key={v} value={v}>{r}</MenuItem>)}</TextField>
-      <FormControlLabel control={<Checkbox checked={d.valePromocao} onChange={x => form.setData('valePromocao', x.target.checked)} />} label="Vale também para produtos em promoção" />
+      <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="quemAplica" select label="Quem pode aplicar" value={d.quemAplica} onChange={x => form.setData('quemAplica', x.target.value)}>{Object.entries(QUEM_APLICA).map(([v, r]) => <option key={v} value={v}>{r}</option>)}</TextField>
+      <FormControlLabel control={<Checkbox name="valePromocao" checked={d.valePromocao} onChange={x => form.setData('valePromocao', x.target.checked)} />} label="Vale também para produtos em promoção" />
       {primeira ? campo('diasAposCadastro', 'Vale por quantos dias depois do cadastro', 'Em branco: vale até a primeira compra. Uma vez por cliente (fichas com o mesmo telefone contam juntas).', { type: 'number', placeholder: 'Sem prazo' }) : (
         <>
           {campo('minimoParaGerar', 'Gera o cupom em vendas a partir de (R$)', '0 ou vazio: toda venda gera.', { placeholder: '150,00' })}

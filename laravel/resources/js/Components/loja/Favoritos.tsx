@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { IconButton } from '@mui/material';
 import { Favorite, FavoriteBorder } from '@mui/icons-material';
+import { motion } from 'motion/react';
 import { postJson } from '@/lib/http';
 
 /** Favoritos da cliente (D-22): os ids vêm do servidor a cada página; o clique é otimista e volta se o servidor recusar. */
@@ -46,8 +47,10 @@ export function BotaoFavorito({ produtoId, nome, grande = false, sx }: { produto
     <IconButton onClick={alternar} aria-pressed={marcado} aria-label={marcado ? `Tirar ${nome} dos favoritos` : `Guardar ${nome} nos favoritos`}
       sx={grande
         ? { width: 48, height: 48, border: 1, borderColor: 'marca.borda-forte', bgcolor: 'background.paper', ...sx }
-        : { width: 36, height: 36, bgcolor: 'rgba(255,253,249,.9)', boxShadow: 1, '&:hover': { bgcolor: 'background.paper', transform: 'scale(1.1)' }, ...sx }}>
-      {marcado ? <Favorite sx={{ color: '#e3261b', fontSize: grande ? 26 : 20 }} /> : <FavoriteBorder sx={{ color: 'text.primary', fontSize: grande ? 26 : 20 }} />}
+        : { width: 36, height: 36, bgcolor: 'rgba(255,253,249,.88)', backdropFilter: 'blur(8px)', boxShadow: '0 4px 14px -6px rgba(46,37,32,.4)', transition: 'transform .2s', '&:hover': { bgcolor: 'background.paper', transform: 'scale(1.08)' }, ...sx }}>
+      <motion.span key={String(marcado)} initial={{ scale: marcado ? 0.4 : 0.8 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 14 }} style={{ display: 'flex' }}>
+        {marcado ? <Favorite sx={{ color: 'imperdivel.main', fontSize: grande ? 26 : 20 }} /> : <FavoriteBorder sx={{ color: 'text.primary', fontSize: grande ? 26 : 20 }} />}
+      </motion.span>
     </IconButton>
   );
 }

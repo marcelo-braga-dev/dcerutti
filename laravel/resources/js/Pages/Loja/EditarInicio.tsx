@@ -75,7 +75,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos }: { d
       onFinish: () => setSalvando(false),
     });
   };
-  const claro = { color: 'marca.creme', borderRadius: 99, '&:hover': { bgcolor: 'rgba(246,242,236,.1)' } };
+  const claro = { color: 'marca.creme', borderRadius: 2.5, '&:hover': { bgcolor: 'rgba(246,242,236,.1)' } };
 
   return (
     <ComTema area="loja">
@@ -94,7 +94,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos }: { d
             <Button onClick={() => recomecar(salvo)} disabled={!mudou || salvando} sx={claro}>Desfazer</Button>
             <Button onClick={() => { if (confirm('Voltar todos os textos, fotos, links e seções ao padrão? Vale ao salvar.')) recomecar(CONTEUDO_INICIO_VAZIO); }} disabled={salvando} sx={claro}>Voltar ao padrão</Button>
             <Button component="a" href="/" target="_blank" rel="noopener" variant="outlined" sx={{ ...claro, borderColor: 'rgba(246,242,236,.25)' }}>Ver no site</Button>
-            <Button onClick={salvar} disabled={!mudou || salvando || !!enviando} variant="contained" sx={{ borderRadius: 99, px: 3, bgcolor: '#ffd86b', color: 'marca.marrom-950', fontWeight: 700 }}>{salvando ? 'Salvando…' : 'Salvar'}</Button>
+            <Button onClick={salvar} disabled={!mudou || salvando || !!enviando} variant="contained" sx={{ borderRadius: 2.5, px: 3, bgcolor: '#ffd86b', color: 'marca.marrom-950', fontWeight: 700 }}>{salvando ? 'Salvando…' : 'Salvar'}</Button>
           </Stack>
         </Stack>
       </Box>

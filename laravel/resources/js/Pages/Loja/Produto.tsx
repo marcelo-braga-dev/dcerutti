@@ -42,7 +42,7 @@ export default function Produto({ produto: p, atendimento, combina, mais }: Prop
         </Stack>
         <Box sx={{ display: 'grid', gridTemplateColumns: { lg: '1.2fr 1fr' }, gap: { xs: 3, lg: 7, xl: 10 } }}>
           <Galeria imagens={p.imagens} videos={p.videos} nome={p.nome} />
-          <Stack spacing={3.5} sx={{ position: { lg: 'sticky' }, top: 140, alignSelf: 'start' }}>
+          <Stack spacing={3.5} sx={{ position: { lg: 'sticky' }, top: 96, alignSelf: 'start' }}>
             <Box>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <Typography sx={{ fontSize: 12, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'text.secondary' }}>{p.marca}</Typography>
@@ -57,7 +57,7 @@ export default function Produto({ produto: p, atendimento, combina, mais }: Prop
               </Stack>
             </Box>
 
-            <Box sx={{ borderRadius: 6, bgcolor: 'marca.creme', p: 2.5 }}>
+            <Box sx={{ borderRadius: 5, bgcolor: 'marca.creme', p: 2.5 }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <Typography sx={{ fontSize: { xs: '1.875rem', sm: '2.25rem' }, fontWeight: 800, letterSpacing: '-0.02em', color: vermelho ? 'imperdivel.main' : 'marca.marrom-950' }}>{brl(p.preco)}</Typography>
                 {desconto > 0 && <><Typography component="s" color="text.secondary">{brl(p.precoCheio)}</Typography><Chip size="small" label={`−${desconto}%`} sx={{ fontWeight: 700, bgcolor: p.imperdivel ? 'imperdivel.main' : 'marca.marrom-950', color: p.imperdivel ? '#fff' : 'marca.creme' }} /></>}
@@ -86,7 +86,7 @@ export default function Produto({ produto: p, atendimento, combina, mais }: Prop
 
             <Comprar p={p} atendimento={atendimento} />
 
-            <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+            <Box component="ul" sx={{ m: 0, p: 2, listStyle: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 2, rowGap: 2, borderRadius: 4, bgcolor: 'background.default' }}>
               <Vantagem icone={<HomeOutlined />} titulo="Prove em casa">Em {loja?.cidadeCondicional}, pague só o que ficar.</Vantagem>
               <Vantagem icone={<LocalShippingOutlined />} titulo="Entrega">{frete ? (frete.gratisAcima > 0 ? `Frete grátis acima de ${brl(frete.gratisAcima)}.` : `${brl(frete.valor)} por pedido.`) : 'Combinada pelo WhatsApp.'}</Vantagem>
               <Vantagem icone={<ChatBubbleOutlined />} titulo="Atendimento">Seu pedido vai para {atendimento.nome === 'a loja' ? 'a loja' : atendimento.nome.split(' ')[0]}.</Vantagem>
@@ -161,19 +161,19 @@ function Comprar({ p, atendimento }: { p: ProdutoCatalogo; atendimento: { nome: 
           <WhatsApp sx={{ fontSize: 18, color: 'whatsapp.main' }} />Dúvida no tamanho? Pergunte a {primeiroNome}
         </Box>
       </Box>
-      <Button onClick={adicionar} disabled={esgotado} variant="contained" size="large" startIcon={!esgotado && <ShoppingBagOutlined />} sx={{ height: 56, borderRadius: 99, fontSize: 16 }}>
+      <Button onClick={adicionar} disabled={esgotado} variant="contained" size="large" startIcon={!esgotado && <ShoppingBagOutlined />} sx={{ height: 56, borderRadius: 2.5, fontSize: 16 }}>
         {esgotado ? 'Esgotado' : escolhida ? 'Adicionar à sacola' : 'Escolha o tamanho'}
       </Button>
       {aviso && (
         <Alert severity={aviso.ok ? 'success' : 'warning'} icon={aviso.ok ? <Check /> : undefined} action={<Button href="/sacola" size="small" color="inherit">Ver sacola</Button>} sx={{ borderRadius: 4 }}>{aviso.texto}</Alert>
       )}
       {!esgotado && (
-        <Stack direction="row" spacing={1.5} sx={{ display: { lg: 'none' }, position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, bgcolor: 'rgba(255,253,249,.95)', backdropFilter: 'blur(16px)', borderTop: 1, borderColor: 'divider', px: 2, pt: 1.5, pb: 'max(0.75rem, env(safe-area-inset-bottom))', alignItems: 'center', borderTopLeftRadius: 24, borderTopRightRadius: 24, boxShadow: '0 -12px 32px -16px rgba(46,37,32,.35)' }}>
+        <Stack direction="row" spacing={1.5} sx={{ display: { lg: 'none' }, position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 20, bgcolor: 'rgba(255,253,249,.95)', backdropFilter: 'blur(16px)', borderTop: 1, borderColor: 'divider', px: 2, pt: 1.5, pb: 'max(0.75rem, env(safe-area-inset-bottom))', alignItems: 'center', borderTopLeftRadius: 16, borderTopRightRadius: 16, boxShadow: '0 -12px 32px -16px rgba(46,37,32,.35)' }}>
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontSize: 18, fontWeight: 800, lineHeight: 1 }}>{brl(p.preco)}</Typography>
             <Typography noWrap sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{escolhida ? `Tam. ${escolhida.tamanho}` : 'Escolha o tamanho'}</Typography>
           </Box>
-          <Button onClick={adicionar} variant="contained" startIcon={escolhida ? <ShoppingBagOutlined /> : <Add />} sx={{ flex: 1, height: 48, borderRadius: 99 }}>{escolhida ? 'Adicionar' : 'Escolher tamanho'}</Button>
+          <Button onClick={adicionar} variant="contained" startIcon={escolhida ? <ShoppingBagOutlined /> : <Add />} sx={{ flex: 1, height: 48, borderRadius: 2.5 }}>{escolhida ? 'Adicionar' : 'Escolher tamanho'}</Button>
         </Stack>
       )}
     </Stack>
@@ -182,8 +182,8 @@ function Comprar({ p, atendimento }: { p: ProdutoCatalogo; atendimento: { nome: 
 
 function Vantagem({ icone, titulo, children }: { icone: ReactNode; titulo: string; children: ReactNode }) {
   return (
-    <Stack component="li" direction="row" spacing={1.5} sx={{ borderRadius: 4, border: 1, borderColor: 'divider', p: 1.75 }}>
-      <Box sx={{ width: 36, height: 36, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: 'marca.creme', color: 'secondary.main', '& svg': { fontSize: 19 } }}>{icone}</Box>
+    <Stack component="li" direction="row" spacing={1.25}>
+      <Box sx={{ width: 34, height: 34, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: 'background.paper', color: 'secondary.main', '& svg': { fontSize: 18 } }}>{icone}</Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontWeight: 700, color: 'marca.marrom-950', fontSize: '0.82rem' }}>{titulo}</Typography>
         <Typography sx={{ color: 'text.secondary', fontSize: 12, lineHeight: 1.35, mt: 0.25 }}>{children}</Typography>

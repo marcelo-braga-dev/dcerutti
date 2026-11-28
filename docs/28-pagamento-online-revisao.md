@@ -140,3 +140,24 @@ As de 27 (PG-01 a PG-08) continuam valendo. Estas são novas:
 | O-07 | Telefone e CPF (quando houver) da compradora vão ao Mercado Pago | integração |
 
 **Indicadores para acompanhar depois de ligar:** pedidos com link gerado × pagos (conversão do link), tempo entre o link e o pagamento, Pix × cartão, parcelamento médio, tarifa sobre o faturamento, estornos e contestações, e cobranças que precisaram de atenção (R-03, R-07, peça esgotada).
+
+## 10. Segunda revisão (28/11/2026, versão Laravel)
+
+Revisão completa da porta para o Laravel (`app/Services/Pagamentos`, `app/Support/Pagamento.php`, controllers, fila e agendador). Continua valendo tudo o que a etapa A garantiu: assinatura HMAC do aviso com prazo e chave anterior, aviso repetido barrado pelo índice único do `x-request-id`, a order sempre consultada na API (o corpo do aviso nunca vale sozinho), chave de idempotência em toda escrita, trava de linha em `aplicarSituacao`, valor só do banco, conferência de valor, moeda e referência, reserva das peças e conciliação.
+
+A revisão achou pontos de **operação**, em que o sistema podia falhar calado:
+
+| # | Achado | Correção | Teste |
+| --- | --- | --- | --- |
+| R2-01 | Aviso recusado (chave secreta errada) só ia para o log: a loja passava a depender da conferência de 10 min sem ninguém saber | Recusas contadas no cache (sem gravar no banco, contra requisições falsas), mostradas na saúde, e aviso aos gestores uma vez por dia quando há recusas e nenhum aviso aceito em 24 h | integração |
+| R2-02 | Agendador parado na VPS passava despercebido | Batimento da conciliação (`pagamentos:ultima-conciliacao`); a página do pagamento mostra "Última em…" e avisa se passou de 30 min | integração |
+| R2-03 | Cobrança recusada, vencida ou cancelada que a cliente acaba pagando (cartão aprovado na segunda tentativa, Pix no último segundo) só era vista pelo aviso | A conciliação confere as fechadas nas últimas 24 h, a cada 15 min por cobrança | integração |
+| R2-04 | Cobrança fechada aqui, mas com a order ainda aberta no Mercado Pago (cancelamento que falhou na hora): a cliente ainda conseguia pagar | A mesma conferência cancela a order no Mercado Pago | integração |
+| R2-05 | Estorno processado depois pelo Mercado Pago só aparecia na conferência diária das pagas | A cobrança vai para a frente da fila da conciliação (até 10 min) e fica o registro `estorno_em_processamento` | integração |
+| R2-06 | Situação nova da API virava "aguardando" sem registro | Situação desconhecida não muda nada e fica `status_desconhecido` no histórico, com aviso no log | integração |
+| R2-07 | Sinais automáticos do navegador (histórico da cliente, presença da equipe) gravavam a sessão em paralelo às ações e apagavam mensagens de erro e de sucesso | Rotas `/api/atividade` e `/api/equipe` com sessão só para leitura (`SessaoSoLeitura`) | e2e |
+| R2-08 | Conexão lenta com a API podia segurar a requisição | Conexão em até 5 s e resposta em até 10 s, com identificação (User-Agent) | — |
+| R2-09 | Clique duplo na página de pagamento esperava em passos de 1 s | Passos de 0,5 s (até 10 s) | — |
+| R2-10 | `verificar.sh` não conferia o pagamento | Confere fila em database/redis, token de produção, chave secreta, `MP_AMBIENTE=producao`, `APP_URL` com https e PM2 da fila e do agendador | — |
+
+**Continua dependendo da conta do Mercado Pago** (seção 3): confirmar no sandbox os nomes de situação da API Orders, o formato do aviso, o `callback_url` e o estorno parcial. Os pontos acima fazem o sistema avisar quando algo não bater, em vez de falhar calado.

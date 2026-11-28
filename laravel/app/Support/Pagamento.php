@@ -55,6 +55,14 @@ class Pagamento
         return $de === $para || in_array($para, self::PROXIMOS[$de] ?? [], true);
     }
 
+    /** Situações da order que o sistema conhece (API Orders). Fora delas, nada muda e fica o registro. */
+    private const STATUS_MP = ['created', 'processing', 'action_required', 'processed', 'refunded', 'charged_back', 'canceled', 'cancelled', 'expired', 'failed'];
+
+    public static function statusConhecido(?string $status): bool
+    {
+        return in_array(strtolower((string) $status), self::STATUS_MP, true);
+    }
+
     /** Situação da order (status + status_detail, API Orders) traduzida. */
     public static function traduzirStatusMp(?string $status, ?string $detalhe): string
     {

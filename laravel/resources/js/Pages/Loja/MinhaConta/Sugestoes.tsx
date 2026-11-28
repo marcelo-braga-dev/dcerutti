@@ -23,7 +23,7 @@ export default function Sugestoes({ conta, sugestoes }: { conta: ResumoConta; su
             const situacao = situacaoDe({ status: s.status, validaAte: new Date(s.validaAte), enviadaEm: s.enviadaEm ? new Date(s.enviadaEm) : null });
             const pode = aberta(situacao);
             return (
-              <LinkSimples key={s.id} href={s.link} sx={{ borderRadius: 6, bgcolor: 'marca.creme', border: 1, borderColor: 'transparent', p: 2.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, '&:hover': { borderColor: 'marca.marrom-950' } }}>
+              <LinkSimples key={s.id} href={s.link} sx={{ borderRadius: 5, bgcolor: 'marca.creme', border: 1, borderColor: 'transparent', p: 2.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, '&:hover': { borderColor: 'marca.marrom-950' } }}>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, color: 'marca.marrom-950' }}>{s.titulo}</Typography>
                   <Typography variant="body2" color="text.secondary">{s.vendedor?.split(' ')[0]} · {s.pecas} {s.pecas === 1 ? 'peça' : 'peças'} · {formatarData(s.criadaEm)}{pode ? ` · até ${formatarData(s.validaAte)}` : ''}</Typography>

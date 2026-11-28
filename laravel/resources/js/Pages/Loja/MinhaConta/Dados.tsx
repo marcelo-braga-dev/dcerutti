@@ -49,7 +49,7 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
                 <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Quero receber ofertas e novidades pelo WhatsApp" />
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Pode desmarcar quando quiser. Contato sobre os seus pedidos continua.</Typography>
               </Box>
-              <Box sx={{ gridColumn: { sm: 'span 2' } }}><Button type="submit" variant="contained" loading={form.processing} sx={{ borderRadius: 99, px: 4 }}>Salvar meus dados</Button></Box>
+              <Box sx={{ gridColumn: { sm: 'span 2' } }}><Button type="submit" variant="contained" loading={form.processing} sx={{ borderRadius: 2.5, px: 4 }}>Salvar meus dados</Button></Box>
             </Box>
           ) : <Typography variant="body2" color="text.secondary">Sua ficha ainda não foi criada. Fale com a loja.</Typography>}
         </Paper>
@@ -59,7 +59,7 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
               <Typography sx={{ ...rotulo, mb: 1 }}>Quem te atende</Typography>
               <Typography sx={{ fontWeight: 600 }}>{vendedor.nome}</Typography>
               <Typography variant="body2" color="text.secondary">{formatarTelefone(vendedor.telefone)}</Typography>
-              <Button component="a" href={linkWhatsApp(vendedor.telefone, `Olá, ${vendedor.nome.split(' ')[0]}!`)} target="_blank" rel="noopener" fullWidth variant="contained" color="success" sx={{ mt: 2, borderRadius: 99 }}>Chamar no WhatsApp</Button>
+              <Button component="a" href={linkWhatsApp(vendedor.telefone, `Olá, ${vendedor.nome.split(' ')[0]}!`)} target="_blank" rel="noopener" fullWidth variant="contained" color="success" sx={{ mt: 2, borderRadius: 2.5 }}>Chamar no WhatsApp</Button>
             </Paper>
           )}
           <Paper variant="outlined" sx={{ p: 3, borderRadius: 5 }}>
@@ -71,11 +71,11 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
           </Paper>
         </Stack>
       </Box>
-      <Box id="excluir" sx={{ mt: 6, borderRadius: 6, border: 1, borderColor: 'rgba(184,70,47,.2)', bgcolor: 'rgba(184,70,47,.03)', p: { xs: 3, sm: 4 }, scrollMarginTop: 144 }}>
+      <Box id="excluir" sx={{ mt: 6, borderRadius: 5, border: 1, borderColor: 'rgba(184,70,47,.2)', bgcolor: 'rgba(184,70,47,.03)', p: { xs: 3, sm: 4 }, scrollMarginTop: 144 }}>
         <Typography component="h2" sx={{ ...estiloTitulo, fontSize: 20, mb: 1 }}>Excluir minha conta</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 672 }}>Apaga seu acesso e seus dados pessoais (nome, WhatsApp, e-mail, endereço). Os pedidos ficam registrados para a loja, sem identificar você. Não dá para desfazer. Veja a <a href="/privacidade">política de privacidade</a>.</Typography>
         {errors.erro && <Alert severity="error" sx={{ mb: 2 }}>{errors.erro}</Alert>}
-        <Button variant="contained" color="error" onClick={excluir} loading={excluindo} sx={{ borderRadius: 99 }}>Excluir minha conta</Button>
+        <Button variant="contained" color="error" onClick={excluir} loading={excluindo} sx={{ borderRadius: 2.5 }}>Excluir minha conta</Button>
       </Box>
     </ContaCliente>
   );

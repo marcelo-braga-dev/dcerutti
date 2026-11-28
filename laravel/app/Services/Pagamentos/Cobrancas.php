@@ -291,6 +291,13 @@ class Cobrancas
 
                 return $ef;
             }
+            // Situação nova na API (o Mercado Pago muda): não adivinha. Registra e espera a próxima consulta.
+            if (! Pagamento::statusConhecido($s->status)) {
+                self::evento([...$base, 'tipo' => 'status_desconhecido', 'erro' => "status {$s->status}/{$s->statusDetalhe} sem tradução"]);
+                Log::warning('Pagamento: situação do Mercado Pago sem tradução', ['cobranca' => $cobrancaId, 'status' => $s->status, 'detalhe' => $s->statusDetalhe]);
+
+                return $ef;
+            }
             if (! Pagamento::podeMudar($de, $para)) {
                 self::evento([...$base, 'tipo' => "ignorado_{$de}_para_{$para}"]);
 
@@ -490,6 +497,33 @@ class Cobrancas
         return $e->id;
     }
 
+    public const CHAVE_RECUSAS = 'pagamentos:avisos-recusados';
+
+    /**
+     * Aviso recusado (assinatura errada, fora do prazo, sem segredo): conta no cache, sem gravar no banco (qualquer um
+     * pode mandar requisição falsa). Várias recusas e nenhum aviso válido em 24 h é o sinal de segredo errado: avisa os
+     * gestores uma vez por dia, porque nesse estado os pagamentos só chegam pela conciliação.
+     */
+    public function registrarRecusa(string $motivo): void
+    {
+        $dia = now()->toDateString();
+        $chave = self::CHAVE_RECUSAS.":{$dia}";
+        Cache::add($chave, 0, now()->addDays(2));
+        $n = (int) Cache::increment($chave);
+        Cache::put(self::CHAVE_RECUSAS.':ultimo', ['em' => now()->toIso8601String(), 'motivo' => $motivo], now()->addDays(30));
+        if ($n < 3 || ! in_array($motivo, ['diferente', 'fora_do_prazo', 'sem_segredo'], true)) {
+            return;
+        }
+        if (EventoPagamento::query()->where('origem', 'webhook')->where('criadoEm', '>=', now()->subDay())->exists()) {
+            return;
+        }
+        rescue(fn () => $this->notificacoes->notificar(Notificacoes::gestoresAtivos(), TipoNotificacao::PagamentoProblema, 'Avisos do Mercado Pago recusados',
+            $motivo === 'sem_segredo'
+                ? 'O servidor está sem MP_WEBHOOK_SECRET: os avisos de pagamento são recusados e os pagamentos só aparecem pela conferência a cada 10 minutos.'
+                : 'Os avisos de pagamento estão chegando com assinatura que não confere (MP_WEBHOOK_SECRET diferente da chave do painel do Mercado Pago). Os pagamentos só aparecem pela conferência a cada 10 minutos.',
+            '/painel/configuracoes/pagamento', "avisos-recusados:{$dia}"), report: false);
+    }
+
     /** Processa um aviso gravado e marca o resultado. Nunca lança: o erro fica no evento e a conciliação tenta de novo. */
     public function processarAvisoGravado(int $eventoId): void
     {
@@ -580,7 +614,16 @@ class Cobrancas
             throw new ErroPagamento("O estorno não foi feito. {$e->getMessage()}");
         }
 
-        return $this->aplicarSituacao($c->id, $s, 'acao');
+        $ef = $this->aplicarSituacao($c->id, $s, 'acao');
+        // O Mercado Pago pode processar o estorno depois. Se a situação ainda não mostra o valor devolvido, a cobrança
+        // entra na frente da fila da conciliação (que confere as pagas mais antigas primeiro) em vez de esperar um dia.
+        $depois = Cobranca::query()->find($c->id, ['id', 'status', 'valorEstornado']);
+        if ($depois && (float) $depois->valorEstornado <= (float) $c->valorEstornado + 0.001 && Pagamento::ehPaga($depois->status->value)) {
+            Cobranca::query()->whereKey($c->id)->update(['consultadaEm' => now()->subDays(2)]);
+            self::evento(['cobrancaId' => $c->id, 'origem' => 'acao', 'tipo' => 'estorno_em_processamento', 'mpOrderId' => $c->mpOrderId]);
+        }
+
+        return $ef;
     }
 
     // ---------- Conciliação ----------
@@ -593,7 +636,7 @@ class Cobrancas
      */
     public function conciliar(): array
     {
-        $r = ['consultadas' => 0, 'vencidas' => 0, 'travadas' => 0, 'confirmadas' => 0, 'avisos' => 0, 'pagasConferidas' => 0, 'falhas' => 0];
+        $r = ['consultadas' => 0, 'vencidas' => 0, 'travadas' => 0, 'confirmadas' => 0, 'avisos' => 0, 'pagasConferidas' => 0, 'recuperadas' => 0, 'falhas' => 0];
         $doisMin = now()->subMinutes(2);
         $ativas = Cobranca::query()->whereIn('status', Pagamento::ATIVAS)->whereNotNull('mpOrderId')
             ->where(fn ($q) => $q->whereNull('consultadaEm')->orWhere('consultadaEm', '<', $doisMin))->orderBy('criadaEm')->take(100)->get(['id', 'mpOrderId']);
@@ -648,6 +691,27 @@ class Cobrancas
                 Log::error('Pagamento: falha ao conferir cobrança paga', ['cobranca' => $id, 'erro' => $e->getMessage()]);
             }
         }
+        // Fechadas nas últimas 24 h (recusada, vencida, cancelada): o cartão aprovado na segunda tentativa ou o Pix pago
+        // no último segundo chegam pelo aviso; se o aviso se perdeu, esta consulta pega (a cada 15 min por cobrança).
+        $fechadas = Cobranca::query()->whereIn('status', ['recusada', 'expirada', 'cancelada'])->whereNotNull('mpOrderId')->where('criadaEm', '>', now()->subDay())
+            ->where(fn ($q) => $q->whereNull('consultadaEm')->orWhere('consultadaEm', '<', now()->subMinutes(15)))->orderBy('consultadaEm')->take(30)->pluck('id');
+        foreach ($fechadas as $id) {
+            try {
+                $ef = $this->sincronizar($id, 'conciliacao');
+                if ($ef && Pagamento::ehPaga($ef['para']) && ! Pagamento::ehPaga($ef['de'])) {
+                    $r['recuperadas']++;
+                } elseif ($ef && Pagamento::ehAtiva($ef['para']) && ! Pagamento::ehAtiva($ef['de'])) {
+                    // Fechada aqui, mas ainda pagável no Mercado Pago (o cancelamento falhou na hora): cancela lá.
+                    $orderId = Cobranca::query()->whereKey($id)->value('mpOrderId');
+                    rescue(fn () => $this->aplicarSituacao($id, $this->gateway()->cancelar($orderId, "fechar-{$id}"), 'conciliacao'), report: false);
+                }
+            } catch (\Throwable $e) {
+                if (! ($e instanceof ErroGateway && $e->codigo === 'order_not_found')) {
+                    $r['falhas']++;
+                    Log::warning('Pagamento: falha ao conferir cobrança fechada', ['cobranca' => $id, 'erro' => $e->getMessage()]);
+                }
+            }
+        }
         // Gravadas mas sem order há 10 min: o processo caiu entre gravar e chamar o MP.
         foreach (Cobranca::query()->where('status', 'criada')->whereNull('mpOrderId')->where('criadaEm', '<', now()->subMinutes(10))->take(100)->pluck('id') as $id) {
             $this->fecharLocal($id, 'cancelada', 'travada_sem_order');
@@ -671,8 +735,13 @@ class Cobrancas
             }
         }
 
+        // Batimento: o painel mostra quando rodou e avisa se o agendador parou.
+        Cache::forever(self::CHAVE_CONCILIACAO, ['em' => now()->toIso8601String(), 'resultado' => $r]);
+
         return $r;
     }
+
+    public const CHAVE_CONCILIACAO = 'pagamentos:ultima-conciliacao';
 
     private function fecharLocal(string $cobrancaId, string $status, string $tipo): void
     {

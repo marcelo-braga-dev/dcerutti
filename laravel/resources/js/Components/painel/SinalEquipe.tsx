@@ -57,7 +57,9 @@ export function SinalEquipe() {
       document.removeEventListener('visibilitychange', aoMudar);
       window.removeEventListener('pagehide', aoSair);
       document.removeEventListener('click', aoClicar, true);
-      enviar(true);
+      // Sem envio aqui: o painel desmonta o layout a cada página, e um POST no meio da navegação disputa a sessão com a
+      // ação em curso (a sessão gravada por último apaga, por exemplo, a mensagem de erro de um formulário). O tempo
+      // acumulado fica no módulo e vai no próximo envio.
     };
   }, []);
   return null;

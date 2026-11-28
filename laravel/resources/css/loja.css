@@ -1,0 +1,29 @@
+/* Loja (docs/30): troca de página com View Transitions e detalhes que não cabem no sx. */
+
+/* Troca de página: a página antiga esmaece e a nova sobe de leve. */
+::view-transition-old(root) { animation: 180ms cubic-bezier(.4, 0, 1, 1) both loja-sai; }
+::view-transition-new(root) { animation: 320ms cubic-bezier(.2, .8, .2, 1) both loja-entra; }
+@keyframes loja-sai { to { opacity: 0; } }
+@keyframes loja-entra { from { opacity: 0; transform: translateY(10px); } }
+
+/* A foto da peça "voa" do cartão para a galeria (o nome é posto no clique, ver CartaoProduto). */
+::view-transition-group(foto-peca) { animation-duration: 420ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(foto-peca), ::view-transition-new(foto-peca) { height: 100%; object-fit: cover; }
+
+/* O cabeçalho fica parado durante a troca. */
+.loja-cabecalho { view-transition-name: loja-cabecalho; }
+::view-transition-group(loja-cabecalho) { animation: none; }
+
+/* Granulado sutil nos fundos escuros (dá textura de papel). */
+.loja-grao { position: relative; isolation: isolate; }
+.loja-grao::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .14; mix-blend-mode: overlay; border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* Seções longas: o navegador só desenha quando chegam perto da tela. */
+.loja-adiada { content-visibility: auto; contain-intrinsic-size: auto 720px; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

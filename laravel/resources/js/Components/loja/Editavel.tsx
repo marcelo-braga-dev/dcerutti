@@ -56,10 +56,10 @@ export function ImagemEditavel({ campo, salva, automatica, sx }: { campo: CampoI
       {foto}
       <Stack data-editor-ui direction="row" spacing={0.75} onClick={parar} sx={{ position: 'absolute', left: 12, top: 12, zIndex: 10, flexWrap: 'wrap' }}>
         <Button size="small" variant="contained" startIcon={<PhotoCameraOutlined />} onClick={() => e.trocarImagem(campo)} disabled={e.enviando === campo}
-          sx={{ borderRadius: 99, bgcolor: 'background.paper', color: 'marca.marrom-950', boxShadow: `0 0 0 2px ${AMARELO}`, '&:hover': { bgcolor: AMARELO } }}>
+          sx={{ borderRadius: 2.5, bgcolor: 'background.paper', color: 'marca.marrom-950', boxShadow: `0 0 0 2px ${AMARELO}`, '&:hover': { bgcolor: AMARELO } }}>
           {e.enviando === campo ? 'Enviando…' : 'Trocar foto'}
         </Button>
-        {escolhida && <Button size="small" variant="contained" onClick={() => e.usarAutomatica(campo)} sx={{ borderRadius: 99 }}>Usar foto automática</Button>}
+        {escolhida && <Button size="small" variant="contained" onClick={() => e.usarAutomatica(campo)} sx={{ borderRadius: 2.5 }}>Usar foto automática</Button>}
       </Stack>
     </>
   );
@@ -81,7 +81,7 @@ export function LinkEditavel({ campo, rotulo = '', href, posicao = 'fora', sx, c
   const editar = e && campo ? (
     <Box data-editor-ui onClick={parar} sx={{ position: 'absolute', zIndex: 20, ...POSICAO[posicao] }}>
       <Button size="small" onClick={() => e.abrirLink(campo, rotulo)} title={destino ? `Leva para: ${destino}` : 'Sem link'}
-        sx={{ height: 28, px: 1.25, whiteSpace: 'nowrap', borderRadius: 99, fontSize: '0.7rem', boxShadow: `0 0 0 2px ${AMARELO}`, color: 'marca.marrom-950', bgcolor: e.conteudo.links[campo] ? AMARELO : 'background.paper', '&:hover': { bgcolor: AMARELO } }}>
+        sx={{ height: 28, px: 1.25, whiteSpace: 'nowrap', borderRadius: 2.5, fontSize: '0.7rem', boxShadow: `0 0 0 2px ${AMARELO}`, color: 'marca.marrom-950', bgcolor: e.conteudo.links[campo] ? AMARELO : 'background.paper', '&:hover': { bgcolor: AMARELO } }}>
         🔗 Link
       </Button>
     </Box>
@@ -127,7 +127,7 @@ export function DialogoLink({ campo, rotulo, atual, destinos, aoEscolher, aoFech
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={aoFechar}>Cancelar</Button>
-        <Button type="submit" variant="contained" sx={{ borderRadius: 99, px: 3 }}>Aplicar</Button>
+        <Button type="submit" variant="contained" sx={{ borderRadius: 2.5, px: 3 }}>Aplicar</Button>
       </DialogActions>
     </Dialog>
   );
@@ -139,14 +139,14 @@ export function SecaoEditavel({ secao, rotulo, children }: { secao: Secao; rotul
   if (!e) return <>{children}</>;
   const oculta = e.conteudo.ocultas.includes(secao);
   return (
-    <Box sx={{ position: 'relative', minWidth: 0, borderRadius: 9, outline: '2px dashed transparent', outlineOffset: 8, '&:hover': { outlineColor: 'rgba(224,178,58,.7)' }, '&:hover .barra-secao': { opacity: 1 } }}>
+    <Box sx={{ position: 'relative', minWidth: 0, borderRadius: 5, outline: '2px dashed transparent', outlineOffset: 8, '&:hover': { outlineColor: 'rgba(224,178,58,.7)' }, '&:hover .barra-secao': { opacity: 1 } }}>
       <Stack data-editor-ui className="barra-secao" direction="row" spacing={1} sx={{ position: 'absolute', top: -20, right: 8, zIndex: 20, alignItems: 'center', opacity: { xs: 1, lg: 0 }, transition: 'opacity .2s' }}>
-        <Box sx={{ height: 32, px: 1.5, display: 'grid', placeItems: 'center', borderRadius: 99, bgcolor: AMARELO, color: 'marca.marrom-950', fontSize: 12, fontWeight: 700, boxShadow: 1 }}>{rotulo}</Box>
-        <Button size="small" variant="contained" color={oculta ? 'success' : 'primary'} startIcon={oculta ? <VisibilityOutlined /> : <VisibilityOffOutlined />} onClick={() => e.alternarSecao(secao)} sx={{ borderRadius: 99, height: 32 }}>
+        <Box sx={{ height: 32, px: 1.5, display: 'grid', placeItems: 'center', borderRadius: 2.5, bgcolor: AMARELO, color: 'marca.marrom-950', fontSize: 12, fontWeight: 700, boxShadow: 1 }}>{rotulo}</Box>
+        <Button size="small" variant="contained" color={oculta ? 'success' : 'primary'} startIcon={oculta ? <VisibilityOutlined /> : <VisibilityOffOutlined />} onClick={() => e.alternarSecao(secao)} sx={{ borderRadius: 2.5, height: 32 }}>
           {oculta ? 'Mostrar seção' : 'Ocultar seção'}
         </Button>
       </Stack>
-      {oculta && <Box sx={{ position: 'absolute', inset: 0, zIndex: 10, display: 'grid', placeItems: 'center', borderRadius: 8, bgcolor: 'rgba(255,253,249,.7)', pointerEvents: 'none' }}><Box sx={{ px: 2, py: 1, borderRadius: 99, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 14, fontWeight: 600 }}>Seção oculta no site</Box></Box>}
+      {oculta && <Box sx={{ position: 'absolute', inset: 0, zIndex: 10, display: 'grid', placeItems: 'center', borderRadius: 5, bgcolor: 'rgba(255,253,249,.7)', pointerEvents: 'none' }}><Box sx={{ px: 2, py: 1, borderRadius: 2.5, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 14, fontWeight: 600 }}>Seção oculta no site</Box></Box>}
       <Box sx={{ opacity: oculta ? 0.4 : 1 }}>{children}</Box>
     </Box>
   );

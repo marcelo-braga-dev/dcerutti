@@ -9,6 +9,7 @@ use App\Http\Controllers\Conta\CadastroController;
 use App\Http\Controllers\Conta\EntrarController;
 use App\Http\Controllers\Conta\PrivacidadeController;
 use App\Http\Controllers\Conta\SenhaController;
+use App\Http\Controllers\Loja\BuscaController as LojaBusca;
 use App\Http\Controllers\Loja\CatalogoController;
 use App\Http\Controllers\Loja\InicioController as LojaInicio;
 use App\Http\Controllers\Loja\MinhaContaController;
@@ -45,16 +46,33 @@ use App\Http\Controllers\Publico\PecaController as PecaPublica;
 use App\Http\Controllers\Publico\PedidoController as PedidoPublico;
 use App\Http\Controllers\Publico\SugestaoController as SugestaoPublica;
 use App\Http\Controllers\Publico\VitrineController as VitrinePublica;
+use App\Http\Middleware\ContaAtiva;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SessaoSoLeitura;
 use App\Services\Config;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Inertia\Inertia;
 
+/**
+ * Sinais que o navegador manda sozinho (histórico da cliente, presença da equipe): leem a sessão, mas não a gravam
+ * (SessaoSoLeitura). Já estão fora do CSRF (bootstrap/app.php), que também usa a sessão.
+ */
+$sinaisSemSessao = [StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, HandleInertiaRequests::class];
+
 // ---------- Arquivos públicos (fotos e vídeos) ----------
-Route::get('/arquivos/{caminho}', ArquivoController::class)->where('caminho', '.*')->name('arquivos');
+// Fotos e vídeos são públicos e não usam sessão: se usassem, cada foto da página consumiria a mensagem de erro que só
+// vale para a próxima requisição (em produção o nginx serve a pasta direto).
+Route::get('/arquivos/{caminho}', ArquivoController::class)->where('caminho', '.*')->name('arquivos')
+    ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, ContaAtiva::class, HandleInertiaRequests::class]);
 
 // ---------- Sinal da equipe (presença e envios pelo WhatsApp) ----------
-Route::post('/api/equipe', SinalEquipeController::class)->name('api.equipe');
+Route::post('/api/equipe', SinalEquipeController::class)->name('api.equipe')->withoutMiddleware($sinaisSemSessao)->middleware(SessaoSoLeitura::class);
 // Monitor externo: 200 com o banco respondendo, 503 sem banco. Não expõe detalhes.
 Route::get('/api/saude', function () {
     try {
@@ -65,7 +83,7 @@ Route::get('/api/saude', function () {
         return response()->json(['ok' => false], 503, ['Cache-Control' => 'no-store']);
     }
 })->name('api.saude');
-Route::post('/api/atividade', AtividadeController::class)->name('api.atividade');
+Route::post('/api/atividade', AtividadeController::class)->name('api.atividade')->withoutMiddleware($sinaisSemSessao)->middleware(SessaoSoLeitura::class);
 
 // ---------- Pagamento online (docs/27): aviso do Mercado Pago e o link /pagar (sem login; a chave assinada autoriza) ----------
 Route::post('/api/pagamentos/mercadopago', [PagamentoApi::class, 'aviso'])->name('api.pagamentos.aviso');
@@ -112,6 +130,7 @@ Route::post('/sair', [EntrarController::class, 'destroy'])->middleware('auth')->
 Route::middleware('loja')->group(function () {
     Route::get('/', [LojaInicio::class, 'index'])->name('loja.inicio');
     Route::get('/catalogo', CatalogoController::class)->name('loja.catalogo');
+    Route::get('/busca/sugestoes', LojaBusca::class)->middleware('throttle:60,1')->name('loja.busca');
     Route::get('/produto/{referencia}', LojaProduto::class)->name('loja.produto');
     Route::get('/sacola', [SacolaController::class, 'show'])->name('loja.sacola');
     Route::post('/sacola/conferir', [SacolaController::class, 'conferir']);

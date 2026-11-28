@@ -147,6 +147,8 @@ test('link de produto aberto sem login volta ao produto depois de entrar (B-04)'
 });
 
 test('sacola não passa do estoque disponível (B-05)', async ({ page }) => {
+  // A peça fixa tem 500 unidades por tamanho: são centenas de cliques até o limite.
+  test.slow();
   await entrar(page, 'cliente@dcerutti.local');
   const peca = await adicionarPeca(page, 'camisetas');
   for (let i = 1; i < peca.estoque; i++) await page.getByRole('button', { name: 'Adicionar à sacola' }).click();

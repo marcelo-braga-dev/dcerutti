@@ -11,7 +11,15 @@ type Saude = {
   modo: 'mercadopago' | 'simulado' | 'bloqueado'; ambiente: 'producao' | 'teste' | null; credenciais: { token: string | null; segredo: string | null; segredoAnterior: string | null };
   urlAviso: string; urlAvisoHttps: boolean; ultimoAviso: { criadoEm: string; tipo: string; erro: string | null; processadoEm: string | null } | null;
   avisos24h: number; avisosComErro: number; falhas24h: number; pendentes: number; abertas: number; totalCobrancas: number;
+  recusadosHoje: number; ultimoRecusado: { em: string; motivo: string } | null; ultimaConciliacao: string | null;
 };
+
+const MOTIVO_RECUSA: Record<string, string> = {
+  diferente: 'assinatura não confere (a chave secreta do painel do Mercado Pago é outra)', fora_do_prazo: 'aviso fora do prazo (relógio do servidor?)',
+  sem_segredo: 'servidor sem MP_WEBHOOK_SECRET', sem_cabecalho: 'sem assinatura', malformado: 'assinatura malformada',
+};
+/** A conferência roda a cada 10 min: mais de 30 min sem rodar quer dizer agendador parado. */
+const conciliacaoParada = (em: string | null) => !em || Date.now() - new Date(em).getTime() > 30 * 60_000;
 
 const MODO = { mercadopago: 'Mercado Pago', simulado: 'Simulado (ambiente de teste)', bloqueado: 'Bloqueado' } as const;
 
@@ -49,7 +57,7 @@ export default function ConfigPagamento({ cfg, saude: s, pronto }: { cfg: Cfg; s
     { feito: !!s.credenciais.token && !!s.credenciais.segredo, titulo: 'Credenciais no servidor', texto: 'MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET no .env (quem cuida do servidor faz; nunca por mensagem ou e-mail). Depois, recarregar o app.' },
     { feito: !!s.ultimoAviso, titulo: 'Aviso de pagamento cadastrado', texto: 'No Mercado Pago: Webhooks → Configurar notificações → evento "Order", com o endereço ao lado. Fica marcado quando o primeiro aviso chega.' },
     { feito: !!s.ambiente, titulo: 'Ambiente definido', texto: 'MP_AMBIENTE=teste com as credenciais de teste; MP_AMBIENTE=producao com as de produção.' },
-    { feito: null, titulo: 'Conferência automática', texto: 'O agendador do Laravel (php artisan schedule:run a cada minuto no cron) roda pagamentos:conciliar a cada 10 minutos.' },
+    { feito: s.ultimaConciliacao ? !conciliacaoParada(s.ultimaConciliacao) : null, titulo: 'Conferência automática', texto: 'O agendador do Laravel (PM2: dcerutti-agenda) roda pagamentos:conciliar a cada 10 minutos. Fica marcado enquanto estiver rodando.' },
     { feito: cfg.ligado, titulo: 'Ligar o pagamento online', texto: 'Em "Como a loja recebe".' },
     { feito: s.totalCobrancas > 0 && s.modo === 'mercadopago', titulo: 'Primeiro pagamento real', texto: 'Um pedido de R$ 1 pago com Pix e estornado, do link ao painel, antes de mandar para as clientes.' },
   ];
@@ -93,6 +101,17 @@ export default function ConfigPagamento({ cfg, saude: s, pronto }: { cfg: Cfg; s
                 {s.ultimoAviso ? <span>{formatarDataHora(s.ultimoAviso.criadoEm)} · {s.ultimoAviso.tipo.replace(/^aviso_/, '').replace(/_/g, ' ')}{s.ultimoAviso.erro ? <Box component="span" sx={{ color: 'error.main' }}> · {s.ultimoAviso.erro}</Box> : s.ultimoAviso.processadoEm ? <Box component="span" sx={{ color: 'success.main' }}> · processado</Box> : ' · aguardando'}</span>
                   : <Box component="span" sx={{ color: 'text.secondary' }}>Nenhum aviso recebido ainda.</Box>}
               </Linha>
+              <Linha rotulo="Conferência">
+                {s.ultimaConciliacao
+                  ? <span>Última em {formatarDataHora(s.ultimaConciliacao)}{conciliacaoParada(s.ultimaConciliacao) && cfg.ligado ? <Box component="span" sx={{ color: 'error.main' }}> · parada há mais de 30 min: confira o agendador (PM2 dcerutti-agenda)</Box> : <Box component="span" sx={{ color: 'success.main' }}> · em dia</Box>}</span>
+                  : <Box component="span" sx={{ color: cfg.ligado ? 'error.main' : 'text.secondary' }}>Ainda não rodou{cfg.ligado ? ': confira o agendador (PM2 dcerutti-agenda).' : '.'}</Box>}
+              </Linha>
+              {s.recusadosHoje > 0 && (
+                <Linha rotulo="Avisos recusados hoje">
+                  <Box component="span" sx={{ color: 'error.main' }}>{s.recusadosHoje} {s.recusadosHoje === 1 ? 'aviso recusado' : 'avisos recusados'}{s.ultimoRecusado ? ` · o último às ${formatarDataHora(s.ultimoRecusado.em)}: ${MOTIVO_RECUSA[s.ultimoRecusado.motivo] ?? s.ultimoRecusado.motivo}` : ''}</Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Avisos recusados não mudam nada; os pagamentos chegam pela conferência a cada 10 minutos. Uma recusa solta pode ser alguém tentando; várias seguidas, sem nenhum aviso aceito, é a chave secreta errada.</Typography>
+                </Linha>
+              )}
               <Linha rotulo="Últimas 24 horas">
                 {s.avisos24h} {s.avisos24h === 1 ? 'aviso' : 'avisos'}{s.avisosComErro ? ` (${s.avisosComErro} com erro)` : ''} · {s.falhas24h ? `${s.falhas24h} ${s.falhas24h === 1 ? 'falha' : 'falhas'} ao falar com o Mercado Pago` : 'nenhuma falha'}{s.pendentes ? ` · ${s.pendentes} a reprocessar` : ''} · {s.abertas} {s.abertas === 1 ? 'cobrança aberta' : 'cobranças abertas'}
               </Linha>

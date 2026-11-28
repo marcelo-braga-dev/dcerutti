@@ -83,10 +83,10 @@ class PagarController extends Controller
                 try {
                     $c = $this->cobrancas->criar($pedido->id, $metodo, $request->user()?->id, $email ?: null, rtrim((string) config('app.url'), '/'));
                 } catch (ErroCobrancaEmAndamento $e) {
-                    if ($i >= 12) {
+                    if ($i >= 20) {
                         throw $e;
                     }
-                    sleep(1);
+                    usleep(500_000);
                 }
             }
         } catch (ErroNegocio $e) {

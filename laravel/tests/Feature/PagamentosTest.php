@@ -45,6 +45,7 @@ class PagamentosTest extends TestCase
         $this->cfg();
         $this->falso()->limpar();
         $this->falso()->falharProxima = null;
+        $this->falso()->estornoDemora = false;
     }
 
     private function cfg(array $mudar = []): void
@@ -528,5 +529,77 @@ class PagamentosTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $r['avisos']);
         $this->assertNotNull($ev->refresh()->processadoEm);
         $this->assertSame('aprovada', $c->refresh()->status->value);
+    }
+
+    public function test_situacao_desconhecida_do_mercado_pago_nao_muda_nada_e_fica_registrada(): void
+    {
+        ['p' => $p] = $this->compra();
+        $this->criar($p);
+        $c = $this->cobrancas($p)->first();
+        $this->falso()->simularSituacao($c->mpOrderId, 'on_hold', 'novo_status');
+        $this->servico()->sincronizar($c->id, 'acao');
+        $this->assertSame('pendente', $c->refresh()->status->value);
+        $this->assertSame(1, EventoPagamento::query()->where('cobrancaId', $c->id)->where('tipo', 'status_desconhecido')->count());
+    }
+
+    public function test_conciliacao_pega_pagamento_tardio_e_cancela_order_que_ficou_aberta(): void
+    {
+        // Cartão recusado e aprovado na segunda tentativa, com o aviso perdido.
+        ['p' => $a] = $this->compra();
+        $this->criar($a, 'checkout');
+        $ca = $this->cobrancas($a)->first();
+        $this->falso()->simularSituacao($ca->mpOrderId, 'failed', 'rejected');
+        $this->servico()->sincronizar($ca->id, 'acao');
+        $this->assertSame('recusada', $ca->refresh()->status->value);
+        $this->falso()->simularPagamento($ca->mpOrderId);
+        $ca->update(['consultadaEm' => now()->subHour()]);
+
+        // Fechada aqui, mas ainda pagável no Mercado Pago (o cancelamento tinha falhado).
+        ['p' => $b] = $this->compra();
+        $this->criar($b);
+        $cb = $this->cobrancas($b)->first();
+        $cb->update(['status' => 'cancelada', 'reservou' => false, 'consultadaEm' => null]);
+
+        $r = $this->servico()->conciliar();
+        $this->assertSame(1, $r['recuperadas']);
+        $this->assertSame(['aprovada', 'pago'], [$ca->refresh()->status->value, $a->refresh()->pagamentoSituacao->value]);
+        $this->assertSame(['cancelada', 'canceled'], [$cb->refresh()->status->value, $this->falso()->consultar($cb->mpOrderId)->status]);
+    }
+
+    public function test_estorno_que_demora_volta_para_a_frente_da_conferencia(): void
+    {
+        ['p' => $p] = $this->compra();
+        $this->criar($p);
+        $c = $this->cobrancas($p)->first();
+        $this->falso()->simularPagamento($c->mpOrderId);
+        $this->servico()->sincronizar($c->id, 'acao');
+        $this->falso()->estornoDemora = true;
+        $this->estornar($this->gestora, $c->refresh(), 'Cliente desistiu')->assertSessionHas('sucesso', 'Estorno pedido ao Mercado Pago; a confirmação chega em instantes.');
+        $this->assertSame('aprovada', $c->refresh()->status->value);
+        $this->assertTrue($c->consultadaEm->lt(now()->subDay()));
+        $this->assertSame(1, EventoPagamento::query()->where('cobrancaId', $c->id)->where('tipo', 'estorno_em_processamento')->count());
+
+        $this->falso()->simularSituacao($c->mpOrderId, 'refunded', 'refunded');
+        $this->servico()->conciliar();
+        $this->assertSame(['estornada', 'estornado'], [$c->refresh()->status->value, $p->refresh()->pagamentoSituacao->value]);
+    }
+
+    public function test_avisos_recusados_aparecem_na_saude_e_avisam_o_gestor_e_a_conferencia_deixa_batimento(): void
+    {
+        ['p' => $p] = $this->compra();
+        $this->criar($p);
+        $c = $this->cobrancas($p)->first();
+        foreach ([1, 2, 3] as $n) {
+            $this->avisar($c->mpOrderId, "req-errado-{$n}", 'segredo-errado')->assertStatus(401);
+        }
+        $saude = Pagamentos::saude(self::SITE);
+        $this->assertSame([3, 'diferente'], [$saude['recusadosHoje'], $saude['ultimoRecusado']['motivo']]);
+        $this->assertSame(1, Notificacao::query()->where('usuarioId', $this->gestora->id)->where('titulo', 'Avisos do Mercado Pago recusados')->count());
+        $this->avisar($c->mpOrderId, 'req-errado-4', 'segredo-errado');
+        $this->assertSame(1, Notificacao::query()->where('usuarioId', $this->gestora->id)->where('titulo', 'Avisos do Mercado Pago recusados')->count(), 'uma vez por dia');
+
+        $this->assertNull($saude['ultimaConciliacao']);
+        $this->servico()->conciliar();
+        $this->assertNotNull(Pagamentos::saude(self::SITE)['ultimaConciliacao']);
     }
 }

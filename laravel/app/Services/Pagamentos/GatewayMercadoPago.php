@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Http;
  *   GET  /v1/orders/{id}            consulta (fonte da verdade, também depois de cada aviso)
  *   POST /v1/orders/{id}/cancel     cancela enquanto ninguém pagou
  *   POST /v1/orders/{id}/refund     estorna (corpo vazio = total; com transactions = parcial)
- * Toda escrita leva X-Idempotency-Key. Timeout de 10 s; nova tentativa só em 429/5xx/rede. O log nunca leva o token.
+ * Toda escrita leva X-Idempotency-Key (a nova tentativa nunca cobra duas vezes). Conexão em até 5 s, resposta em até 10 s;
+ * nova tentativa só em 429/5xx/rede, respeitando Retry-After. O log nunca leva o token.
  */
 class GatewayMercadoPago implements Gateway
 {
@@ -74,7 +75,7 @@ class GatewayMercadoPago implements Gateway
         $ultimo = null;
         for ($t = 1; $t <= self::TENTATIVAS; $t++) {
             try {
-                $req = Http::withToken($token)->acceptJson()->timeout(10)->withHeaders($idempotencia ? ['X-Idempotency-Key' => $idempotencia] : []);
+                $req = Http::withToken($token)->acceptJson()->connectTimeout(5)->timeout(10)->withUserAgent('DCerutti/1.0 (+'.config('app.url').')')->withHeaders($idempotencia ? ['X-Idempotency-Key' => $idempotencia] : []);
                 $r = $metodo === 'GET' ? $req->get($url) : $req->withBody($corpo === null ? '' : ($corpo === [] ? '{}' : json_encode($corpo, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)), 'application/json')->post($url);
                 if ($r->successful()) {
                     return $r->json();

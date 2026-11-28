@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Accordion, AccordionDetails, AccordionSummary, Badge, Box, Button, Chip, Drawer, Fab, IconButton, LinearProgress, Stack, TextField, Typography } from '@mui/material';
-import { Close, ExpandMore, Tune, WhatsApp } from '@mui/icons-material';
+import { Accordion, AccordionDetails, AccordionSummary, Badge, Box, Button, Chip, Drawer, IconButton, LinearProgress, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Close, ExpandMore, GridView, Tune, ViewModule, ViewStream, WhatsApp, Window } from '@mui/icons-material';
 import LojaLayout from '@/Layouts/LojaLayout';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { estiloTitulo, GradeProdutos, type Cartao } from '@/Components/loja/Vitrine';
@@ -9,12 +9,22 @@ import { contarFiltros, FAIXAS_PRECO, FILTROS_VAZIOS, GRUPOS_CATEGORIA, grupoTam
 import { linkWhatsApp } from '@/lib/whatsapp';
 
 type Contagens = ResultadoCatalogo['contagens'];
+const CHAVE_COLUNAS = 'dcerutti:colunas';
 type Props = { filtros: Filtros; produtos: Cartao[]; total: number; temMais: boolean; contagens: Contagens; sugestoes: (Contagem & { grupo: string })[] };
 
 /** Catálogo com filtros, ordem e "Carregar mais" (porta de src/app/(loja)/catalogo/page.tsx). */
 export default function Catalogo({ filtros: f, produtos, total, temMais, contagens: c, sugestoes }: Props) {
   const { loja } = usePage().props;
   const [gaveta, setGaveta] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const [colunas, setColunas] = useState<number>(() => { try { return Number(localStorage.getItem(CHAVE_COLUNAS)) || 0; } catch { return 0; } });
+  const mudarColunas = (n: number) => { setColunas(n); try { localStorage.setItem(CHAVE_COLUNAS, String(n)); } catch { /* sem armazenamento */ } };
+  // Filtro trocado (visita que preserva o estado): a grade esmaece até chegar a resposta.
+  useEffect(() => {
+    const inicio = router.on('start', e => { if (new URL(String(e.detail.visit.url), location.href).pathname === '/catalogo') setCarregando(true); });
+    const fim = router.on('finish', () => setCarregando(false));
+    return () => { inicio(); fim(); };
+  }, []);
   const nome = (l: Contagem[], v: string | null) => (v ? l.find(x => x.valor === v)?.rotulo ?? null : null);
   const titulo = f.imperdivel ? 'Imperdível' : f.promo ? 'Promoções' : f.q ? `Busca: “${f.q}”`
     : nome(c.categorias, f.categoria) ?? nome(c.generos, f.genero) ?? nome(c.marcas, f.marca) ?? 'Todas as peças';
@@ -31,7 +41,7 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
   return (
     <LojaLayout>
       <Head title="Catálogo" />
-      <Box sx={{ pt: { xs: 2, sm: 4 }, pb: { xs: 14, lg: 4 } }}>
+      <Box sx={{ pt: { xs: 2, sm: 4 }, pb: 4 }}>
         <Stack component="nav" direction="row" spacing={0.75} aria-label="Caminho" sx={{ fontSize: 14, color: 'text.secondary', flexWrap: 'wrap' }}>
           <LinkSimples href="/">Início</LinkSimples><span aria-hidden>/</span>
           {f.genero && titulo !== nomeGenero && <><LinkSimples href={urlCatalogo({ ...FILTROS_VAZIOS, genero: f.genero })}>{nomeGenero}</LinkSimples><span aria-hidden>/</span></>}
@@ -39,10 +49,9 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
         </Stack>
         <Stack direction="row" sx={{ mt: 1.5, flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2 }}>
           <Box>
-            <Typography component="h1" sx={{ ...estiloTitulo, fontSize: { xs: '2.25rem', sm: '3rem' }, lineHeight: 1 }}>{titulo}</Typography>
-            <Typography color="text.secondary" sx={{ mt: 1 }}><span>{`${total.toLocaleString('pt-BR')} ${total === 1 ? 'peça' : 'peças'}`}</span>{parcelas > 1 ? ` · em até ${parcelas}x` : ''}</Typography>
+            <Typography component="h1" sx={{ ...estiloTitulo, fontSize: 'clamp(2.25rem, 1.6rem + 2.4vw, 3.75rem)', lineHeight: 1, letterSpacing: '-0.02em' }}>{titulo}</Typography>
+            <Typography color="text.secondary" sx={{ mt: 1.25 }}><span>{`${total.toLocaleString('pt-BR')} ${total === 1 ? 'peça' : 'peças'}`}</span>{parcelas > 1 ? ` · em até ${parcelas}x` : ''}</Typography>
           </Box>
-          <Box sx={{ display: { xs: 'none', lg: 'block' } }}>{ordem}</Box>
         </Stack>
 
         {rapidas.length > 1 && (
@@ -52,35 +61,51 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
               return (
                 <Chip key={x.valor} clickable onClick={() => router.visit(urlCatalogo(f, { categoria: ativa ? null : x.valor }), { preserveScroll: true })} aria-current={ativa ? 'true' : undefined}
                   label={<>{x.rotulo} <Box component="span" sx={{ fontSize: 12, opacity: 0.7, ml: 0.5 }}>{x.n}</Box></>}
-                  sx={{ height: 40, px: 1, flexShrink: 0, borderRadius: 99, fontWeight: 500, border: 1, borderColor: ativa ? 'marca.marrom-950' : 'marca.borda-forte', bgcolor: ativa ? 'marca.marrom-950' : 'background.paper', color: ativa ? 'marca.creme' : 'marca.marrom-950' }} />
+                  sx={{ height: 40, px: 1, flexShrink: 0, borderRadius: 2.5, fontWeight: 500, border: 1, transition: 'all .2s', borderColor: ativa ? 'marca.marrom-950' : 'marca.borda-forte', bgcolor: ativa ? 'marca.marrom-950' : 'background.paper', color: ativa ? 'marca.creme' : 'marca.marrom-950', '&:hover': { borderColor: 'marca.marrom-950', bgcolor: ativa ? 'marca.marrom-950' : 'background.paper' } }} />
               );
             })}
           </Stack>
         )}
 
-        <Box sx={{ mt: 4, display: 'grid', gridTemplateColumns: { lg: '272px 1fr' }, gap: { xs: 4, xl: 6 } }}>
-          <Box component="aside" aria-label="Filtros" sx={{ display: { xs: 'none', lg: 'block' }, position: 'sticky', top: 140, alignSelf: 'start', maxHeight: 'calc(100dvh - 10rem)', overflowY: 'auto', pr: 1.5, scrollbarWidth: 'thin' }}>
+        {/* Barra fixa ao rolar: filtrar (celular), ordem e densidade da grade. */}
+        <Box sx={{ position: 'sticky', top: { xs: 60, lg: 64 }, zIndex: 10, mt: 3, mx: { xs: -2, sm: -4, lg: 0 }, px: { xs: 2, sm: 4, lg: 0 }, py: 1.25, bgcolor: 'rgba(255,253,249,.9)', backdropFilter: 'blur(14px)', borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Button onClick={() => setGaveta(true)} variant="outlined" startIcon={<Tune />} sx={{ display: { lg: 'none' }, height: 42, borderRadius: 2.5, borderColor: 'marca.borda-forte', color: 'marca.marrom-950', flexShrink: 0 }}>
+              Filtrar e ordenar{nFiltros > 0 && <Badge badgeContent={nFiltros} color="primary" sx={{ ml: 2, mr: 0.5 }} />}
+            </Button>
+            <Typography sx={{ display: { xs: 'none', lg: 'block' }, fontSize: 14, color: 'text.secondary' }}>{nFiltros > 0 ? `${nFiltros} ${nFiltros === 1 ? 'filtro' : 'filtros'} · ` : ''}{total.toLocaleString('pt-BR')} {total === 1 ? 'peça' : 'peças'}</Typography>
+            <Box sx={{ flex: 1 }} />
+            <ToggleButtonGroup exclusive size="small" value={colunas || null} onChange={(_, v) => v != null && mudarColunas(v)} aria-label="Peças por linha" sx={{ '& .MuiToggleButton-root': { border: 0, borderRadius: '8px !important', px: 1, color: 'text.secondary', '&.Mui-selected': { bgcolor: 'marca.bege', color: 'marca.marrom-950' } } }}>
+              <Tooltip title="Uma por linha"><ToggleButton value={1} aria-label="Uma peça por linha" sx={{ display: { md: 'none' } }}><ViewStream fontSize="small" /></ToggleButton></Tooltip>
+              <Tooltip title="Duas por linha"><ToggleButton value={2} aria-label="Duas peças por linha" sx={{ display: { md: 'none' } }}><GridView fontSize="small" /></ToggleButton></Tooltip>
+              <Tooltip title="Três por linha"><ToggleButton value={3} aria-label="Três peças por linha" sx={{ display: { xs: 'none', md: 'inline-flex' } }}><ViewModule fontSize="small" /></ToggleButton></Tooltip>
+              <Tooltip title="Quatro por linha"><ToggleButton value={4} aria-label="Quatro peças por linha" sx={{ display: { xs: 'none', xl: 'inline-flex' } }}><Window fontSize="small" /></ToggleButton></Tooltip>
+            </ToggleButtonGroup>
+            <Box sx={{ display: { xs: 'none', lg: 'block' } }}>{ordem}</Box>
+          </Stack>
+          {carregando && <LinearProgress sx={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 2 }} />}
+        </Box>
+
+        <Box sx={{ mt: 3, display: 'grid', gridTemplateColumns: { lg: '272px 1fr' }, gap: { xs: 4, xl: 6 } }}>
+          <Box component="aside" aria-label="Filtros" sx={{ display: { xs: 'none', lg: 'block' }, position: 'sticky', top: 150, alignSelf: 'start', maxHeight: 'calc(100dvh - 11rem)', overflowY: 'auto', pr: 1.5, scrollbarWidth: 'thin' }}>
             <PainelFiltros f={f} c={c} cabecalho />
           </Box>
-          <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ minWidth: 0, opacity: carregando ? 0.45 : 1, transition: 'opacity .25s', pointerEvents: carregando ? 'none' : undefined }} aria-busy={carregando}>
             <FiltrosAtivos f={f} c={c} />
-            {produtos.length === 0 ? <SemResultado f={f} sugestoes={sugestoes} whatsapp={loja?.whatsapp ?? ''} /> : <GradeProdutos produtos={produtos} parcelas={parcelas} />}
+            {produtos.length === 0 ? <SemResultado f={f} sugestoes={sugestoes} whatsapp={loja?.whatsapp ?? ''} /> : <GradeProdutos produtos={produtos} parcelas={parcelas} colunas={colunas || undefined} />}
             {produtos.length > 0 && (
-              <Stack spacing={1.5} sx={{ mt: 7, alignItems: 'center', textAlign: 'center' }}>
+              <Stack spacing={1.5} sx={{ mt: 8, alignItems: 'center', textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">Você viu {produtos.length.toLocaleString('pt-BR')} de {total.toLocaleString('pt-BR')} peças</Typography>
-                <LinearProgress variant="determinate" value={(produtos.length / total) * 100} sx={{ width: 224, height: 4, borderRadius: 99, bgcolor: 'marca.bege' }} />
-                {temMais && <Button href={urlCatalogo(f, { pagina: f.pagina + 1 })} variant="outlined" size="large" sx={{ mt: 1.5, px: 5, borderRadius: 99 }} {...{ preserveScroll: true }}>Carregar mais peças</Button>}
+                <LinearProgress variant="determinate" value={(produtos.length / total) * 100} sx={{ width: 240, height: 3, borderRadius: 2, bgcolor: 'marca.bege' }} />
+                {temMais && <Button href={urlCatalogo(f, { pagina: f.pagina + 1 })} variant="outlined" size="large" sx={{ mt: 1.5, px: 5, height: 52, borderRadius: 2.5, borderColor: 'marca.borda-forte', color: 'marca.marrom-950', '&:hover': { bgcolor: 'marca.marrom-950', color: 'marca.creme' } }} {...{ preserveScroll: true }}>Carregar mais peças</Button>}
               </Stack>
             )}
           </Box>
         </Box>
       </Box>
 
-      {/* Celular: botão "Filtrar · Ordenar" e a gaveta; cada filtro é um link e a gaveta fica aberta até "Ver N peças". */}
-      <Fab variant="extended" color="primary" onClick={() => setGaveta(true)} sx={{ display: { lg: 'none' }, position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)', zIndex: 25 }}>
-        <Tune sx={{ mr: 1 }} />Filtrar · Ordenar{nFiltros > 0 && <Badge badgeContent={nFiltros} color="secondary" sx={{ ml: 2 }} />}
-      </Fab>
-      <Drawer anchor="bottom" open={gaveta} onClose={() => setGaveta(false)} slotProps={{ paper: { sx: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '88dvh' } } }}>
+      {/* Celular: a gaveta de filtros; cada filtro é um link e a gaveta fica aberta até "Ver N peças". */}
+      <Drawer anchor="bottom" open={gaveta} onClose={() => setGaveta(false)} slotProps={{ paper: { sx: { borderTopLeftRadius: 16, borderTopRightRadius: 16, maxHeight: '88dvh' } } }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2.5, pt: 2 }}>
           <Typography sx={{ ...estiloTitulo, fontSize: 24 }}>Filtrar e ordenar</Typography>
           <IconButton onClick={() => setGaveta(false)} aria-label="Fechar"><Close /></IconButton>
@@ -90,7 +115,7 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
           <PainelFiltros f={f} c={c} />
         </Box>
         <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
-          <Button fullWidth variant="contained" size="large" onClick={() => setGaveta(false)} sx={{ borderRadius: 99, height: 52 }}>Ver {total.toLocaleString('pt-BR')} {total === 1 ? 'peça' : 'peças'}</Button>
+          <Button fullWidth variant="contained" size="large" onClick={() => setGaveta(false)} sx={{ borderRadius: 2.5, height: 52 }}>Ver {total.toLocaleString('pt-BR')} {total === 1 ? 'peça' : 'peças'}</Button>
         </Box>
       </Drawer>
     </LojaLayout>
@@ -223,7 +248,7 @@ function FiltrosAtivos({ f, c }: { f: Filtros; c: Contagens }) {
 function SemResultado({ f, sugestoes, whatsapp }: { f: Filtros; sugestoes: Contagem[]; whatsapp: string }) {
   const pedido = f.q ? `Olá! Procurei “${f.q}” no catálogo e não encontrei. Vocês têm?` : 'Olá! Não encontrei no catálogo o que procuro. Pode me ajudar?';
   return (
-    <Stack spacing={3} sx={{ borderRadius: 8, bgcolor: 'marca.creme', p: { xs: 4, sm: 7 }, alignItems: 'center', textAlign: 'center' }}>
+    <Stack spacing={3} sx={{ borderRadius: 5, bgcolor: 'marca.creme', p: { xs: 4, sm: 7 }, alignItems: 'center', textAlign: 'center' }}>
       <Box>
         <Typography component="h2" sx={{ ...estiloTitulo, fontSize: 30 }}>Nenhuma peça encontrada</Typography>
         <Typography color="text.secondary" sx={{ maxWidth: 440, mt: 1 }}>{f.q ? 'Confira a grafia ou use uma palavra mais simples (ex.: “camiseta”, “bermuda”, a cor ou a referência).' : 'Tire algum filtro para ver mais peças.'}</Typography>
@@ -232,13 +257,13 @@ function SemResultado({ f, sugestoes, whatsapp }: { f: Filtros; sugestoes: Conta
         <Stack spacing={1.5} sx={{ alignItems: 'center' }}>
           <Typography variant="body2" sx={{ fontWeight: 600, color: 'text.secondary' }}>Veja também</Typography>
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'center', gap: 1 }}>
-            {sugestoes.map(x => <Chip key={x.valor} clickable onClick={() => router.visit(urlCatalogo({ ...FILTROS_VAZIOS, genero: f.genero }, { categoria: x.valor }))} label={x.rotulo} variant="outlined" sx={{ height: 40, borderRadius: 99, bgcolor: 'background.paper' }} />)}
+            {sugestoes.map(x => <Chip key={x.valor} clickable onClick={() => router.visit(urlCatalogo({ ...FILTROS_VAZIOS, genero: f.genero }, { categoria: x.valor }))} label={x.rotulo} variant="outlined" sx={{ height: 40, borderRadius: 2.5, bgcolor: 'background.paper' }} />)}
           </Stack>
         </Stack>
       )}
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', justifyContent: 'center', gap: 1.5 }}>
-        <Button href={urlCatalogo(FILTROS_VAZIOS)} variant="outlined" sx={{ borderRadius: 99 }}>Ver todas as peças</Button>
-        <Button component="a" href={linkWhatsApp(whatsapp, pedido)} target="_blank" rel="noopener" variant="contained" color="whatsapp" startIcon={<WhatsApp />} sx={{ borderRadius: 99 }}>Pedir para a loja procurar</Button>
+        <Button href={urlCatalogo(FILTROS_VAZIOS)} variant="outlined" sx={{ borderRadius: 2.5 }}>Ver todas as peças</Button>
+        <Button component="a" href={linkWhatsApp(whatsapp, pedido)} target="_blank" rel="noopener" variant="contained" color="whatsapp" startIcon={<WhatsApp />} sx={{ borderRadius: 2.5 }}>Pedir para a loja procurar</Button>
       </Stack>
     </Stack>
   );

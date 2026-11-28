@@ -13,7 +13,10 @@ export type PropsCompartilhadas = {
   /** Só para a equipe, nas telas do painel: contadores e áreas ligadas do menu (D-35). */
   /** Só nas telas da loja (app/Http/Middleware/AcessoLoja.php). */
   loja?: {
-    atalhos: { rotulo: string; href: string }[]; favoritos: number[]; cliente: boolean; rastrear: boolean; whatsapp: string; instagram: string;
+    atalhos: { rotulo: string; href: string }[];
+    /** Menu grande do cabeçalho: categorias por gênero com quantidade e foto (App\Queries\Loja::menu). */
+    menu: Record<'feminino' | 'masculino', { rotulo: string; href: string; n: number; foto: string | null }[]>;
+    favoritos: number[]; cliente: boolean; rastrear: boolean; whatsapp: string; instagram: string;
     cidadeCondicional: string; parcelas: number; frete: { valor: number; gratisAcima: number } | null;
   };
   painel: { pendentes: number; notificacoes: number; atendimento: boolean; fila?: number; vitrines: boolean; pagamentos: boolean } | null;

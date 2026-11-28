@@ -48,7 +48,7 @@ function CartaoPedido({ p }: { p: Pedido }) {
     if (confirm(`Cancelar ${p.codigo}? As peças voltam a ficar disponíveis.`)) router.post(`/minha-conta/pedidos/${p.id}/cancelar`, {}, { preserveScroll: true });
   };
   return (
-    <Box component="article" sx={{ minWidth: 0, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 6, overflow: 'hidden' }}>
+    <Box component="article" sx={{ minWidth: 0, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 5, overflow: 'hidden' }}>
       <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" useFlexGap sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <Typography sx={{ fontWeight: 800, fontSize: 18 }}>{p.codigo}</Typography>
@@ -82,7 +82,7 @@ function CartaoPedido({ p }: { p: Pedido }) {
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', columnGap: 2.5, rowGap: 1, ml: 'auto' }}>
           {p.status === 'pendente' && p.pagamentoSituacao !== 'pago' && <Button size="small" onClick={cancelar} sx={{ color: 'text.secondary', textDecoration: 'underline' }}>Cancelar {p.tipo === 'condicional' ? 'condicional' : 'pedido'}</Button>}
           {p.status !== 'pendente' && <ComprarDeNovo pedidoId={p.id} />}
-          {p.pagar && <Button component="a" href={p.pagar.href} size="small" variant="contained" sx={{ borderRadius: 99 }}>Pagar {brl(p.pagar.valor)}</Button>}
+          {p.pagar && <Button component="a" href={p.pagar.href} size="small" variant="contained" sx={{ borderRadius: 2.5 }}>Pagar {brl(p.pagar.valor)}</Button>}
           <span><Box component="span" sx={{ ...rotulo, mr: 1 }}>Total</Box><Box component="span" sx={{ fontWeight: 800, fontSize: 18 }}>{brl(v.total)}</Box></span>
         </Stack>
       </Stack>
@@ -106,7 +106,7 @@ function ComprarDeNovo({ pedidoId }: { pedidoId: string }) {
   };
   return (
     <Stack spacing={0.5} sx={{ alignItems: 'flex-end' }}>
-      <Button size="small" variant="contained" onClick={comprar} disabled={pendente} sx={{ borderRadius: 99 }}>{pendente ? 'Separando…' : 'Comprar de novo'}</Button>
+      <Button size="small" variant="contained" onClick={comprar} disabled={pendente} sx={{ borderRadius: 2.5 }}>{pendente ? 'Separando…' : 'Comprar de novo'}</Button>
       {aviso && <Typography role="status" variant="caption" color="text.secondary" sx={{ maxWidth: 320, textAlign: 'right' }}>{aviso} {aviso.startsWith('Na sacola') && <LinkSimples href="/sacola" sx={{ textDecoration: 'underline' }}>Ver sacola</LinkSimples>}</Typography>}
     </Stack>
   );

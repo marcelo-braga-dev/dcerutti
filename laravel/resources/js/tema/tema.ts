@@ -50,7 +50,8 @@ export function criarTema(mudadas?: Partial<Record<Token, string>>, area: 'paine
       imperdivel: { main: c.imperdivel, contrastText: '#ffffff' },
       marca: c,
     },
-    shape: { borderRadius: 10 },
+    // Loja: cantos mais retos (docs/30); a unidade multiplica todos os raios numéricos do sx.
+    shape: { borderRadius: area === 'loja' ? 4 : 10 },
     typography: {
       fontFamily: texto,
       h1: { fontFamily: display, fontWeight: 700 },

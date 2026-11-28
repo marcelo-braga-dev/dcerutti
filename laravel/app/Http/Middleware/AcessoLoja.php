@@ -33,6 +33,7 @@ class AcessoLoja
         $cfg = $this->config;
         Inertia::share('loja', fn () => [
             'atalhos' => Loja::atalhos($this->catalogo->lista()),
+            'menu' => Loja::menu($this->catalogo->lista()),
             'favoritos' => $this->loja->favoritos($u),
             'cliente' => Loja::ehCliente($u),
             // Histórico da cliente (docs/21): só a navegação de clientes é registrada.

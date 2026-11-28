@@ -53,6 +53,36 @@ class Loja
         return array_map(fn ($c) => ['rotulo' => $c['rotulo'], 'href' => $c['href']], array_slice($l, 0, 10));
     }
 
+    /**
+     * Menu grande do cabeçalho (docs/30): por gênero, as categorias com peças disponíveis (as unissex contam nos dois),
+     * com a quantidade e a foto de uma peça para o cartão.
+     *
+     * @param  list<array<string, mixed>>  $lista
+     * @return array<string, list<array{rotulo: string, href: string, n: int, foto: ?string}>>
+     */
+    public static function menu(array $lista): array
+    {
+        $menu = [];
+        foreach (['feminino', 'masculino'] as $genero) {
+            $porCategoria = [];
+            foreach ($lista as $p) {
+                if (! in_array($p['genero'], [$genero, 'unissex'], true) || ! FiltroCatalogo::emEstoque($p)) {
+                    continue;
+                }
+                $c = &$porCategoria[$p['categoriaSlug']];
+                $c ??= ['rotulo' => $p['categoria'], 'href' => "/catalogo?genero={$genero}&categoria={$p['categoriaSlug']}", 'n' => 0, 'foto' => null];
+                $c['n']++;
+                $c['foto'] ??= $p['imagens'][0] ?? null;
+                unset($c);
+            }
+            $l = array_values($porCategoria);
+            usort($l, fn ($a, $b) => $b['n'] <=> $a['n']);
+            $menu[$genero] = array_slice($l, 0, 8);
+        }
+
+        return $menu;
+    }
+
     public static function ehCliente(?User $u): bool
     {
         return $u?->papel === Papel::Cliente;

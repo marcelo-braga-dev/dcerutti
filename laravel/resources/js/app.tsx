@@ -7,11 +7,22 @@ import '@fontsource/plus-jakarta-sans/400.css';
 import '@fontsource/plus-jakarta-sans/600.css';
 import '@fontsource/plus-jakarta-sans/700.css';
 import '../css/progresso.css';
+import '../css/loja.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 
+/** Páginas da loja: entre elas, a troca usa View Transitions (docs/30). */
+const ehLoja = (caminho: string) => /^\/($|\?|catalogo|produto\/|sacola|minha-conta)/.test(caminho);
+
 createInertiaApp({
+  defaults: {
+    visitOptions: (href, opcoes) => {
+      const destino = new URL(href, location.href);
+      const navegacao = (opcoes.method ?? 'get') === 'get' && !opcoes.only?.length && opcoes.preserveState !== true;
+      return navegacao && destino.origin === location.origin && ehLoja(location.pathname) && ehLoja(destino.pathname) ? { viewTransition: true } : {};
+    },
+  },
   title: titulo => (titulo ? `${titulo} · D’Cerutti` : 'D’Cerutti'),
   // Cada página num pedaço separado, carregado quando é aberta.
   resolve: nome => {

@@ -48,7 +48,7 @@ export function ContaCliente({ conta, titulo, children }: { conta: ResumoConta; 
               <Typography variant="body2" color="text.secondary" noWrap>{conta.email}</Typography>
             </Box>
           </Stack>
-          <Button variant="outlined" onClick={() => router.post('/sair')} sx={{ borderRadius: 99, color: 'text.secondary', borderColor: 'marca.borda-forte' }}>Sair</Button>
+          <Button variant="outlined" onClick={() => router.post('/sair')} sx={{ borderRadius: 2.5, color: 'text.secondary', borderColor: 'marca.borda-forte' }}>Sair</Button>
         </Stack>
 
         {r && (
@@ -77,7 +77,7 @@ export function ContaCliente({ conta, titulo, children }: { conta: ResumoConta; 
                 <Typography variant="caption" color="text.secondary">Peças que acabaram de chegar</Typography>
               </Bloco>
             )}
-            <Box sx={{ borderRadius: 6, bgcolor: 'marca.creme', p: 2.5, display: 'grid', alignContent: 'start', gap: 0.5 }}>
+            <Box sx={{ borderRadius: 5, bgcolor: 'marca.creme', p: 2.5, display: 'grid', alignContent: 'start', gap: 0.5 }}>
               <Typography sx={rotulo}>Quem te atende</Typography>
               {r.atendimento ? (
                 <>
@@ -94,7 +94,7 @@ export function ContaCliente({ conta, titulo, children }: { conta: ResumoConta; 
         <Stack component="nav" direction="row" spacing={1} aria-label="Minha conta" sx={{ mt: 4, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, overflowX: 'auto', scrollbarWidth: 'none', whiteSpace: 'nowrap' }}>
           {ABAS.filter(a => !a.cupons || conta.cuponsLigados).map(a => {
             const ativa = url === a.href;
-            return <Button key={a.href} href={a.href} aria-current={ativa ? 'page' : undefined} variant={ativa ? 'contained' : 'outlined'} sx={{ flexShrink: 0, borderRadius: 99, ...(ativa ? {} : { borderColor: 'marca.borda-forte', color: 'marca.marrom-950' }) }}>{a.rotulo}</Button>;
+            return <Button key={a.href} href={a.href} aria-current={ativa ? 'page' : undefined} variant={ativa ? 'contained' : 'outlined'} sx={{ flexShrink: 0, borderRadius: 2.5, ...(ativa ? {} : { borderColor: 'marca.borda-forte', color: 'marca.marrom-950' }) }}>{a.rotulo}</Button>;
           })}
         </Stack>
         <Box sx={{ pt: 4, minHeight: 256 }}>{children}</Box>
@@ -107,7 +107,7 @@ export const rotulo = { fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.1
 
 function Bloco({ rotulo: r, href, children }: { rotulo: string; href: string; children: ReactNode }) {
   return (
-    <LinkSimples href={href} sx={{ borderRadius: 6, bgcolor: 'marca.creme', p: 2.5, display: 'grid', alignContent: 'start', gap: 0.5, border: 1, borderColor: 'transparent', '&:hover': { borderColor: 'marca.marrom-950' } }}>
+    <LinkSimples href={href} sx={{ borderRadius: 5, bgcolor: 'marca.creme', p: 2.5, display: 'grid', alignContent: 'start', gap: 0.5, border: 1, borderColor: 'transparent', '&:hover': { borderColor: 'marca.marrom-950' } }}>
       <Typography sx={rotulo}>{r}</Typography>
       {children}
     </LinkSimples>
@@ -117,9 +117,9 @@ function Bloco({ rotulo: r, href, children }: { rotulo: string; href: string; ch
 /** Mensagem de "nada aqui", com um link opcional. */
 export function VazioConta({ children, acao }: { children: ReactNode; acao?: { href: string; rotulo: string } }) {
   return (
-    <Box sx={{ borderRadius: 6, border: '1px dashed', borderColor: 'marca.borda-forte', p: 5, textAlign: 'center', color: 'text.secondary' }}>
+    <Box sx={{ borderRadius: 5, border: '1px dashed', borderColor: 'marca.borda-forte', p: 5, textAlign: 'center', color: 'text.secondary' }}>
       {children}
-      {acao && <Box sx={{ mt: 2 }}><Button href={acao.href} variant="contained" sx={{ borderRadius: 99 }}>{acao.rotulo}</Button></Box>}
+      {acao && <Box sx={{ mt: 2 }}><Button href={acao.href} variant="contained" sx={{ borderRadius: 2.5 }}>{acao.rotulo}</Button></Box>}
     </Box>
   );
 }

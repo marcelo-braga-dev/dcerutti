@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Head, usePage } from '@inertiajs/react';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, LinearProgress, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { Add, Check, DeleteOutlined, Remove, ShoppingBagOutlined, WhatsApp } from '@mui/icons-material';
 import LojaLayout from '@/Layouts/LojaLayout';
+import { BarraFreteGratis } from '@/Components/loja/BarraFreteGratis';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { PreviaWhatsApp } from '@/Components/loja/PreviaWhatsApp';
 import { estiloTitulo, FotoCheia } from '@/Components/loja/Vitrine';
@@ -178,7 +179,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
         </Stack>
 
         {!s.pronta ? <Typography sx={{ py: 12, textAlign: 'center', color: 'text.secondary' }}>Carregando sacola…</Typography> : (
-          <Box sx={{ mt: 4, display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0,1fr) 420px' }, gap: { xs: 4, lg: 6 } }}>
+          <Box sx={{ mt: 4, display: 'grid', gridTemplateColumns: { xs: '1fr', lg: s.itens.length ? 'minmax(0,1fr) 420px' : '1fr' }, gap: { xs: 4, lg: 6 } }}>
             <Box component="section">
               {avisoConferencia && <Alert severity="warning" sx={{ mb: 2 }}>{avisoConferencia}</Alert>}
               {indisponiveis.size > 0 && (
@@ -187,18 +188,21 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                 </Alert>
               )}
               {s.itens.length === 0 ? (
-                <Stack spacing={2} sx={{ borderRadius: 8, bgcolor: 'marca.creme', p: { xs: 5, sm: 8 }, textAlign: 'center', alignItems: 'center' }}>
-                  <Box sx={{ width: 64, height: 64, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: 'background.paper' }}><ShoppingBagOutlined sx={{ fontSize: 28 }} /></Box>
-                  <Typography component="h2" sx={{ ...estiloTitulo, fontSize: 30 }}>Nada por aqui ainda</Typography>
-                  <Typography color="text.secondary" sx={{ maxWidth: 380 }}>Sua sacola está vazia. Escolha suas peças no catálogo. Quando terminar, é só enviar pelo WhatsApp.</Typography>
-                  <Button href="/catalogo" variant="contained" size="large" sx={{ mt: 1, px: 5, borderRadius: 99 }}>Ver o catálogo</Button>
+                <Stack spacing={2} className="loja-grao" sx={{ position: 'relative', overflow: 'hidden', borderRadius: 5, bgcolor: 'marca.creme', p: { xs: 5, sm: 10 }, textAlign: 'center', alignItems: 'center' }}>
+                  <Box sx={{ width: 72, height: 72, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: 'background.paper', boxShadow: '0 14px 30px -18px rgba(46,37,32,.5)' }}><ShoppingBagOutlined sx={{ fontSize: 30 }} /></Box>
+                  <Typography component="h2" sx={{ ...estiloTitulo, fontSize: 'clamp(1.9rem, 1.4rem + 1.6vw, 2.6rem)' }}>Nada por aqui ainda</Typography>
+                  <Typography color="text.secondary" sx={{ maxWidth: 420, lineHeight: 1.6 }}>Sua sacola está vazia. Escolha suas peças no catálogo. Quando terminar, é só enviar pelo WhatsApp.</Typography>
+                  <Stack direction="row" useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap', justifyContent: 'center', gap: 1.5 }}>
+                    <Button href="/catalogo?ordem=novidades" variant="contained" size="large" sx={{ px: 4, height: 52, borderRadius: 2.5 }}>Ver novidades</Button>
+                    <Button href="/catalogo" variant="outlined" size="large" sx={{ px: 4, height: 52, borderRadius: 2.5, borderColor: 'marca.borda-forte' }}>Ver o catálogo</Button>
+                  </Stack>
                 </Stack>
               ) : (
                 <Stack component="ul" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
                   {s.itens.map(i => {
                     const fora = indisponiveis.has(i.varianteId);
                     return (
-                      <Box component="li" key={i.varianteId} sx={{ borderRadius: 6, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: { xs: 1.5, sm: 2 }, display: 'grid', gridTemplateColumns: { xs: '88px 1fr', sm: '104px 1fr' }, gap: 2, opacity: fora ? 0.6 : 1 }}>
+                      <Box component="li" key={i.varianteId} sx={{ borderRadius: 5, border: 1, borderColor: 'divider', bgcolor: 'background.paper', p: { xs: 1.5, sm: 2 }, display: 'grid', gridTemplateColumns: { xs: '88px 1fr', sm: '104px 1fr' }, gap: 2, opacity: fora ? 0.6 : 1 }}>
                         <LinkSimples href={`/produto/${i.referencia}`} sx={{ position: 'relative', aspectRatio: '3 / 4', borderRadius: 4, overflow: 'hidden', bgcolor: 'marca.bege' }}><FotoCheia src={i.imagem} alt={i.nome} /></LinkSimples>
                         <Box sx={{ minWidth: 0 }}>
                           <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -211,7 +215,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                           <Typography variant="body2" color="text.secondary">Tam. {i.tamanho}{i.cor ? ` · ${i.cor}` : ''}{i.codigoInterno ? ` · Cód. ${i.codigoInterno}` : ''}</Typography>
                           {fora && <Typography variant="body2" sx={{ fontWeight: 500, color: 'error.main' }}>Indisponível agora</Typography>}
                           <Stack direction="row" sx={{ mt: 1.5, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
-                            <Stack direction="row" aria-label="Quantidade" sx={{ alignItems: 'center', height: 40, borderRadius: 99, border: 1, borderColor: 'marca.borda-forte' }}>
+                            <Stack direction="row" aria-label="Quantidade" sx={{ alignItems: 'center', height: 40, borderRadius: 2.5, border: 1, borderColor: 'marca.borda-forte' }}>
                               <IconButton onClick={() => s.alterar(i.varianteId, -1)} aria-label="Diminuir"><Remove fontSize="small" /></IconButton>
                               <Box sx={{ width: 28, textAlign: 'center', fontWeight: 700 }}>{i.quantidade}</Box>
                               <IconButton onClick={() => s.alterar(i.varianteId, 1)} disabled={i.quantidade >= maximoDo(i)} aria-label="Aumentar" title={i.quantidade >= maximoDo(i) ? 'Máximo disponível' : undefined}><Add fontSize="small" /></IconButton>
@@ -228,12 +232,12 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
             </Box>
 
             {s.itens.length > 0 && (
-              <Stack component="aside" spacing={2.5} sx={{ minWidth: 0, position: { lg: 'sticky' }, top: 140, alignSelf: 'start', borderRadius: 8, bgcolor: 'marca.creme', p: { xs: 2.5, sm: 3.5 } }}>
+              <Stack component="aside" spacing={2.5} sx={{ minWidth: 0, position: { lg: 'sticky' }, top: 140, alignSelf: 'start', borderRadius: 5, bgcolor: 'marca.creme', p: { xs: 2.5, sm: 3.5 } }}>
                 {equipe && <Alert severity="warning">Você está logado como {usuario!.papel}. Para montar um pedido para um cliente, use <LinkSimples href="/painel/pedidos/novo" sx={{ textDecoration: 'underline' }}>Painel → Novo pedido</LinkSimples>.</Alert>}
                 {!usuario && <Alert severity="info">Para enviar o pedido, <LinkSimples href="/entrar?volta=%2Fsacola" sx={{ textDecoration: 'underline', fontWeight: 600 }}>entre na sua conta</LinkSimples>.</Alert>}
                 <Box>
                   <Typography sx={{ fontSize: 14, fontWeight: 700, color: 'marca.marrom-950', mb: 1 }}>Como você quer receber?</Typography>
-                  <ToggleButtonGroup role="tablist" exclusive fullWidth value={modo} onChange={(_, v) => { if (v) { setModo(v); setErro(null); } }} sx={{ bgcolor: 'background.paper', borderRadius: 99, p: 0.5, '& .MuiToggleButton-root': { border: 0, borderRadius: '99px !important', height: 44, fontWeight: 600, textTransform: 'none' }, '& .Mui-selected': { bgcolor: 'marca.marrom-950 !important', color: 'marca.creme !important' } }}>
+                  <ToggleButtonGroup role="tablist" exclusive fullWidth value={modo} onChange={(_, v) => { if (v) { setModo(v); setErro(null); } }} sx={{ bgcolor: 'background.paper', borderRadius: 2.5, p: 0.5, '& .MuiToggleButton-root': { border: 0, borderRadius: '16px !important', height: 44, fontWeight: 600, textTransform: 'none' }, '& .Mui-selected': { bgcolor: 'marca.marrom-950 !important', color: 'marca.creme !important' } }}>
                     <ToggleButton value="compra" role="tab" aria-selected={modo === 'compra'}>Pedido</ToggleButton>
                     <ToggleButton value="condicional" role="tab" aria-selected={modo === 'condicional'}>Condicional</ToggleButton>
                   </ToggleButtonGroup>
@@ -245,12 +249,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                     <Linha rotulo="Peças" valor={brl(s.subtotal)} />
                     {cupomOk && !freteGratisCupom && <Linha rotulo={`Cupom ${cupomOk.codigo}`} valor={`−${brl(descontoCupom)}`} cor="success.main" />}
                     <Linha rotulo="Frete" valor={freteGratisCupom ? `Grátis (cupom ${cupomOk!.codigo})` : frete ? (semFrete ? 'Grátis' : brl(frete.valor)) : 'A combinar'} cor={freteGratisCupom || semFrete ? 'success.main' : undefined} />
-                    {temGratis && (
-                      <Box sx={{ borderRadius: 4, bgcolor: 'background.paper', p: 1.5 }}>
-                        <Typography variant="caption" sx={{ fontWeight: 500, color: semFrete ? 'success.main' : 'marca.marrom-900' }}>{semFrete ? '🎉 Você ganhou frete grátis.' : `Faltam ${brl(falta)} para o frete grátis.`}</Typography>
-                        <LinearProgress variant="determinate" color="success" value={Math.min(100, (s.subtotal / frete!.gratisAcima) * 100)} sx={{ mt: 1, height: 6, borderRadius: 99, bgcolor: 'marca.bege' }} />
-                      </Box>
-                    )}
+                    {temGratis && !freteGratisCupom && <BarraFreteGratis subtotal={s.subtotal} />}
                     <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', borderTop: 1, borderColor: 'marca.borda-forte', pt: 2 }}>
                       <strong>Total</strong>
                       <Typography sx={{ fontSize: 24, fontWeight: 800 }}>{brl(s.subtotal - descontoCupom + valorFrete)}{!frete && !freteGratisCupom && <Box component="span" sx={{ fontSize: 14, fontWeight: 400 }}> + frete</Box>}</Typography>
@@ -278,7 +277,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                 {usaCupom && <CampoCupom codigo={codigoCupom} previa={cupom} conferindo={conferindoCupom} aplicar={aplicarCupom} ofertas={ofertasCupom} remover={() => { guardarCupom(''); setCodigoCupom(''); }} />}
                 {erro && <Alert severity="error" sx={{ whiteSpace: 'pre-line' }}>{erro}</Alert>}
 
-                <Button onClick={enviar} disabled={pendente || !cliente || indisponiveis.size > 0} variant="contained" color="whatsapp" size="large" startIcon={<WhatsApp />} loading={pendente} loadingPosition="start" sx={{ height: 56, borderRadius: 99, fontSize: 16 }}>
+                <Button onClick={enviar} disabled={pendente || !cliente || indisponiveis.size > 0} variant="contained" color="whatsapp" size="large" startIcon={<WhatsApp />} loading={pendente} loadingPosition="start" sx={{ height: 56, borderRadius: 2.5, fontSize: 16 }}>
                   {pendente ? 'Registrando pedido…' : modo === 'condicional' ? 'Enviar condicional no WhatsApp' : 'Enviar pedido no WhatsApp'}
                 </Button>
                 <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', lineHeight: 1.6 }}>
@@ -298,11 +297,11 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
         )}
       </Box>
 
-      <Dialog open={foraDaArea} onClose={() => setForaDaArea(false)} slotProps={{ paper: { sx: { borderRadius: 6, maxWidth: 380 } } }}>
+      <Dialog open={foraDaArea} onClose={() => setForaDaArea(false)} slotProps={{ paper: { sx: { borderRadius: 5, maxWidth: 380 } } }}>
         <DialogTitle sx={estiloTitulo}>Ainda não chegamos aí</DialogTitle>
         <DialogContent><Typography color="text.secondary">O condicional atende somente {cidadeCondicional}. Você pode enviar como pedido normal e combinar a entrega com seu vendedor.</Typography></DialogContent>
         <DialogActions sx={{ flexDirection: 'column', gap: 1, px: 3, pb: 3, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
-          <Button fullWidth variant="contained" onClick={() => { setForaDaArea(false); setModo('compra'); }} sx={{ borderRadius: 99 }}>Enviar como pedido</Button>
+          <Button fullWidth variant="contained" onClick={() => { setForaDaArea(false); setModo('compra'); }} sx={{ borderRadius: 2.5 }}>Enviar como pedido</Button>
           <Button fullWidth onClick={() => setForaDaArea(false)}>Voltar</Button>
         </DialogActions>
       </Dialog>
@@ -336,7 +335,7 @@ function CampoCupom({ codigo, previa, conferindo, aplicar, remover, ofertas }: {
       {primeira && (
         <Box sx={{ borderRadius: 4, border: 1, borderColor: 'success.main', bgcolor: 'rgba(94,107,67,.05)', p: 1.75, fontSize: 14 }}>
           <span><strong>Desconto na sua primeira compra</strong> <Box component="span" sx={{ color: 'text.secondary' }}>· {primeira.regra}</Box></span>
-          <Box><Button size="small" variant="contained" color="success" onClick={() => aplicar(primeira.codigo)} sx={{ mt: 1, borderRadius: 99 }}>Usar cupom {primeira.codigo}</Button></Box>
+          <Box><Button size="small" variant="contained" color="success" onClick={() => aplicar(primeira.codigo)} sx={{ mt: 1, borderRadius: 2.5 }}>Usar cupom {primeira.codigo}</Button></Box>
         </Box>
       )}
       {outras.length > 0 && (
@@ -382,15 +381,15 @@ function Concluido({ e, abriu, imagem, gerando, imagemEnviada, aoCompartilhar }:
         <Typography color="text.secondary" sx={{ maxWidth: 440 }}>{abriu ? `A conversa com ${e.destinatario} abriu em outra aba com o ${condicional ? 'condicional' : 'pedido'} completo.` : 'O navegador não deixou abrir o WhatsApp sozinho. Toque no botão abaixo: a mensagem já está pronta.'}</Typography>
       </Stack>
       <Stack spacing={1.5}>
-        <Button component="a" href={e.url} target="_blank" rel="noopener" variant="contained" color="whatsapp" size="large" startIcon={<WhatsApp />} sx={{ height: 56, borderRadius: 99 }}>{abriu ? 'Abrir o WhatsApp de novo' : `Abrir o WhatsApp de ${e.destinatario}`}</Button>
-        {e.linkPagamento && <Button component="a" href={e.linkPagamento} variant="contained" size="large" sx={{ height: 56, borderRadius: 99 }}>Pagar agora com Pix ou cartão · {brl(e.total)}</Button>}
+        <Button component="a" href={e.url} target="_blank" rel="noopener" variant="contained" color="whatsapp" size="large" startIcon={<WhatsApp />} sx={{ height: 56, borderRadius: 2.5 }}>{abriu ? 'Abrir o WhatsApp de novo' : `Abrir o WhatsApp de ${e.destinatario}`}</Button>
+        {e.linkPagamento && <Button component="a" href={e.linkPagamento} variant="contained" size="large" sx={{ height: 56, borderRadius: 2.5 }}>Pagar agora com Pix ou cartão · {brl(e.total)}</Button>}
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-          <Button variant="outlined" onClick={copiar} sx={{ borderRadius: 99 }}>{copiado ? 'Mensagem copiada ✓' : 'Copiar mensagem'}</Button>
-          {imagem && !imagemEnviada ? <Button variant="outlined" onClick={aoCompartilhar} sx={{ borderRadius: 99 }}>Enviar a imagem</Button>
-            : <Button disabled sx={{ borderRadius: 99 }}>{gerando ? 'Preparando imagem…' : imagemEnviada ? 'Imagem enviada ✓' : 'Imagem indisponível'}</Button>}
+          <Button variant="outlined" onClick={copiar} sx={{ borderRadius: 2.5 }}>{copiado ? 'Mensagem copiada ✓' : 'Copiar mensagem'}</Button>
+          {imagem && !imagemEnviada ? <Button variant="outlined" onClick={aoCompartilhar} sx={{ borderRadius: 2.5 }}>Enviar a imagem</Button>
+            : <Button disabled sx={{ borderRadius: 2.5 }}>{gerando ? 'Preparando imagem…' : imagemEnviada ? 'Imagem enviada ✓' : 'Imagem indisponível'}</Button>}
         </Box>
       </Stack>
-      <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 6, overflow: 'hidden' }}>
+      <Box sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 5, overflow: 'hidden' }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'space-between', gap: 1, px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider' }}>
           <Typography data-testid="codigo-pedido" sx={{ fontWeight: 800, letterSpacing: '0.04em' }}>{e.codigo}</Typography>
           <Typography variant="body2" color="text.secondary">{pecas} {pecas === 1 ? 'peça' : 'peças'} · para {e.destinatario}</Typography>

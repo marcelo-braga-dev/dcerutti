@@ -39,6 +39,7 @@ class PagamentoController extends Controller
         $ok = Assinatura::validar([config('services.pagamento.segredo'), config('services.pagamento.segredo_anterior')], $request->header('x-signature'), $requestId, $dataId);
         if ($ok !== true) {
             Log::warning('Pagamento: aviso do Mercado Pago recusado', ['motivo' => $ok, 'tipo' => $tipo, 'id' => $dataId]);
+            $this->cobrancas->registrarRecusa($ok);
 
             return response()->json(['ok' => false], $ok === 'sem_segredo' ? 503 : 401);
         }

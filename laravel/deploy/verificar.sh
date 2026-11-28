@@ -19,5 +19,13 @@ grep -q '^PAGAMENTO_GATEWAY=falso' .env 2>/dev/null && erro "PAGAMENTO_GATEWAY=f
 php artisan about --only=environment 2>/dev/null | grep -qi production && ok "APP_ENV=production" || erro "APP_ENV=production"
 php artisan migrate:status >/dev/null 2>&1 && ok "banco acessível" || erro "banco inacessível"
 command -v node >/dev/null && ok "node (senhas antigas do Better Auth)" || erro "node no PATH ou NODE_BINARY no .env"
+echo "Pagamento online"
+grep -q '^QUEUE_CONNECTION=\(database\|redis\)' .env 2>/dev/null && ok "fila em database/redis (o aviso do Mercado Pago responde na hora)" || erro "QUEUE_CONNECTION=database (com sync o aviso espera a consulta à API)"
+grep -q '^MP_ACCESS_TOKEN=.\+' .env 2>/dev/null && ! grep -q '^MP_ACCESS_TOKEN=TEST-' .env && ok "MP_ACCESS_TOKEN (credencial de produção)" || erro "MP_ACCESS_TOKEN de produção (não use a de teste, TEST-…)"
+grep -q '^MP_WEBHOOK_SECRET=.\+' .env 2>/dev/null && ok "MP_WEBHOOK_SECRET" || erro "MP_WEBHOOK_SECRET (a chave secreta dos avisos, no painel do Mercado Pago)"
+grep -q '^MP_AMBIENTE=producao' .env 2>/dev/null && ok "MP_AMBIENTE=producao" || erro "MP_AMBIENTE=producao (avisos de teste são ignorados e avisados)"
+grep -q '^APP_URL=https://' .env 2>/dev/null && ok "APP_URL com https (endereço do aviso e da volta do checkout)" || erro "APP_URL precisa começar com https://"
+command -v pm2 >/dev/null && pm2 jlist 2>/dev/null | grep -q '"name":"dcerutti-fila"' && ok "PM2: fila rodando" || erro "PM2: dcerutti-fila (pm2 start deploy/ecosystem.config.cjs)"
+command -v pm2 >/dev/null && pm2 jlist 2>/dev/null | grep -q '"name":"dcerutti-agenda"' && ok "PM2: agendador rodando (conciliação a cada 10 min)" || erro "PM2: dcerutti-agenda"
 echo
 [ $falhou = 0 ] && echo "Tudo certo." || { echo "Corrija os itens com ✗."; exit 1; }

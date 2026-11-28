@@ -20,6 +20,9 @@ class GatewayFalso implements Gateway
 
     public ?string $falharProxima = null;
 
+    /** Como o Mercado Pago às vezes faz: aceita o estorno e só muda a order depois (os testes simulam a demora). */
+    public bool $estornoDemora = false;
+
     public function nome(): string
     {
         return 'falso';
@@ -130,6 +133,9 @@ class GatewayFalso implements Gateway
         $valor = $parcial ? $parcial['valor'] : $pago - $o->valorEstornado;
         if ($valor <= 0 || $o->valorEstornado + $valor > $pago + 0.001) {
             throw new ErroGateway('Mercado Pago: refund_amount_exceeds', 'refund_amount_exceeds', true, 400);
+        }
+        if ($this->estornoDemora) {
+            return $o;
         }
         $o->valorEstornado = round(($o->valorEstornado + $valor) * 100) / 100;
         if ($o->valorEstornado >= $pago - 0.001) {

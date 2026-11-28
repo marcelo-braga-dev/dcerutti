@@ -11,6 +11,7 @@ use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pagamentos\Modo;
 use App\Support\Escopo;
 use App\Support\Pagamento;
+use Illuminate\Support\Facades\Cache;
 
 /** Leituras do pagamento online (docs/27; porta de src/server/consultas/pagamentos.ts), já com o escopo de quem pede. */
 class Pagamentos
@@ -155,6 +156,9 @@ class Pagamentos
             'falhas24h' => EventoPagamento::query()->where('criadoEm', '>=', $dia)->whereIn('tipo', ['falha_consulta', 'falha_criar', 'falha_estorno', 'falha_cancelar'])->count(),
             'pendentes' => EventoPagamento::query()->where('origem', 'webhook')->whereNull('processadoEm')->where('criadoEm', '<', now()->subMinutes(5))->count(),
             'abertas' => Cobranca::query()->whereIn('status', Pagamento::ATIVAS)->count(), 'totalCobrancas' => Cobranca::query()->count(),
+            'recusadosHoje' => (int) Cache::get(Cobrancas::CHAVE_RECUSAS.':'.now()->toDateString(), 0),
+            'ultimoRecusado' => Cache::get(Cobrancas::CHAVE_RECUSAS.':ultimo'),
+            'ultimaConciliacao' => Cache::get(Cobrancas::CHAVE_CONCILIACAO)['em'] ?? null,
         ];
     }
 }

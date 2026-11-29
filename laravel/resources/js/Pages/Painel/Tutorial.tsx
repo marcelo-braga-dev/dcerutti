@@ -103,13 +103,13 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'produtos', titulo: 'Produtos e estoque', resumo: 'É o catálogo da loja: as peças, os preços, as fotos e o estoque de cada tamanho. O que estiver aqui e ativo aparece para as clientes.', soGestor: true,
-      onde: [['Menu lateral', 'Catálogo', 'Produtos e estoque · Cadastrar produto · Importar planilha · Editar página inicial']],
+      onde: [['Menu lateral', 'Catálogo', 'Produtos e estoque · Importar planilha · Editar página inicial']],
       passos: [
         'Cadastre ou edite peças: fotos, vídeos, preço, tamanhos e estoque.',
-        'Em “Importar estoque”, envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
+        'Em “Importar planilha” (menu Catálogo), envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
         'Peça inativa some da loja, mas continua no histórico.',
       ],
-      links: [{ href: '/painel/produtos', rotulo: 'Produtos' }, { href: '/painel/produtos/importar', rotulo: 'Importar estoque' }],
+      links: [{ href: '/painel/produtos', rotulo: 'Produtos' }, { href: '/painel/produtos/importar', rotulo: 'Importar planilha' }],
     },
     gestor && {
       id: 'resultados', titulo: 'Resultados', resumo: 'Mostra o desempenho da loja no período: quanto vendeu, o ticket médio e o resultado de cada vendedora, para você acompanhar e decidir.', soGestor: true,

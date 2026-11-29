@@ -93,7 +93,6 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
       itens: [
         grupo('catalogo', 'Catálogo', 'produtos', [
           { href: '/painel/produtos', rotulo: 'Produtos e estoque' },
-          { href: '/painel/produtos/novo', rotulo: 'Cadastrar produto' },
           { href: '/painel/produtos/importar', rotulo: 'Importar planilha' },
           { href: '/editar/inicio', rotulo: 'Editar página inicial' },
         ]),

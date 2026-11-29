@@ -205,7 +205,7 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
                 {d.itens.map(v => {
                   const o = ORIGENS[origemDe(v)];
                   return (
-                    <Stack key={v.id} direction="row" sx={{ alignItems: 'center', gap: 1.5, px: 2, py: 1.25, '&:hover': { bgcolor: 'action.hover' } }}>
+                    <Stack key={v.id} data-venda={v.id} direction="row" sx={{ alignItems: 'center', gap: 1.5, px: 2, py: 1.25, '&:hover': { bgcolor: 'action.hover' } }}>
                       <Avatar sx={{ width: 36, height: 36, fontSize: 15, bgcolor: `${o.cor}1f`, color: o.cor, fontWeight: 700 }}>{(v.cliente?.nome ?? v.observacao ?? '?').trim()[0]?.toUpperCase()}</Avatar>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Box sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

@@ -70,7 +70,7 @@ class DetalhePedidoController extends Controller
             'pagamento' => $mostrarPagamento ? $pgto : null,
             'pedido' => [
                 ...PedidoController::resumo($p),
-                'cep' => $p->cep, 'entregaSituacao' => $p->entregaSituacao->value, 'confirmadoEm' => $p->confirmadoEm?->toIso8601String(), 'canceladoEm' => $p->canceladoEm?->toIso8601String(),
+                'cep' => $p->cep, 'formaEntrega' => $p->formaEntrega, 'enderecoEntrega' => $p->enderecoEntrega, 'entregaSituacao' => $p->entregaSituacao->value, 'confirmadoEm' => $p->confirmadoEm?->toIso8601String(), 'canceladoEm' => $p->canceladoEm?->toIso8601String(),
                 'cliente' => ['id' => $p->cliente->id, 'nome' => $p->cliente->nome, 'endereco' => $p->cliente->endereco, 'cidade' => $p->cliente->cidade],
                 'venda' => $p->venda ? ['valor' => (float) $p->venda->valor, 'data' => $p->venda->data->toIso8601String()] : null,
                 'cupom' => $p->cupom ? ['beneficio' => $beneficio, 'descricao' => $p->cupom->descricao] : null,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Loja;
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
+use App\Models\Pedido;
 use App\Models\SacolaCliente;
 use App\Models\Variante;
 use App\Queries\Cupons;
@@ -50,6 +51,7 @@ class SacolaController extends Controller
             'frete' => $config->get('frete'),
             'cepsCondicional' => $config->get('cepsCondicional'),
             'cepInicial' => $ficha?->cep,
+            'enderecoInicial' => $ficha ? ['endereco' => $ficha->endereco, 'cidade' => $ficha->cidade, 'cep' => $ficha->cep] : null,
             'cuponsLigados' => (bool) $config->get('cupons.ligados'),
             'ofertasCupom' => $ofertas,
             'destino' => $ficha ? ['nome' => Contato::de($ficha->vendedor, '')['nome']] : null,
@@ -130,7 +132,9 @@ class SacolaController extends Controller
     public function enviar(Request $request, Config $config, Pedidos $pedidos, AvisosDePedido $avisos): JsonResponse
     {
         $u = $request->user();
-        $v = validator($request->all(), [...self::REGRAS_LINHAS, 'tipo' => ['required', 'in:compra,condicional'], 'cep' => ['nullable', 'string'], 'cupom' => ['nullable', 'string', 'max:40']]);
+        $v = validator($request->all(), [...self::REGRAS_LINHAS, 'tipo' => ['required', 'in:compra,condicional'], 'cep' => ['nullable', 'string'], 'cupom' => ['nullable', 'string', 'max:40'],
+            'entrega' => ['nullable', 'in:retirada,entrega'], 'endereco' => ['nullable', 'array'], 'endereco.rua' => ['nullable', 'string', 'max:120'], 'endereco.numero' => ['nullable', 'string', 'max:20'],
+            'endereco.complemento' => ['nullable', 'string', 'max:60'], 'endereco.bairro' => ['nullable', 'string', 'max:80'], 'endereco.cidade' => ['nullable', 'string', 'max:80']]);
         if ($v->fails()) {
             return response()->json(['ok' => false, 'erro' => $v->errors()->first()]);
         }
@@ -139,9 +143,38 @@ class SacolaController extends Controller
         if (! $cliente) {
             return response()->json(['ok' => false, 'erro' => 'Seu cadastro de cliente não foi encontrado. Fale com a loja.']);
         }
+        // Checkout (docs/31): endereço só quando precisa, no envio. Condicional é sempre entregue; compra pode ser retirada.
+        $entrega = $d['tipo'] === 'condicional' ? 'entrega' : ($d['entrega'] ?? 'retirada');
+        $endereco = null;
+        if ($entrega === 'entrega') {
+            $e = array_map(fn ($x) => is_scalar($x) ? trim((string) $x) : '', (array) ($request->input('endereco') ?? []));
+            // "Usar o endereço salvo": o que ficou no cadastro da última compra.
+            if (($e['salvo'] ?? '') === '1' && $cliente->endereco && $cliente->cidade && $cliente->cep) {
+                $e = ['salvo' => '1'];
+            }
+            $cepEntrega = Telefone::formatarCep((string) (($e['salvo'] ?? '') === '1' ? $cliente->cep : ($d['cep'] ?? '')));
+            if (strlen(Telefone::digitos($cepEntrega)) !== 8) {
+                return response()->json(['ok' => false, 'erro' => 'Digite um CEP válido com 8 números.', 'campo' => 'cep']);
+            }
+            // Condicional: primeiro diz se atende o CEP, antes de pedir o resto do endereço.
+            if ($d['tipo'] === 'condicional' && ! in_array($cepEntrega, $config->get('cepsCondicional'), true)) {
+                return response()->json(['ok' => false, 'erro' => 'O condicional ainda não atende este CEP.', 'cepFora' => true]);
+            }
+            if (($e['salvo'] ?? '') === '1') {
+                $endereco = ['linha' => $cliente->endereco, 'cidade' => $cliente->cidade, 'cep' => $cepEntrega];
+            } else {
+                foreach (['rua' => 'a rua', 'numero' => 'o número (ou "s/n")', 'bairro' => 'o bairro', 'cidade' => 'a cidade'] as $k => $nome) {
+                    if (($e[$k] ?? '') === '') {
+                        return response()->json(['ok' => false, 'erro' => "Informe {$nome} do endereço de entrega.", 'campo' => $k]);
+                    }
+                }
+                $linha = mb_substr($e['rua'], 0, 120).', '.mb_substr($e['numero'], 0, 20).(($e['complemento'] ?? '') !== '' ? ' · '.mb_substr($e['complemento'], 0, 60) : '').' · '.mb_substr($e['bairro'], 0, 80);
+                $endereco = ['linha' => mb_substr($linha, 0, 190), 'cidade' => mb_substr($e['cidade'], 0, 80), 'cep' => $cepEntrega];
+            }
+        }
         $cep = null;
         if ($d['tipo'] === 'condicional') {
-            $cep = Telefone::formatarCep((string) ($d['cep'] ?? ''));
+            $cep = $endereco['cep'] ?? Telefone::formatarCep((string) ($d['cep'] ?? ''));
             if (strlen(Telefone::digitos($cep)) !== 8) {
                 return response()->json(['ok' => false, 'erro' => 'Digite um CEP válido com 8 números.']);
             }
@@ -162,8 +195,12 @@ class SacolaController extends Controller
         } catch (ErroNegocio $e) {
             return response()->json(['ok' => false, 'erro' => $e->getMessage()]);
         }
-        if ($cep && ! $cliente->cep) {
-            $cliente->update(['cep' => $cep]);
+        if ($endereco) {
+            Pedido::query()->whereKey($p['id'])->update(['formaEntrega' => 'entrega', 'enderecoEntrega' => "{$endereco['linha']} · {$endereco['cidade']} · CEP {$endereco['cep']}", 'cep' => $endereco['cep']]);
+            // Fica no cadastro para vir preenchido na próxima compra.
+            $cliente->update(['endereco' => $endereco['linha'], 'cidade' => $endereco['cidade'], 'cep' => $endereco['cep']]);
+        } else {
+            Pedido::query()->whereKey($p['id'])->update(['formaEntrega' => 'retirada']);
         }
         // Histórico (docs/21): a sacola virou pedido, não fica "parada".
         SacolaCliente::query()->where('clienteId', $cliente->id)->delete();
@@ -173,6 +210,7 @@ class SacolaController extends Controller
         return response()->json([
             'ok' => true, 'codigo' => $p['codigo'], 'tipo' => $d['tipo'], 'telefone' => $contato['telefone'], 'destinatario' => Contato::primeiroNome($contato['nome']),
             'nomeVendedor' => $contato['nome'], 'itens' => $p['itens'], 'nomeCliente' => $cliente->nome, 'cep' => $cep, 'cupom' => $p['cupom'],
+            'formaEntrega' => $entrega, 'enderecoEntrega' => $endereco ? "{$endereco['linha']} · {$endereco['cidade']} · CEP {$endereco['cep']}" : null,
             'frete' => $d['tipo'] === 'compra' ? $p['frete'] : null, 'site' => $site, 'linkPedido' => "{$site}/painel/pedidos/{$p['id']}",
             // D-20: primeiro link da mensagem; o WhatsApp mostra o cartão com as fotos das peças.
             'linkPublico' => Links::publicoDoPedido($site, $p['codigo']),

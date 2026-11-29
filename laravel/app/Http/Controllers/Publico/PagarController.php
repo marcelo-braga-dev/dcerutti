@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Publico;
 
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
+use App\Models\Cliente;
 use App\Models\Cobranca;
 use App\Models\Pedido;
 use App\Queries\Pagamentos;
 use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pagamentos\ErroCobrancaEmAndamento;
 use App\Services\Pagamentos\Modo;
+use App\Support\Cpf;
 use App\Support\Links;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -69,9 +71,24 @@ class PagarController extends Controller
 
             return response()->json(['ok' => false, 'erro' => "Muitas tentativas. Tente de novo em {$espera} min."]);
         }
-        $pedido = Pedido::query()->where('codigo', $codigo)->first(['id', 'pagamentoSituacao']);
+        $pedido = Pedido::query()->where('codigo', $codigo)->first(['id', 'pagamentoSituacao', 'clienteId']);
         if (! $pedido) {
             return response()->json(['ok' => false, 'erro' => 'Pedido não encontrado.']);
+        }
+        // CPF pedido só no Pix e só para quem não tem: confere e guarda no cadastro (vale para as próximas compras).
+        $cpf = trim((string) $request->input('cpf'));
+        if ($cpf !== '') {
+            if (! Cpf::valido($cpf)) {
+                return response()->json(['ok' => false, 'erro' => 'CPF inválido. Confira os 11 números.', 'pedirCpf' => true]);
+            }
+            $cliente = Cliente::query()->find($pedido->clienteId, ['id', 'cpf']);
+            if ($cliente && ! $cliente->cpf) {
+                $formatado = Cpf::formatar($cpf);
+                if (Cliente::query()->where('cpf', $formatado)->whereKeyNot($cliente->id)->exists()) {
+                    return response()->json(['ok' => false, 'erro' => 'Este CPF já está em outro cadastro. Fale com a loja pelo WhatsApp.', 'pedirCpf' => true]);
+                }
+                $cliente->update(['cpf' => $formatado]);
+            }
         }
         if ($pedido->pagamentoSituacao->value === 'estornado') {
             return response()->json(['ok' => false, 'erro' => 'O pagamento deste pedido foi devolvido. Fale com a loja pelo WhatsApp.']);

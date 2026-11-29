@@ -2,7 +2,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Alert, Avatar, Box, Button, Card, CardContent, CardHeader, Link, Stack, TextField, Typography } from '@mui/material';
 import {
-  ArrowBack, CalendarMonth, Check, Close, CreditCard, History, Inventory2, LocalOffer, LocalShipping, Person, Phone, Place, PointOfSaleOutlined,
+  ArrowBack, CalendarMonth, Storefront as StorefrontIcone, Check, Close, CreditCard, History, Inventory2, LocalOffer, LocalShipping, Person, Phone, Place, PointOfSaleOutlined,
   PersonOutlined, Schedule, ShoppingBag, StorefrontOutlined, Undo, WarningAmber, WhatsApp,
 } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
@@ -26,7 +26,7 @@ type ItemDetalhe = {
   codigoInterno: string | null; quantidade: number; precoUnitario: number; precoTabela: number | null; descontoCupom: number; situacao: 'pendente' | 'vendido' | 'devolvido'; linkProduto: string | null;
 };
 type Pedido = Omit<ResumoPedido, 'itens'> & {
-  cep: string | null; entregaSituacao: string; confirmadoEm: string | null; canceladoEm: string | null;
+  cep: string | null; formaEntrega: 'retirada' | 'entrega' | null; enderecoEntrega: string | null; entregaSituacao: string; confirmadoEm: string | null; canceladoEm: string | null;
   cliente: { id: string; nome: string; endereco: string | null; cidade: string | null };
   venda: { valor: number; data: string } | null; cupom: { beneficio: string; descricao: string | null } | null;
   itens: ItemDetalhe[]; historico: RegistroHistorico[];
@@ -214,7 +214,9 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
                 <Link href={`/painel/clientes/${p.cliente.id}`} sx={{ fontWeight: 600 }}>{p.nomeCliente}</Link>
                 {p.telefoneCliente && <Box sx={{ display: 'inline-flex', gap: 0.75, alignItems: 'center', color: 'text.secondary' }}><Phone sx={{ fontSize: 15 }} /><Box component="span" sx={{ color: 'text.primary' }}>{p.telefoneCliente}</Box></Box>}
                 {(p.cliente.endereco || p.cliente.cidade) && <Box sx={{ display: 'inline-flex', gap: 0.75, color: 'text.secondary' }}><Place sx={{ fontSize: 15, mt: '2px' }} />{[p.cliente.endereco, p.cliente.cidade].filter(Boolean).join(' · ')}</Box>}
-                {p.cep && <Box sx={{ color: 'text.secondary' }}>CEP de entrega: <Box component="strong" sx={{ color: 'text.primary' }}>{p.cep}</Box></Box>}
+                {p.formaEntrega === 'retirada' && <Box sx={{ display: 'inline-flex', gap: 0.75, alignItems: 'center', fontWeight: 600 }}><StorefrontIcone sx={{ fontSize: 16, color: 'secondary.main' }} />Vai retirar na loja</Box>}
+                {p.enderecoEntrega ? <Box sx={{ display: 'inline-flex', gap: 0.75 }}><LocalShipping sx={{ fontSize: 16, mt: '2px', color: 'secondary.main' }} /><Box><Box component="span" sx={{ color: 'text.secondary' }}>Entregar em: </Box><Box component="strong">{p.enderecoEntrega}</Box></Box></Box>
+                  : p.cep && <Box sx={{ color: 'text.secondary' }}>CEP de entrega: <Box component="strong" sx={{ color: 'text.primary' }}>{p.cep}</Box></Box>}
                 <Typography variant="caption" color="text.secondary" component="div" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>Vendedor: <Pessoa nome={p.vendedor.nome} id={p.vendedor.id} /></Typography>
               </Stack>
             </Stack>

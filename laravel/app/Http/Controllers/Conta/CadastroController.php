@@ -35,7 +35,8 @@ class CadastroController extends Controller
 
         return Inertia::render('Conta/Cadastro', [
             'convite' => $convite ? ['id' => $convite->id, 'nome' => $convite->name] : null,
-            'vendedores' => $convite ? [] : $vendedores->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->values(),
+            // Cadastro mínimo (docs/31): sem escolher vendedora; vale o convite ou a padrão da loja.
+            'vendedores' => [],
             'volta' => Url::caminhoInterno($request->query('volta')),
         ]);
     }

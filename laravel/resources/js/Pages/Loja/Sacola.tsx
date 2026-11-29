@@ -14,12 +14,14 @@ import { nomeDaLoja } from '@/lib/loja';
 import { montarMensagemPedido, totaisDaMensagem } from '@/lib/mensagem-pedido';
 import { maximoDo, useSacola, type Conferencia } from '@/lib/sacola';
 import { formatarCep } from '@/lib/telefone';
+import { EntregaCheckout, faltaNaEntrega, type EnderecoSalvo, type EscolhaEntrega } from '@/Components/loja/EntregaCheckout';
 import { linkWhatsApp, type ItemMensagem } from '@/lib/whatsapp';
 
 type Props = {
   frete: { valor: number; gratisAcima: number } | null;
   cepsCondicional: string[];
   cepInicial: string | null;
+  enderecoInicial?: EnderecoSalvo;
   cuponsLigados: boolean;
   ofertasCupom: { codigo: string; regra: string; primeiraCompra: boolean }[];
   destino: { nome: string | null } | null;
@@ -28,6 +30,7 @@ type Previa = { ok: true; codigo: string; desconto: number; freteGratis: boolean
 type Resposta = {
   ok: true; codigo: string; tipo: 'compra' | 'condicional'; telefone: string; destinatario: string; nomeVendedor: string | null; itens: ItemMensagem[]; nomeCliente: string;
   cep: string | null; cupom: { codigo: string; desconto: number; freteGratis: boolean } | null; frete: number | null; site: string; linkPedido: string; linkPublico: string; linkPagamento: string | null;
+  formaEntrega?: 'retirada' | 'entrega'; enderecoEntrega?: string | null;
 } | { ok: false; erro: string; cepFora?: boolean };
 type Enviado = Extract<Resposta, { ok: true }> & { url: string; texto: string; total: number };
 
@@ -36,7 +39,7 @@ const lerCupom = () => { try { return localStorage.getItem(CHAVE_CUPOM) ?? ''; }
 const guardarCupom = (c: string) => { try { if (c) localStorage.setItem(CHAVE_CUPOM, c); else localStorage.removeItem(CHAVE_CUPOM); } catch { /* só não lembra */ } };
 
 /** Sacola (porta de src/components/loja/sacola-pagina.tsx): confere preço e estoque, cupom, pedido ou condicional e WhatsApp. */
-export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigados, ofertasCupom, destino }: Props) {
+export default function Sacola({ frete, cepsCondicional, cepInicial, enderecoInicial = null, cuponsLigados, ofertasCupom, destino }: Props) {
   const { usuario, loja } = usePage().props;
   const s = useSacola();
   const cidadeCondicional = loja?.cidadeCondicional ?? '';
@@ -46,6 +49,10 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
   const [previa, setPrevia] = useState<{ chave: string; r: Previa } | null>(null);
   const [modo, setModo] = useState<'compra' | 'condicional'>('compra');
   const [cep, setCep] = useState(cepInicial ?? '');
+  // Checkout (docs/31): retirada ou entrega, com o endereço salvo da última compra quando houver.
+  const temSalvo = !!(enderecoInicial?.endereco && enderecoInicial.cidade && enderecoInicial.cep);
+  const [entrega, setEntrega] = useState<EscolhaEntrega>({ forma: 'retirada', salvo: temSalvo, endereco: { cep: cepInicial ?? '', rua: '', numero: '', complemento: '', bairro: '', cidade: '' } });
+  const cepDaEntrega = entrega.salvo && temSalvo ? enderecoInicial!.cep! : entrega.endereco.cep;
   const [erro, setErro] = useState<string | null>(null);
   const [foraDaArea, setForaDaArea] = useState(false);
   const [enviado, setEnviado] = useState<Enviado | null>(null);
@@ -109,7 +116,9 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
   const mensagem = cliente && s.pronta ? montarMensagemPedido({
     tipo: modo, codigo: modo === 'condicional' ? 'COND-······' : 'PED-······',
     itens: s.itens.map(i => ({ nome: i.nome, marca: i.marca, referencia: i.referencia, tamanho: i.tamanho, cor: i.cor, codigoInterno: i.codigoInterno, quantidade: i.quantidade, preco: i.preco, imagem: i.imagem })),
-    nomeCliente: usuario!.nome, nomeVendedor: destino?.nome ?? null, cep: formatarCep(cep) || null, cidadeCondicional,
+    nomeCliente: usuario!.nome, nomeVendedor: destino?.nome ?? null, cep: formatarCep(cepDaEntrega) || null, cidadeCondicional,
+    formaEntrega: modo === 'condicional' ? 'entrega' : entrega.forma,
+    enderecoEntrega: (modo === 'condicional' || entrega.forma === 'entrega') ? (entrega.salvo && temSalvo ? `${enderecoInicial!.endereco} · ${enderecoInicial!.cidade} · CEP ${enderecoInicial!.cep}` : (entrega.endereco.rua ? `${entrega.endereco.rua}, ${entrega.endereco.numero}${entrega.endereco.complemento ? ` · ${entrega.endereco.complemento}` : ''} · ${entrega.endereco.bairro} · ${entrega.endereco.cidade} · CEP ${entrega.endereco.cep}` : null)) : null,
     frete: modo === 'compra' && frete ? (freteGratisCupom || semFrete ? 0 : frete.valor) : null,
     cupom: cupomOk ? { codigo: cupomOk.codigo, desconto: cupomOk.desconto, freteGratis: cupomOk.freteGratis } : null,
     site: origem, linkPedido: `${origem}/painel/pedidos/…`, linkPublico: `${origem}/p/${modo === 'condicional' ? 'COND' : 'PED'}-......`,
@@ -122,15 +131,21 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
 
   const enviar = async () => {
     setErro(null);
+    const falta = faltaNaEntrega(modo === 'condicional' ? { ...entrega, forma: 'entrega' } : entrega);
+    if (falta) return setErro(falta);
     if (modo === 'condicional') {
-      const c = formatarCep(cep);
+      const c = formatarCep(cepDaEntrega);
       if (c.length !== 9) return setErro('Digite um CEP válido com 8 números.');
       if (!cepsCondicional.includes(c)) return setForaDaArea(true);
     }
     // Abre a aba já no clique (senão o navegador bloqueia) e aponta para o WhatsApp quando o pedido estiver gravado.
     const aba = window.open('', '_blank');
     setPendente(true);
-    const r = await postJson<Resposta>('/sacola/enviar', { tipo: modo, linhas: s.itens.map(i => ({ varianteId: i.varianteId, quantidade: i.quantidade })), cep, cupom: cupomOk?.codigo });
+    const forma = modo === 'condicional' ? 'entrega' : entrega.forma;
+    const r = await postJson<Resposta>('/sacola/enviar', {
+      tipo: modo, linhas: s.itens.map(i => ({ varianteId: i.varianteId, quantidade: i.quantidade })), cupom: cupomOk?.codigo,
+      entrega: forma, cep: forma === 'entrega' ? cepDaEntrega : null, endereco: forma === 'entrega' ? (entrega.salvo && temSalvo ? { salvo: '1' } : entrega.endereco) : null,
+    });
     setPendente(false);
     if (!r.ok) {
       aba?.close();
@@ -138,7 +153,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
       setConferencias(n => n + 1); // o estoque pode ter mudado: confere de novo
       return;
     }
-    const dados = { tipo: r.tipo, codigo: r.codigo, itens: r.itens, nomeCliente: r.nomeCliente, nomeVendedor: r.nomeVendedor, cep: r.cep, cidadeCondicional, frete: r.frete, site: r.site, cupom: r.cupom, linkPedido: r.linkPedido, linkPublico: r.linkPublico };
+    const dados = { tipo: r.tipo, codigo: r.codigo, itens: r.itens, nomeCliente: r.nomeCliente, nomeVendedor: r.nomeVendedor, cep: r.cep, cidadeCondicional, frete: r.frete, site: r.site, cupom: r.cupom, linkPedido: r.linkPedido, linkPublico: r.linkPublico, formaEntrega: r.formaEntrega ?? null, enderecoEntrega: r.enderecoEntrega ?? null };
     const { texto } = montarMensagemPedido(dados);
     const { total } = totaisDaMensagem(dados);
     const url = linkWhatsApp(r.telefone, texto);
@@ -254,7 +269,8 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                       <strong>Total</strong>
                       <Typography sx={{ fontSize: 24, fontWeight: 800 }}>{brl(s.subtotal - descontoCupom + valorFrete)}{!frete && !freteGratisCupom && <Box component="span" sx={{ fontSize: 14, fontWeight: 400 }}> + frete</Box>}</Typography>
                     </Stack>
-                    <Typography variant="caption" color="text.secondary">Pagamento e entrega você combina com seu vendedor pelo WhatsApp.</Typography>
+                    <Typography variant="caption" color="text.secondary">O pagamento você combina com seu vendedor pelo WhatsApp.</Typography>
+                    {cliente && <EntregaCheckout condicional={false} valor={entrega} mudar={e => { setEntrega(e); setErro(null); }} salvo={enderecoInicial} cidadeCondicional={cidadeCondicional} />}
                   </Stack>
                 ) : (
                   <Stack spacing={1.5} sx={{ fontSize: 14 }}>
@@ -270,7 +286,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                     <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', borderTop: 1, borderColor: 'marca.borda-forte', pt: 2 }}>
                       <strong>Valor das peças</strong><Typography sx={{ fontSize: 24, fontWeight: 800 }}>{brl(s.subtotal - descontoCupom)}</Typography>
                     </Stack>
-                    <TextField label="CEP de entrega" value={cep} onChange={e => { setCep(formatarCep(e.target.value)); setErro(null); }} placeholder="89874-000" slotProps={{ htmlInput: { inputMode: 'numeric' } }} helperText={`Condicional disponível em ${cidadeCondicional}.`} sx={{ bgcolor: 'background.paper' }} />
+                    <EntregaCheckout condicional valor={entrega} mudar={e => { setEntrega(e); setCep(e.endereco.cep); setErro(null); }} salvo={enderecoInicial} cidadeCondicional={cidadeCondicional} />
                   </Stack>
                 )}
 

@@ -94,10 +94,22 @@ class LojaTest extends TestCase
         $linhas = [['varianteId' => $v['P'], 'quantidade' => 1]];
         $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'condicional', 'linhas' => $linhas, 'cep' => '123'])->assertJson(['ok' => false, 'erro' => 'Digite um CEP válido com 8 números.']);
         $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'condicional', 'linhas' => $linhas, 'cep' => '01001000'])->assertJson(['ok' => false, 'cepFora' => true]);
-        $r = $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'condicional', 'linhas' => $linhas, 'cep' => '89874000'])->assertJson(['ok' => true, 'tipo' => 'condicional', 'frete' => null])->json();
+        // Atende o CEP: aí pede o endereço completo (docs/31).
+        $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'condicional', 'linhas' => $linhas, 'cep' => '89874000'])->assertJson(['ok' => false, 'campo' => 'rua']);
+        $endereco = ['rua' => 'Rua Sete', 'numero' => '45', 'complemento' => 'apto 2', 'bairro' => 'Centro', 'cidade' => 'Maravilha/SC'];
+        $r = $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'condicional', 'linhas' => $linhas, 'cep' => '89874000', 'endereco' => $endereco])->assertJson(['ok' => true, 'tipo' => 'condicional', 'frete' => null, 'formaEntrega' => 'entrega'])->json();
         $this->assertSame(1, $this->variante($v['P'])->reservado);
-        $this->assertSame('89874-000', $this->cliente->fresh()->cep);
+        $c = $this->cliente->fresh();
+        $this->assertSame(['89874-000', 'Rua Sete, 45 · apto 2 · Centro', 'Maravilha/SC'], [$c->cep, $c->endereco, $c->cidade]);
         $this->assertSame('89874-000', $r['cep']);
+        $this->assertSame('Rua Sete, 45 · apto 2 · Centro · Maravilha/SC · CEP 89874-000', Pedido::query()->where('codigo', $r['codigo'])->value('enderecoEntrega'));
+
+        // Próxima compra: usa o endereço salvo; ou retira na loja.
+        ['v' => $w] = $this->produtoDeTeste(['M' => 3]);
+        $r2 = $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'compra', 'linhas' => [['varianteId' => $w['M'], 'quantidade' => 1]], 'entrega' => 'entrega', 'endereco' => ['salvo' => '1']])->assertJson(['ok' => true])->json();
+        $this->assertSame('entrega', Pedido::query()->where('codigo', $r2['codigo'])->value('formaEntrega'));
+        $r3 = $this->actingAs($this->conta)->postJson('/sacola/enviar', ['tipo' => 'compra', 'linhas' => [['varianteId' => $w['M'], 'quantidade' => 1]], 'entrega' => 'retirada'])->assertJson(['ok' => true, 'formaEntrega' => 'retirada'])->json();
+        $this->assertNull(Pedido::query()->where('codigo', $r3['codigo'])->value('enderecoEntrega'));
     }
 
     public function test_previa_do_cupom_e_conferencia_da_sacola(): void

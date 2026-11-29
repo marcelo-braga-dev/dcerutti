@@ -255,7 +255,7 @@ test.describe('vendas manuais e escopo do vendedor', () => {
     await expect(page.getByText('Venda registrada.')).toBeVisible();
 
     await page.goto('/painel/vendas');
-    const linha = page.locator('tr, li, div').filter({ hasText: obs }).last();
+    const linha = page.locator('[data-venda]').filter({ hasText: obs });
     await expect(linha).toContainText('87,40');
     await linha.getByRole('button', { name: 'Excluir' }).click();
     await confirmarNaTela(page);

@@ -9,6 +9,7 @@ import { formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { postJson } from '@/lib/http';
 import { descreverMeio, tempoRestante } from '@/lib/pagamento';
+import { formatarCpf } from '@/lib/cpf';
 
 type Cobranca = { id: string; metodo: 'pix' | 'checkout'; status: string; valor: number; valorEstornado: number; meio: string | null; parcelas: number | null; expiraEm: string | null; aprovadaEm: string | null; pixCopiaECola: string | null };
 type P = {
@@ -16,7 +17,7 @@ type P = {
   itens: { id: number; nome: string; tamanho: string; cor: string | null; quantidade: number; preco: number; imagem: string | null }[];
   cupom: { codigo: string; desconto: number; freteGratis: boolean } | null; frete: number | null;
   valor: { ok: true; valor: number } | { ok: false; motivo: string; precisaFrete?: boolean };
-  pago: Cobranca | null; pagoManual: boolean; estornado: boolean; pixAtivo: Cobranca | null; precisaEmail: boolean; ligado: boolean; pix: boolean; cartao: boolean;
+  pago: Cobranca | null; pagoManual: boolean; estornado: boolean; pixAtivo: Cobranca | null; precisaEmail: boolean; precisaCpf?: boolean; ligado: boolean; pix: boolean; cartao: boolean;
   parcelasMax: number; parcelasSemJuros: number; minutosPix: number;
 };
 type Resposta = { ok: true; metodo: 'pix' } | { ok: true; metodo: 'checkout'; url: string } | { ok: false; erro: string; pedirEmail?: boolean };
@@ -94,14 +95,17 @@ function Escolher({ chave, p, valor, aviso, simulado }: { chave: string; p: P; v
   const [email, setEmail] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [pedirEmail, setPedirEmail] = useState(p.precisaEmail);
+  const [cpf, setCpf] = useState('');
+  const pedirCpf = !!p.precisaCpf;
   const [pendente, setPendente] = useState(false);
   const [indo, setIndo] = useState(false);
 
   const escolher = async (metodo: 'pix' | 'checkout') => {
     setErro(null);
     if (metodo === 'pix' && pedirEmail && !/^\S+@\S+\.\S+$/.test(email)) { setErro('Informe seu e-mail para gerar o Pix.'); return; }
+    if (metodo === 'pix' && pedirCpf && cpf.replace(/\D/g, '').length !== 11) { setErro('Informe o CPF de quem vai pagar (11 números).'); return; }
     setPendente(true);
-    const r = await postJson<Resposta>(`/pagar/${encodeURIComponent(chave)}`, { metodo, email: email || undefined }).catch(() => ({ ok: false as const, erro: 'Sem conexão. Tente de novo.' }));
+    const r = await postJson<Resposta>(`/pagar/${encodeURIComponent(chave)}`, { metodo, email: email || undefined, cpf: metodo === 'pix' && pedirCpf ? cpf : undefined }).catch(() => ({ ok: false as const, erro: 'Sem conexão. Tente de novo.' }));
     setPendente(false);
     if (!r.ok) { setErro(r.erro); if ('pedirEmail' in r && r.pedirEmail) setPedirEmail(true); return; }
     if (r.metodo === 'checkout') { setIndo(true); window.location.assign(r.url); return; }
@@ -116,6 +120,7 @@ function Escolher({ chave, p, valor, aviso, simulado }: { chave: string; p: P; v
     <Box component="section" aria-busy={pendente || indo} sx={{ display: 'grid', gap: 2 }}>
       {aviso && <Typography variant="body2" color="error" role="status">{aviso}</Typography>}
       {p.pix && pedirEmail && <TextField type="email" label="Seu e-mail (o Mercado Pago pede para o Pix)" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="voce@email.com" />}
+      {p.pix && pedirCpf && <TextField label="CPF de quem vai pagar (para o Pix)" value={cpf} onChange={e => setCpf(formatarCpf(e.target.value))} placeholder="000.000.000-00" slotProps={{ htmlInput: { inputMode: 'numeric' } }} helperText="Pedido só uma vez: fica salvo na sua conta. No cartão, o Mercado Pago pede na tela dele." />}
       <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 1.5 }}>
         {p.pix && (
           <Box component="button" type="button" onClick={() => escolher('pix')} disabled={pendente || indo} sx={{ ...opcao, bgcolor: 'marca.marrom-950', color: 'marca.creme', '&:disabled': { opacity: 0.6 } }}>

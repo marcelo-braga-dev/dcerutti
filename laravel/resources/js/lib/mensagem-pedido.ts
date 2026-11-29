@@ -25,6 +25,9 @@ export type DadosMensagemPedido = {
   nomeVendedor?: string | null;
   cep?: string | null;
   cidadeCondicional?: string;
+  /** Checkout (docs/31): retirada na loja ou o endereço de entrega escolhido. */
+  formaEntrega?: 'retirada' | 'entrega' | null;
+  enderecoEntrega?: string | null;
   /** Frete da compra (0 = grátis). null ou ausente = a combinar. */
   frete?: number | null;
   cupom?: { codigo: string; desconto: number; freteGratis: boolean } | null;
@@ -122,12 +125,15 @@ function montar(d: DadosMensagemPedido, formato: FormatoMensagem) {
     resumo.push(`💳 *Total: ${brl(t.total)}${t.frete == null ? ' + frete' : ''}*`);
   }
 
+  const local = d.enderecoEntrega ? `📍 Entregar em: ${textoSeguro(d.enderecoEntrega, 240)}` : null;
   const entrega = condicional
     ? [
-        `📍 Entrega: CEP ${textoSeguro(d.cep, 10)}${d.cidadeCondicional ? ` · ${textoSeguro(d.cidadeCondicional, 40)}` : ''}`,
+        local ?? `📍 Entrega: CEP ${textoSeguro(d.cep, 10)}${d.cidadeCondicional ? ` · ${textoSeguro(d.cidadeCondicional, 40)}` : ''}`,
         '✨ Provo com calma e fico só com o que gostar.',
       ]
-    : ['📦 Pagamento e entrega: combinamos por aqui.'];
+    : d.formaEntrega === 'retirada' ? ['🏬 Vou retirar na loja.', '💳 Pagamento: combinamos por aqui.']
+      : local ? [local, '💳 Pagamento: combinamos por aqui.']
+        : ['📦 Pagamento e entrega: combinamos por aqui.'];
 
   const dados = [
     `👤 ${cliente}`,

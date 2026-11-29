@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Collapse, FormControlLabel, FormHelperText, TextField, Typography } from '@mui/material';
+import { ExpandMore } from '@mui/icons-material';
 import { formatarTelefone, formatarCep } from '@/lib/telefone';
 import { formatarCpf } from '@/lib/cpf';
 import { aceitaOfertas } from '@/lib/pos-venda';
@@ -13,11 +15,15 @@ export type ClienteForm = {
 export function FormCliente({ cliente, vendedores, gestor }: { cliente: ClienteForm | null; vendedores: { id: string; nome: string }[] | null; gestor: boolean }) {
   const bloqueado = !!cliente?.temAcesso && !gestor;
   const form = useForm({
-    nome: cliente?.nome ?? '', telefone: cliente?.telefone ?? '', cpf: cliente?.cpf ?? '', cidade: cliente?.cidade ?? 'Maravilha', endereco: cliente?.endereco ?? '',
+    nome: cliente?.nome ?? '', telefone: cliente?.telefone ?? '', cpf: cliente?.cpf ?? '', cidade: cliente?.cidade ?? '', endereco: cliente?.endereco ?? '',
     cep: cliente?.cep ?? '', instagram: cliente?.instagram ?? '', preferencias: cliente?.preferencias ?? '', aceitaOfertas: aceitaOfertas(cliente ? { aceitaOfertasEm: cliente.aceitaOfertasEm ? new Date(cliente.aceitaOfertasEm) : null, descadastradaEm: cliente.descadastradaEm ? new Date(cliente.descadastradaEm) : null } : null),
     vendedorId: cliente?.vendedorId ?? vendedores?.[0]?.id ?? '', email: cliente?.email ?? '', senha: '',
   });
   const erros = form.errors as Record<string, string>;
+  // Cadastro mínimo (docs/31): nome e WhatsApp; o resto fica em "Mais dados" (aberto ao editar ou se tiver erro lá).
+  const extras = ['cpf', 'cidade', 'cep', 'endereco', 'instagram', 'preferencias'] as const;
+  const [mais, setMais] = useState(!!cliente);
+  const abrirMais = mais || extras.some(k => erros[k]);
   const campo = (nome: keyof typeof form.data, rotulo: string, extra: Record<string, unknown> = {}, mascara?: (v: string) => string) => (
     <TextField label={rotulo} name={nome} value={form.data[nome] as string} error={!!erros[nome]} helperText={erros[nome] ?? (extra.ajuda as string | undefined)}
       onChange={e => form.setData(nome, (mascara ? mascara(e.target.value) : e.target.value) as never)} {...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'ajuda'))} />
@@ -28,16 +34,25 @@ export function FormCliente({ cliente, vendedores, gestor }: { cliente: ClienteF
     <Box component="form" noValidate onSubmit={e => { e.preventDefault(); enviar(); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>
       <Box sx={{ gridColumn: { sm: '1 / -1' } }}>{campo('nome', 'Nome')}</Box>
       {campo('telefone', 'WhatsApp', { type: 'tel', placeholder: '(49) 99999-9999' }, formatarTelefone)}
-      {campo('cpf', 'CPF (opcional)', { placeholder: '000.000.000-00' }, formatarCpf)}
-      {campo('cidade', 'Cidade')}
-      {campo('cep', 'CEP', { placeholder: '89874-000' }, formatarCep)}
-      <Box sx={{ gridColumn: { sm: '1 / -1' } }}>{campo('endereco', 'Endereço', { placeholder: 'Rua, número, bairro' })}</Box>
-      {campo('instagram', 'Instagram (opcional)', { placeholder: '@usuario' })}
-      {campo('preferencias', 'Preferências', { placeholder: 'Tricôs · Tam. M' })}
       <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
-        <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Aceita receber ofertas" />
-        <FormHelperText sx={{ mt: -0.5 }}>Marque só se ela pediu ou concordou. Desmarcado, ela sai da fila de ofertas; contato sobre o próprio pedido continua.</FormHelperText>
+        <Button size="small" onClick={() => setMais(m => !m)} endIcon={<ExpandMore sx={{ transition: 'transform .2s', transform: abrirMais ? 'rotate(180deg)' : 'none' }} />} aria-expanded={abrirMais}>
+          {abrirMais ? 'Menos dados' : 'Mais dados (opcional): endereço, CPF, Instagram, preferências'}
+        </Button>
       </Box>
+      <Collapse in={abrirMais} sx={{ gridColumn: { sm: '1 / -1' } }} unmountOnExit={false}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>
+          {campo('cpf', 'CPF (opcional)', { placeholder: '000.000.000-00' }, formatarCpf)}
+          {campo('cidade', 'Cidade', { placeholder: 'Maravilha' })}
+          {campo('cep', 'CEP', { placeholder: '89874-000' }, formatarCep)}
+          <Box sx={{ gridColumn: { sm: '1 / -1' } }}>{campo('endereco', 'Endereço', { placeholder: 'Rua, número, bairro' })}</Box>
+          {campo('instagram', 'Instagram (opcional)', { placeholder: '@usuario' })}
+          {campo('preferencias', 'Preferências', { placeholder: 'Tricôs · Tam. M' })}
+          <Box sx={{ gridColumn: { sm: '1 / -1' } }}>
+            <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Aceita receber ofertas" />
+            <FormHelperText sx={{ mt: -0.5 }}>Marque só se ela pediu ou concordou. Desmarcado, ela sai da fila de ofertas; contato sobre o próprio pedido continua.</FormHelperText>
+          </Box>
+        </Box>
+      </Collapse>
       {vendedores && (
         <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="vendedorId" select label="Vendedor que atende" value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)} error={!!erros.vendedorId} helperText={erros.vendedorId} sx={{ gridColumn: { sm: '1 / -1' } }}>
           <option value="">Escolha…</option>

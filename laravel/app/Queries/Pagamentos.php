@@ -57,7 +57,7 @@ class Pagamentos
     public function paraPagar(string $codigo): ?array
     {
         $cfg = (array) $this->config->get('pagamentoOnline');
-        $p = Pedido::query()->with(['venda:id,pedidoId,valor', 'cliente:id,email,userId', 'cliente.user:id,email', 'itens' => fn ($q) => $q->orderBy('id'), 'cobrancas' => fn ($q) => $q->orderByDesc('criadaEm')->take(5)])
+        $p = Pedido::query()->with(['venda:id,pedidoId,valor', 'cliente:id,email,userId,cpf', 'cliente.user:id,email', 'itens' => fn ($q) => $q->orderBy('id'), 'cobrancas' => fn ($q) => $q->orderByDesc('criadaEm')->take(5)])
             ->where('codigo', $codigo)->first();
         if (! $p) {
             return null;
@@ -79,6 +79,8 @@ class Pagamentos
             'pixAtivo' => $cobrancas->first(fn ($c) => $c['ativa'] && $c['metodo'] === 'pix' && $c['pixCopiaECola'] && (! $c['expiraEm'] || strtotime($c['expiraEm']) > time())),
             'ultima' => $cobrancas->first(),
             'precisaEmail' => ! ($p->cliente?->email || $p->cliente?->user?->email),
+            // CPF só na hora do Pix e só se ainda não tiver (docs/31): o Mercado Pago usa na identificação do pagador.
+            'precisaCpf' => (bool) $p->cliente && ! $p->cliente->cpf,
             'ligado' => $cfg['ligado'] && Modo::configurado(), 'pix' => (bool) $cfg['pix'], 'cartao' => (bool) $cfg['cartao'],
             'parcelasMax' => (int) $cfg['parcelasMax'], 'parcelasSemJuros' => (int) $cfg['parcelasSemJuros'], 'minutosPix' => (int) $cfg['minutosPix'],
         ];

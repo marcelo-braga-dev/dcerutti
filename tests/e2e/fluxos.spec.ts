@@ -89,7 +89,10 @@ test('cancelar condicional libera a reserva (RN-09)', async ({ browser }) => {
 
 test('permissões: visitante, cliente e vendedor só entram onde podem', async ({ browser }) => {
   const visitante = await (await browser.newContext()).newPage();
-  for (const url of ['/', '/catalogo', '/painel', '/minha-conta']) {
+  // Com "Catálogo público" ligado nas Configurações, a vitrine abre sem login; painel e conta nunca.
+  await visitante.goto('/catalogo');
+  const publico = !visitante.url().includes('/entrar');
+  for (const url of [...(publico ? [] : ['/', '/catalogo']), '/painel', '/minha-conta']) {
     await visitante.goto(url);
     await expect(visitante).toHaveURL(/\/entrar/);
   }

@@ -43,7 +43,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'pedidos', titulo: 'Pedidos', resumo: 'Reúne os pedidos que chegam pela loja online e os que você cria. É onde você confirma, cancela e acompanha cada pedido até virar venda.',
-      onde: [['Menu lateral', 'Vendas', `Pedidos · Condicional · ${gestor ? 'Vendas do mês' : 'Minhas vendas'}`]],
+      onde: [['Menu lateral', 'Vendas', 'Pedidos · Condicional · Histórico de vendas']],
       passos: [
         'Compra: a cliente leva e paga. Condicional: ela prova em casa e paga só o que ficar.',
         'Pedido pendente tem prazo. Confirme ou cancele antes de vencer.',
@@ -51,7 +51,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
         'Para cancelar, é preciso dizer o motivo. Ele fica no histórico do pedido.',
         'Você também pode criar o pedido pela cliente no botão “Novo pedido”, no alto da página de pedidos.',
       ],
-      links: [{ href: '/painel/pedidos/quadro', rotulo: 'Pedidos' }, { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' }, { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' }],
+      links: [{ href: '/painel/pedidos/quadro', rotulo: 'Pedidos' }, { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' }, { href: '/painel/vendas', rotulo: 'Histórico de vendas' }],
     },
     {
       id: 'caixa', titulo: 'Caixa da loja', resumo: 'É a tela para registrar vendas feitas pessoalmente na loja física. A venda entra no seu resultado e a peça sai do estoque na hora.',

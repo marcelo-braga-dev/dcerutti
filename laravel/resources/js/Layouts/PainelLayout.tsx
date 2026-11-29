@@ -18,8 +18,6 @@ const ICONES: Record<string, typeof Home> = {
   inicio: Home, caixa: PointOfSale, atendimento: SupportAgent, pedidos: ReceiptLong, clientes: Groups, divulgacao: Campaign,
   produtos: Inventory2, equipe: IconeEquipe, configuracoes: Settings, tutorial: HelpOutlined,
 };
-const CHAVE_GRUPOS = 'dcerutti:painel-grupos';
-const lerGrupos = (): string[] => { try { const l = JSON.parse(localStorage.getItem(CHAVE_GRUPOS) ?? '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 const LARGURA = 256;
 const RECOLHIDA = 76;
 
@@ -54,14 +52,10 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
   const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0 });
   const ativo = paginaAtiva(menu, caminho);
   // Grupos abertos: o da página aberta sempre abre ao chegar; os outros ficam como a pessoa deixou (no navegador).
-  const [abertos, setAbertos] = useState<Set<string>>(() => new Set([...lerGrupos(), ...(ativo?.item.filhos ? [ativo.item.chave] : [])]));
-  useEffect(() => { if (ativo?.item.filhos) setAbertos(a => (a.has(ativo.item.chave) ? a : new Set([...a, ativo.item.chave]))); }, [caminho]); // eslint-disable-line react-hooks/exhaustive-deps
-  const alternarGrupo = (chave: string) => setAbertos(a => {
-    const novo = new Set(a);
-    if (novo.has(chave)) novo.delete(chave); else novo.add(chave);
-    try { localStorage.setItem(CHAVE_GRUPOS, JSON.stringify([...novo])); } catch { /* sem armazenamento */ }
-    return novo;
-  });
+  // Menu em sanfona: abre só o grupo da página atual; abrir outro grupo fecha o anterior (nada fica guardado).
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set(ativo?.item.filhos ? [ativo.item.chave] : []));
+  useEffect(() => { setAbertos(new Set(ativo?.item.filhos ? [ativo.item.chave] : [])); }, [caminho]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alternarGrupo = (chave: string) => setAbertos(a => (a.has(chave) ? new Set() : new Set([chave])));
   const [flutuante, setFlutuante] = useState<{ item: ItemMenu; ancora: HTMLElement } | null>(null);
   const [busca, setBusca] = useState(false);
   // Atalhos (docs/31, P9), fora de campos de texto: "/" busca, "n" novo pedido.

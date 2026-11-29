@@ -59,7 +59,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           { href: '/painel/pedidos/quadro', rotulo: 'Pedidos', contador: pendentes, urgente: true, inclui: '/painel/pedidos' },
           // Condicional (antigas sugestões): seleção de peças por link para a cliente escolher.
           { href: '/painel/condicional', rotulo: 'Condicional' },
-          { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' },
+          { href: '/painel/vendas', rotulo: 'Histórico de vendas' },
           gestor && { href: '/painel/resultados', rotulo: 'Resultados e lucro' },
           // docs/27: conferência do que entrou pelo Mercado Pago.
           gestor && o.pagamentos && { href: '/painel/pagamentos', rotulo: 'Pagamentos online' },

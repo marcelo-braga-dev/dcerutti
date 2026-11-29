@@ -17,6 +17,7 @@ use App\Models\Variante;
 use App\Services\Config;
 use App\Services\ImportacaoEstoque;
 use App\Services\Manutencao;
+use App\Support\Datas;
 use App\Support\Links;
 use App\Support\PlanilhaEstoque;
 use Carbon\CarbonImmutable;
@@ -169,6 +170,14 @@ class RetaguardaTest extends TestCase
         $this->actingAs($this->gestora)->get('/painel/resultados')->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Resultados')
             ->where('r.receita', 200)->where('r.custo', 80)->where('r.lucro', 120)->where('r.vendas', 1)->where('r.porProduto.0.lucro', 120));
         $this->get('/painel/resultados?mes=2020-01')->assertInertia(fn (AssertableInertia $x) => $x->where('r.vendas', 0));
+        // Períodos (docs/31): dia, ano, intervalo e tudo.
+        $hoje = Datas::dia();
+        $this->get('/painel/resultados?periodo=dia&data='.$hoje)->assertInertia(fn (AssertableInertia $x) => $x->where('periodo.tipo', 'dia')->where('periodo.data', $hoje)->where('serie', null));
+        $this->get('/painel/resultados?periodo=ano&ano=2020')->assertInertia(fn (AssertableInertia $x) => $x->where('periodo.ano', '2020')->where('r.vendas', 0));
+        $this->get('/painel/resultados?periodo=intervalo&de=2020-02-10&ate=2020-01-05')->assertInertia(fn (AssertableInertia $x) => $x->where('periodo.de', '2020-01-05')->where('periodo.ate', '2020-02-10'));
+        $this->get('/painel/resultados?periodo=tudo')->assertInertia(fn (AssertableInertia $x) => $x->where('periodo.tipo', 'tudo')->where('tudo', true));
+        $this->get('/painel/vendas?periodo=tudo')->assertInertia(fn (AssertableInertia $x) => $x->where('periodo.tipo', 'mes'));
+        $this->get('/painel/vendas?periodo=ano&ano=2099')->assertInertia(fn (AssertableInertia $x) => $x->where('periodo.ano', substr($hoje, 0, 4))->where('serie', null));
 
         Atividade::query()->create(['clienteId' => $this->cliente->id, 'tipo' => 'produto', 'produtoId' => $t['produto']->id, 'criadoEm' => now()]);
         $outra = User::factory()->vendedor()->create();

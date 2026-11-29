@@ -4,7 +4,7 @@ import { Avatar, Box, Button, Card, InputAdornment, LinearProgress, Link, Stack,
 import { EmojiEventsOutlined, Inventory2Outlined, ReceiptLongOutlined, Search, SellOutlined, TrackChangesOutlined } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Vazio, Pessoa } from '@/Components/ui/Basicos';
-import { SeletorMes } from '@/Components/ui/SeletorMes';
+import { SeletorPeriodo, type Periodo } from '@/Components/ui/SeletorPeriodo';
 import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
 import { comFiltros } from '@/lib/url';
 import { brl } from '@/lib/dinheiro';
@@ -16,7 +16,7 @@ type Venda = {
 };
 type Props = {
   mes: string; atual: string; vendas: Venda[]; vendedores: { id: string; nome: string; total: number; n: number }[]; vendedor: { id: string; nome: string } | null;
-  serie: { atual: PontoDia[]; anterior: PontoDia[] }; meta: number; pecas: number; formas: { forma: string; total: number; n: number }[];
+  serie: { atual: PontoDia[]; anterior: PontoDia[] } | null; meta: number; pecas: number; formas: { forma: string; total: number; n: number }[]; periodo: Periodo;
 };
 
 /** De onde veio a venda (cores fixas, para reconhecer de relance). */
@@ -89,16 +89,17 @@ function Barras({ titulo, linhas, vazio }: { titulo: string; linhas: { chave: st
  * Vendas do mês (docs/31): indicadores, gráfico contra o mês passado e a meta, de onde vieram as vendas, como foram
  * pagas, quem vendeu (gestor) ou as melhores clientes, e a lista por dia com busca. Sem custo nem lucro (a vendedora vê).
  */
-export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie, meta, pecas, formas }: Props) {
+export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie, meta, pecas, formas, periodo }: Props) {
   const gestor = usePage().props.usuario?.papel === 'gestor';
   const [busca, setBusca] = useState('');
   const total = vendas.reduce((a, v) => a + v.valor, 0);
   const ticket = vendas.length ? total / vendas.length : 0;
-  const url = (mudar: Record<string, string | null>) => comFiltros('/painel/vendas', { mes: mes === atual ? null : mes, vendedor: vendedor?.id ?? null }, mudar);
+  const filtroPeriodo = { periodo: periodo.tipo === 'mes' ? null : periodo.tipo, mes: periodo.tipo === 'mes' && mes !== atual ? mes : null, data: periodo.data, ano: periodo.ano, de: periodo.de, ate: periodo.ate };
+  const url = (mudar: Record<string, string | null>) => comFiltros('/painel/vendas', { ...filtroPeriodo, vendedor: vendedor?.id ?? null }, mudar);
   const excluir = async (id: string) => { if (await pedirConfirmacao({ titulo: 'Excluir esta venda manual?', texto: 'Ela sai das vendas do mês e da meta.', acao: 'Excluir venda', perigo: true })) router.delete(`/painel/vendas/${id}`, { preserveScroll: true }); };
   const pctMeta = meta > 0 ? total / meta : null;
   const diasNoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
-  const diaHoje = mes === atual ? serie.atual.length : diasNoMes;
+  const diaHoje = mes === atual && serie ? serie.atual.length : diasNoMes;
   const ritmo = mes === atual && meta > 0 && diaHoje < diasNoMes ? Math.max(0, meta - total) / (diasNoMes - diaHoje + 1) : null;
 
   const porOrigem = useMemo(() => {
@@ -128,9 +129,9 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
 
   return (
     <PainelLayout>
-      <Head title="Vendas" />
-      <CabecalhoPagina sobre={vendedor ? `Vendas de ${vendedor.nome}` : gestor ? 'Toda a equipe' : 'Minhas vendas'} titulo="Vendas"
-        acoes={<SeletorMes mes={mes} atual={atual} base={vendedor ? `/painel/vendas?vendedor=${vendedor.id}` : '/painel/vendas'} />} />
+      <Head title="Histórico de vendas" />
+      <CabecalhoPagina sobre={`${vendedor ? `Vendas de ${vendedor.nome}` : gestor ? 'Toda a equipe' : 'Minhas vendas'} · ${periodo.rotulo}`} titulo="Histórico de vendas"
+        acoes={<SeletorPeriodo base="/painel/vendas" p={periodo} extra={{ vendedor: vendedor?.id }} />} />
 
       {gestor && (
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mb: 2.5 }} aria-label="Filtrar por vendedor">
@@ -146,18 +147,20 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
       )}
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, mb: 2 }}>
-        <Indicador icone={<ReceiptLongOutlined fontSize="small" />} rotulo="Vendas" valor={String(vendas.length)} detalhe={`${brl(total)} no mês`} />
+        <Indicador icone={<ReceiptLongOutlined fontSize="small" />} rotulo="Vendas" valor={String(vendas.length)} detalhe={`${brl(total)} no período`} />
         <Indicador icone={<SellOutlined fontSize="small" />} rotulo="Ticket médio" valor={brl(ticket)} detalhe="Valor médio por venda" />
         <Indicador icone={<Inventory2Outlined fontSize="small" />} rotulo="Peças vendidas" valor={String(pecas)} detalhe={vendas.length ? `${(pecas / vendas.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por venda` : '—'} />
-        <Indicador icone={<TrackChangesOutlined fontSize="small" />} rotulo="Meta do mês" valor={pctMeta === null ? 'Sem meta' : `${Math.round(pctMeta * 100)}%`}
+        {periodo.tipo === 'mes' ? <Indicador icone={<TrackChangesOutlined fontSize="small" />} rotulo="Meta do mês" valor={pctMeta === null ? 'Sem meta' : `${Math.round(pctMeta * 100)}%`}
           detalhe={pctMeta === null ? 'Defina em Equipe → Vendedores' : pctMeta >= 1 ? `Meta de ${brl(meta)} batida 🎉` : `Faltam ${brl(meta - total)}${ritmo ? ` · ${brl(ritmo)} por dia` : ''}`}>
           {pctMeta !== null && <LinearProgress variant="determinate" value={Math.min(100, pctMeta * 100)} color={pctMeta >= 1 ? 'success' : 'secondary'} sx={{ mt: 0.75, height: 8, borderRadius: 4 }} />}
-        </Indicador>
+        </Indicador> : <Indicador icone={<TrackChangesOutlined fontSize="small" />} rotulo="Faturado" valor={brl(total)} detalhe={periodo.rotulo} />}
       </Box>
 
-      <Card sx={{ p: { xs: 2, md: 2.5 }, mb: 2 }}>
-        <GraficoMes atual={serie.atual} anterior={serie.anterior} meta={meta || undefined} titulo="Faturado no mês" />
-      </Card>
+      {serie && (
+        <Card sx={{ p: { xs: 2, md: 2.5 }, mb: 2 }}>
+          <GraficoMes atual={serie.atual} anterior={serie.anterior} meta={meta || undefined} titulo="Faturado no mês" />
+        </Card>
+      )}
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, mb: 3 }}>
         <Barras titulo="De onde vieram" linhas={porOrigem} vazio="Nenhuma venda no mês." />
@@ -193,7 +196,7 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> }, htmlInput: { 'aria-label': 'Buscar venda' } }} />
       </Stack>
 
-      {vendas.length === 0 ? <Vazio>Nenhuma venda neste mês.</Vazio> : !filtradas.length ? <Vazio>Nenhuma venda encontrada para “{busca}”.</Vazio> : (
+      {vendas.length === 0 ? <Vazio>Nenhuma venda neste período.</Vazio> : !filtradas.length ? <Vazio>Nenhuma venda encontrada para “{busca}”.</Vazio> : (
         <Stack sx={{ gap: 2 }}>
           {dias.map(d => (
             <Card key={d.chave} sx={{ overflow: 'hidden' }}>

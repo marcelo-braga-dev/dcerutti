@@ -19,13 +19,13 @@ test.describe('Menu lateral', () => {
     await menu.getByRole('link', { name: /^Pedidos/ }).click();
     await expect(page).toHaveURL(/\/painel\/pedidos\/quadro$/);
     await expect(menu.getByRole('link', { name: /^Pedidos/ })).toHaveAttribute('aria-current', 'page');
-    await menu.getByRole('link', { name: 'Vendas do mês' }).click();
+    await menu.getByRole('link', { name: 'Histórico de vendas' }).click();
     await expect(page).toHaveURL(/\/painel\/vendas$/);
-    await expect(menu.getByRole('link', { name: 'Vendas do mês' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('link', { name: 'Histórico de vendas' })).toHaveAttribute('aria-current', 'page');
     // O grupo fecha e abre de novo; ao entrar numa página dele, abre sozinho.
     await vendas.click();
     await expect(vendas).toHaveAttribute('aria-expanded', 'false');
-    await expect(menu.getByRole('link', { name: 'Vendas do mês' })).toHaveCount(0);
+    await expect(menu.getByRole('link', { name: 'Histórico de vendas' })).toHaveCount(0);
 
     // Configurações reúne geral, pagamento online e identidade visual.
     await menu.getByRole('button', { name: /^Configurações/ }).click();

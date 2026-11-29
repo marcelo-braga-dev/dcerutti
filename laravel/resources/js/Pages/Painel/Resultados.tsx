@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { Box, Button, Card, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Foto, Vazio } from '@/Components/ui/Basicos';
-import { SeletorMes } from '@/Components/ui/SeletorMes';
+import { SeletorPeriodo, type Periodo } from '@/Components/ui/SeletorPeriodo';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { FunilSugestoes, type Conversao } from '@/Components/painel/sugestao/Botoes';
 import { CANAIS, MOTIVOS_PERDA, type Canal } from '@/lib/atendimento';
@@ -13,7 +13,7 @@ import { tempoLegivel } from '@/lib/pos-venda';
 import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
 
 type Grupo = { chave: string; nome: string; n: number; receita: number; custo: number; lucro: number; margem: number | null; imagem?: string | null; extra?: string };
-type Props = { serie: { atual: PontoDia[]; anterior: PontoDia[] } | null;
+type Props = { periodo: Periodo; serie: { atual: PontoDia[]; anterior: PontoDia[] } | null;
   mes: string; atual: string; tudo: boolean;
   r: { receita: number; custo: number; lucro: number; margem: number | null; pecas: number; vendas: number; semCusto: number; manuais: number; porVendedor: Grupo[]; porCategoria: Grupo[]; porProduto: Grupo[] };
   cupons: { pedidos: number; totalPedidos: number; desconto: number; receita: number; fretes: number; porCupom: (Grupo & { origem: string; pedidos: number; desconto: number; fretes: number })[]; proxima: { gerados: number; voltaram: number; receita: number } };
@@ -35,14 +35,14 @@ function Kpi({ rotulo, valor, detalhe, tom }: { rotulo: string; valor: string | 
 }
 
 /** Resultados e lucro (porta de painel/resultados/page.tsx). */
-export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, atendimento: at, serie }: Props) {
+export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, atendimento: at, serie, periodo }: Props) {
   const maxCat = Math.max(1, ...r.porCategoria.map(c => c.lucro));
   const grade = { display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(4, 1fr)' }, gap: 1.5 } as const;
   return (
     <PainelLayout>
       <Head title="Resultados" />
-      <CabecalhoPagina sobre={tudo ? 'Todo o período' : nomeDoMes(mes)} titulo="Resultados e lucro"
-        acoes={<Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>{!tudo && <SeletorMes mes={mes} atual={atual} base="/painel/resultados" />}<Button variant="outlined" href={tudo ? '/painel/resultados' : '/painel/resultados?periodo=tudo'}>{tudo ? 'Ver por mês' : 'Todo o período'}</Button></Stack>} />
+      <CabecalhoPagina sobre={periodo.rotulo} titulo="Resultados e lucro"
+        acoes={<SeletorPeriodo base="/painel/resultados" p={periodo} comTudo />} />
       <Box sx={grade}>
         <Kpi rotulo="Faturamento" valor={brl(r.receita)} detalhe={`${plural(r.vendas, 'venda', 'vendas')} · ${plural(r.pecas, 'peça', 'peças')} de pedidos`} />
         <Kpi rotulo="Custo das peças" valor={brl(r.custo)} detalhe={r.semCusto ? `${plural(r.semCusto, 'venda', 'vendas')} sem custo (${plural(r.manuais, 'manual', 'manuais')})` : 'Todas as vendas com custo'} />
@@ -148,7 +148,7 @@ export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, ate
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>Pedidos confirmados no período. Lucro e margem sobre as vendas com custo; o desconto do vendedor já está no preço das peças.</Typography>
         </Card>
       )}
-      {sugestoes.total.enviados > 0 && <Box sx={{ mt: 3 }}><FunilSugestoes c={sugestoes} periodo={tudo ? 'todo o período' : nomeDoMes(mes).toLowerCase()} porVendedor /></Box>}
+      {sugestoes.total.enviados > 0 && <Box sx={{ mt: 3 }}><FunilSugestoes c={sugestoes} periodo={periodo.rotulo.toLowerCase()} porVendedor /></Box>}
     </PainelLayout>
   );
 }

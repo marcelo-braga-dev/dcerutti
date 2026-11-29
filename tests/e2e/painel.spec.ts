@@ -30,7 +30,7 @@ test('gestor abre todas as páginas do painel (camada consultas/)', async ({ bro
   await abrir(gestor, '/painel/avise-me', /Avise-me quando chegar/);
   await abrir(gestor, '/painel/clientes', /Todos os clientes/);
   await abrir(gestor, '/painel/clientes/novo', /Cadastrar cliente/);
-  await abrir(gestor, '/painel/vendas', /Vendas/);
+  await abrir(gestor, '/painel/vendas', /Histórico de vendas/);
   await abrir(gestor, '/painel/resultados', /Resultados e lucro/);
   await abrir(gestor, '/painel/resultados?periodo=tudo', /Resultados e lucro/);
   await abrir(gestor, '/painel/produtos', /Produtos e custos/);

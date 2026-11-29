@@ -12,6 +12,7 @@ use App\Queries\Relatorios;
 use App\Services\Equipe;
 use App\Support\Datas;
 use App\Support\Escopo;
+use App\Support\Periodo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -25,10 +26,12 @@ class VendaController extends Controller
         /** @var User $u */
         $u = $request->user();
         $atual = Datas::mes();
-        $mes = Datas::mesValido($request->query('mes')) && $request->query('mes') <= $atual ? $request->query('mes') : $atual;
+        // Histórico de vendas (docs/31): dia, mês (padrão), ano ou intervalo.
+        $per = Periodo::doRequest($request);
+        $mes = $per['mes'] ?? $atual;
         $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
         $vendedor = $vendedores->firstWhere('id', $request->query('vendedor'));
-        [$de, $ate] = Datas::intervaloDoMes($mes);
+        [$de, $ate] = $per['intervalo'];
         $doMes = fn () => Escopo::vendedor(Venda::query(), $u)->where('data', '>=', $de)->where('data', '<', $ate);
         $vendas = $doMes()->when($vendedor, fn ($q) => $q->where('vendedorId', $vendedor->id))
             ->with(['cliente:id,nome', 'pedido:id,codigo,origem,tipo', 'vendedor:id,name'])->orderByDesc('data')->get();
@@ -54,8 +57,10 @@ class VendaController extends Controller
             'vendedores' => $vendedores->filter(fn ($v) => $v->ativo || isset($porVendedor[$v->id]))
                 ->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name, 'total' => (float) ($porVendedor[$v->id]->total ?? 0), 'n' => (int) ($porVendedor[$v->id]->n ?? 0)])->values()->all(),
             'vendedor' => $vendedor ? ['id' => $vendedor->id, 'nome' => $vendedor->name] : null,
-            'serie' => ['atual' => $semLucro(Relatorios::serieDoMes($mes, $quem)), 'anterior' => $semLucro(Relatorios::serieDoMes(Datas::somarMeses($mes, -1), $quem))],
-            'meta' => array_sum($equipeQ->metasDoMes($idsMeta, $mes)),
+            'periodo' => Periodo::paraTela($per),
+            // Gráfico contra o mês anterior e a meta só fazem sentido no mês.
+            'serie' => $per['tipo'] === 'mes' ? ['atual' => $semLucro(Relatorios::serieDoMes($mes, $quem)), 'anterior' => $semLucro(Relatorios::serieDoMes(Datas::somarMeses($mes, -1), $quem))] : null,
+            'meta' => $per['tipo'] === 'mes' ? array_sum($equipeQ->metasDoMes($idsMeta, $mes)) : 0,
             'pecas' => $pecas,
             'formas' => $formas,
         ]);

@@ -43,6 +43,23 @@ class SugestaoController extends Controller
         ]);
     }
 
+    /** Quadro (kanban) do Condicional: uma coluna por situação; encerrados só dos últimos 15 dias. */
+    public function quadro(Request $request): Response
+    {
+        /** @var User $u */
+        $u = $request->user();
+        $f = ['vendedor' => $request->query('vendedor'), 'cliente' => null, 'situacao' => null, 'q' => '', 'pagina' => 25];
+        $dados = $this->sugestoes->listar($u, $f);
+        $limite = now()->subDays(15)->toIso8601String();
+        $lista = array_values(array_filter($dados['lista'], fn ($s) => ! in_array($s['situacao'], ['convertida', 'vencida', 'cancelada'], true) || ($s['respondidaEm'] ?? $s['validaAte'] ?? $s['criadaEm']) >= $limite || $s['criadaEm'] >= $limite));
+
+        return Inertia::render('Painel/Sugestoes/Quadro', [
+            'lista' => $lista,
+            'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
+            'filtros' => ['vendedor' => $f['vendedor']],
+        ]);
+    }
+
     public function show(Request $request, string $id): Response
     {
         $s = $this->sugestoes->paraEquipe($request->user(), $id);

@@ -58,7 +58,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           // Pedidos: o quadro (kanban) é a entrada; a lista abre por ele. Pedidos novos em destaque (cor do "Novo", pulsando).
           { href: '/painel/pedidos/quadro', rotulo: 'Pedidos', contador: pendentes, urgente: true, inclui: '/painel/pedidos' },
           // Condicional (antigas sugestões): seleção de peças por link para a cliente escolher.
-          { href: '/painel/condicional', rotulo: 'Condicional' },
+          { href: '/painel/condicional/quadro', rotulo: 'Condicional', inclui: '/painel/condicional' },
           { href: '/painel/vendas', rotulo: 'Histórico de vendas' },
           gestor && { href: '/painel/resultados', rotulo: 'Resultados e lucro' },
           // docs/27: conferência do que entrou pelo Mercado Pago.

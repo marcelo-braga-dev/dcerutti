@@ -228,6 +228,7 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::post('/painel/clientes/{clienteId}/sem-ofertas', [PosVendaController::class, 'descadastrar']);
     Route::get('/painel/condicional', [SugestaoController::class, 'index'])->name('painel.sugestoes');
     Route::get('/painel/condicional/nova', [SugestaoController::class, 'create'])->name('painel.sugestoes.nova');
+    Route::get('/painel/condicional/quadro', [SugestaoController::class, 'quadro'])->name('painel.condicional.quadro');
     Route::get('/painel/condicional/pecas', [SugestaoController::class, 'pecas']);
     Route::get('/painel/condicional/historico/{clienteId}', [SugestaoController::class, 'historico']);
     Route::get('/painel/condicional/automatica/{clienteId}', [SugestaoController::class, 'automatica']);

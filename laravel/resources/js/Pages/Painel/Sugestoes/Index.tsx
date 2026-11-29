@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Avatar, Box, Button, Card, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material';
-import { CheckCircle, ChatBubbleOutlined, Inventory2Outlined, NotificationsActiveOutlined, Search, SendOutlined, VisibilityOutlined, WarningAmberRounded } from '@mui/icons-material';
+import { Avatar, Box, Button, Card, InputAdornment, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { CheckCircle, ChatBubbleOutlined, Inventory2Outlined, NotificationsActiveOutlined, Search, SendOutlined, ViewKanban, ViewList, VisibilityOutlined, WarningAmberRounded } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
 import { brl } from '@/lib/dinheiro';
@@ -92,7 +92,13 @@ export default function Condicionais({ lista, total, contagem, atencao, totalAte
   return (
     <PainelLayout>
       <Head title="Condicional" />
-      <CabecalhoPagina sobre="Vendas" titulo="Condicional" acoes={<BotaoNovo href="/painel/condicional/nova">Novo condicional</BotaoNovo>}>
+      <CabecalhoPagina sobre="Vendas" titulo="Condicional" acoes={<>
+        <ToggleButtonGroup exclusive size="small" value="lista" aria-label="Modo de ver os condicionais">
+          <ToggleButton value="lista" aria-label="Lista"><ViewList fontSize="small" sx={{ mr: 0.5 }} />Lista</ToggleButton>
+          <ToggleButton value="quadro" onClick={() => router.visit('/painel/condicional/quadro')} aria-label="Quadro"><ViewKanban fontSize="small" sx={{ mr: 0.5 }} />Quadro</ToggleButton>
+        </ToggleButtonGroup>
+        <BotaoNovo href="/painel/condicional/nova">Novo condicional</BotaoNovo>
+      </>}>
         Separe peças para a cliente e mande o link pelo WhatsApp: ela marca o que quer, escolhe cor e tamanho e devolve como pedido.
       </CabecalhoPagina>
 

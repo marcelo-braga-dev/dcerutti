@@ -113,4 +113,11 @@ class SugestoesTest extends TestCase
         $this->actingAs($this->vendedora)->get('/painel/sugestoes/abc?x=1')->assertRedirect('/painel/condicional/abc?x=1');
         $this->actingAs($this->vendedora)->get('/painel/sugestoes')->assertRedirect('/painel/condicional');
     }
+
+    public function test_quadro_do_condicional(): void
+    {
+        $this->actingAs($this->vendedora)->get('/painel/condicional/quadro')->assertOk()
+            ->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Sugestoes/Quadro')->has('lista')->has('vendedores', 0));
+        $this->actingAs($this->gestora)->get('/painel/condicional/quadro')->assertInertia(fn (AssertableInertia $p) => $p->has('vendedores'));
+    }
 }

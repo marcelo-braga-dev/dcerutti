@@ -4,7 +4,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, u
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import { DragIndicator } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { Dialogo } from '@/Components/ui/Dialogo';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { FormNumero } from '@/Components/painel/numeros/FormNumero';
@@ -83,7 +83,7 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
   return (
     <PainelLayout>
       <Head title="Números de WhatsApp" />
-      <CabecalhoPagina sobre="Equipe" titulo="Números de WhatsApp" acoes={<Button variant="contained" onClick={() => setNovo(true)}>+ Cadastrar número</Button>}>
+      <CabecalhoPagina sobre="Equipe" titulo="Números de WhatsApp" acoes={<BotaoNovo onClick={() => setNovo(true)}>Novo número</BotaoNovo>}>
         Os números são da loja. Arraste as pessoas para definir quem usa cada um. As clientes falam com o número principal (★) da vendedora delas.
       </CabecalhoPagina>
       <Stack spacing={1.5} sx={{ mb: 2 }}>

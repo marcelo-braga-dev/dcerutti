@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AtividadeEquipe;
 use App\Models\Cupom;
 use App\Models\Pedido;
+use App\Models\PedidoHistorico;
 use App\Models\PedidoItem;
 use App\Models\ProdutoImagem;
 use App\Models\SessaoEquipe;
@@ -68,6 +69,27 @@ class PainelPedidosTest extends TestCase
         $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos.0.itens.0.imagem', '/arquivos/produtos/T/capa.webp'));
         $this->actingAs($this->vendedora)->get("/painel/pedidos/{$p['id']}")->assertInertia(fn (AssertableInertia $x) => $x->where('pedido.itens.0.imagem', '/arquivos/produtos/T/capa.webp'));
         $this->assertNull(PedidoItem::query()->where('pedidoId', $p['id'])->value('imagem'));
+    }
+
+    public function test_compra_so_confirma_depois_de_paga_e_o_envio_segue_em_etapas(): void
+    {
+        $v = $this->produtoDeTeste(['M' => 5])['v'];
+        $p = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/confirmar")->assertSessionHasErrors(['erro' => 'Antes de confirmar, marque o pagamento como recebido (Pago).']);
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'aguardando', 'entrega' => 'a_combinar'])->assertSessionHasNoErrors();
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/confirmar")->assertSessionHasErrors('erro');
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'pago', 'entrega' => 'a_combinar'])->assertSessionHasNoErrors();
+        $this->assertTrue(PedidoHistorico::query()->where('pedidoId', $p['id'])->get()->contains(fn ($h) => in_array('Pagamento recebido', (array) $h->mudancas, true)));
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/confirmar")->assertSessionHasNoErrors();
+        $this->assertSame('confirmado', Pedido::query()->find($p['id'])->status->value);
+
+        // Confirmada, aparece no quadro (A enviar) mesmo antiga; pago não volta atrás.
+        Pedido::query()->whereKey($p['id'])->update(['confirmadoEm' => now()->subDays(30)]);
+        $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos', fn ($l) => collect($l)->contains(fn ($i) => $i['id'] === $p['id'] && $i['entregaSituacao'] === 'a_combinar')));
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'aguardando', 'entrega' => 'enviado'])->assertSessionHasErrors('erro');
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'pago', 'entrega' => 'enviado'])->assertSessionHasNoErrors();
+        $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'pago', 'entrega' => 'entregue'])->assertSessionHasNoErrors();
+        $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos', fn ($l) => ! collect($l)->contains('id', $p['id'])));
     }
 
     public function test_detalhe_so_para_quem_atende(): void

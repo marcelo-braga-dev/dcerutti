@@ -1,7 +1,7 @@
 import type { Token } from '@/tema/cores';
 
 export type Papel = 'cliente' | 'vendedor' | 'gestor';
-export type UsuarioLogado = { id: string; nome: string; email: string; papel: Papel };
+export type UsuarioLogado = { id: string; nome: string; email: string; papel: Papel; foto?: string | null };
 export type Imagem = { url: string; largura: number; altura: number };
 /** Dados legais da empresa (Decreto 7.962/2013), no rodapé da loja e das páginas públicas. */
 export type DadosEmpresa = { razaoSocial: string; cnpj: string; endereco: string; email: string; horario: string };

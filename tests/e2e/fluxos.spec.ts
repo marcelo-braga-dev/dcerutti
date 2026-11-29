@@ -17,6 +17,9 @@ test('pedido de compra: cliente envia, vendedora confirma e o estoque baixa (RN-
   await entrar(vendedora, 'ana@dcerutti.local');
   await vendedora.goto('/painel/pedidos');
   await vendedora.getByRole('link', { name: new RegExp(codigo) }).click();
+  // Compra só confirma depois de paga (docs/31): marca o pagamento e então confirma.
+  await expect(vendedora.getByRole('button', { name: /Confirmar venda/ })).toHaveCount(0);
+  await vendedora.getByRole('button', { name: 'Já recebi o pagamento' }).click();
   await vendedora.getByRole('button', { name: /Confirmar venda/ }).click();
   await expect(vendedora.getByText('Venda registrada')).toBeVisible();
 

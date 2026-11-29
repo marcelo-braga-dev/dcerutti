@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Box, Button, Card, Stack, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { FotoCheia } from '@/Components/loja/Vitrine';
 import { BotaoCopiar } from '@/Components/painel/vitrine/PecasVitrine';
@@ -33,7 +33,7 @@ export default function Vitrines({ lista, contagem, emUso, status, site }: Props
   return (
     <PainelLayout>
       <Head title="Vitrines" />
-      <CabecalhoPagina sobre="Instagram" titulo="Vitrines" acoes={<Button href="/painel/vitrines/nova" variant="contained">+ Nova vitrine</Button>}>
+      <CabecalhoPagina sobre="Instagram" titulo="Vitrines" acoes={<BotaoNovo href="/painel/vitrines/nova">Nova vitrine</BotaoNovo>}>
         Peças de lives e publicações numa página aberta, com pedido pelo WhatsApp.
       </CabecalhoPagina>
 
@@ -61,7 +61,7 @@ export default function Vitrines({ lista, contagem, emUso, status, site }: Props
       {lista.length === 0 ? (
         <Vazio>
           {status ? 'Nenhuma vitrine nesta situação.' : 'Nenhuma vitrine ainda. Crie uma para a próxima live ou publicação: escolha as peças, publique e coloque o link na bio.'}
-          {!status && <Box sx={{ mt: 2 }}><Button href="/painel/vitrines/nova" variant="contained">+ Nova vitrine</Button></Box>}
+          {!status && <Box sx={{ mt: 2 }}><BotaoNovo href="/painel/vitrines/nova">Nova vitrine</BotaoNovo></Box>}
         </Vazio>
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(3, 1fr)' }, gap: 2.5 }}>

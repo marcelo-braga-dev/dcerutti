@@ -36,6 +36,7 @@ use App\Http\Controllers\Painel\NovoPedidoController;
 use App\Http\Controllers\Painel\NumeroController;
 use App\Http\Controllers\Painel\PagamentoController as PagamentoPainel;
 use App\Http\Controllers\Painel\PedidoController;
+use App\Http\Controllers\Painel\PerfilController;
 use App\Http\Controllers\Painel\PosVendaController;
 use App\Http\Controllers\Painel\ProdutoController;
 use App\Http\Controllers\Painel\ResultadosController;
@@ -173,6 +174,10 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::post('/caixa/vendas', [CaixaController::class, 'registrar']);
     Route::get('/painel/busca', BuscaController::class)->name('painel.busca');
     Route::get('/painel/notificacoes', [NotificacaoController::class, 'index'])->name('painel.notificacoes');
+    Route::get('/painel/perfil', [PerfilController::class, 'show'])->name('painel.perfil');
+    Route::put('/painel/perfil', [PerfilController::class, 'atualizar']);
+    Route::post('/painel/perfil/foto', [PerfilController::class, 'enviarFoto'])->middleware('throttle:20,1');
+    Route::delete('/painel/perfil/foto', [PerfilController::class, 'removerFoto']);
     Route::get('/painel/interesse', InteresseController::class)->name('painel.interesse');
     Route::get('/painel/avise-me', [AvisoEstoqueController::class, 'index'])->name('painel.avisos');
     Route::post('/painel/avise-me/{id}/avisado', [AvisoEstoqueController::class, 'avisado'])->whereNumber('id');

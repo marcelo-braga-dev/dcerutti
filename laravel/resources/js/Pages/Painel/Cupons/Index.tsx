@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Stack, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { DivulgarCupom } from '@/Components/painel/cupom/DivulgarCupom';
 import { QUEM_APLICA, ROTULO_SITUACAO, type QuemAplica, type SituacaoCupom } from '@/lib/cupom';
@@ -46,7 +46,7 @@ export default function Cupons({ gestor, ligados, site, cupons }: Props) {
   return (
     <PainelLayout>
       <Head title="Cupons" />
-      <CabecalhoPagina sobre="Vendas" titulo="Cupons" acoes={<><Button href="/painel/cupons/campanhas" variant="outlined">Campanhas</Button><Button href="/painel/cupons/novo" variant="contained">+ Novo cupom</Button></>} />
+      <CabecalhoPagina sobre="Vendas" titulo="Cupons" acoes={<><Button href="/painel/cupons/campanhas" variant="outlined">Campanhas</Button><BotaoNovo href="/painel/cupons/novo">Novo cupom</BotaoNovo></>} />
       {!ligados && <Alert severity="warning" sx={{ mb: 2 }}>Os cupons estão desligados: clientes e vendedores não veem nada. Ligue em <LinkSimples href="/painel/configuracoes" sx={{ textDecoration: 'underline' }}>Configurações</LinkSimples> quando quiser começar.</Alert>}
       {!cupons.length ? <Vazio>Nenhum cupom criado ainda.</Vazio> : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { md: '1fr 1fr' }, gap: 1.5 }}>

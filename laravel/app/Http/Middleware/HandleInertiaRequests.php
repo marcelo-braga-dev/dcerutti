@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             ...parent::share($request),
-            'usuario' => $u ? ['id' => $u->id, 'nome' => $u->name, 'email' => $u->email, 'papel' => $u->papel->value] : null,
+            'usuario' => $u ? ['id' => $u->id, 'nome' => $u->name, 'email' => $u->email, 'papel' => $u->papel->value, 'foto' => $u->image] : null,
             'identidade' => [
                 'nome' => $loja['nome'],
                 'slogan' => $loja['slogan'],

@@ -43,13 +43,13 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'pedidos', titulo: 'Pedidos', resumo: 'Reúne os pedidos que chegam pela loja online e os que você cria. É onde você confirma, cancela e acompanha cada pedido até virar venda.',
-      onde: [['Menu lateral', 'Vendas', `Pedidos · Novo pedido · ${gestor ? 'Vendas do mês' : 'Minhas vendas'}`]],
+      onde: [['Menu lateral', 'Vendas', `Pedidos · Condicional · ${gestor ? 'Vendas do mês' : 'Minhas vendas'}`]],
       passos: [
         'Compra: a cliente leva e paga. Condicional: ela prova em casa e paga só o que ficar.',
         'Pedido pendente tem prazo. Confirme ou cancele antes de vencer.',
         'Ao confirmar um condicional, marque quais peças ficaram. A venda e o estoque se ajustam sozinhos.',
         'Para cancelar, é preciso dizer o motivo. Ele fica no histórico do pedido.',
-        'Você também pode criar o pedido pela cliente em “Novo pedido”.',
+        'Você também pode criar o pedido pela cliente no botão “Novo pedido”, no alto da página de pedidos.',
       ],
       links: [{ href: '/painel/pedidos/quadro', rotulo: 'Pedidos' }, { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' }, { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' }],
     },
@@ -65,7 +65,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'sugestoes', titulo: 'Condicional', resumo: 'Serve para mandar uma seleção de peças escolhidas por você para uma cliente. Ela recebe um link, responde do celular e o que ela quiser vira pedido.',
-      onde: [['Menu lateral', 'Divulgação', 'Condicional · Novo condicional']],
+      onde: [['Menu lateral', 'Vendas', 'Condicional']],
       passos: [
         'Escolha a cliente, as peças e, se quiser, um preço especial ou uma nota.',
         'Envie o link pelo WhatsApp. Ela abre sem precisar de login e responde em cada peça: quero, talvez ou não.',

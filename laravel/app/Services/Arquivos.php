@@ -162,6 +162,28 @@ class Arquivos
         return $n;
     }
 
+    /** Foto de perfil da equipe: quadrado de 400 px (corte no centro), em WebP. Apaga a anterior. */
+    public function salvarFotoPerfil(string $usuarioId, string $dados, ?string $anterior = null): string
+    {
+        $img = self::abrirImagem($dados);
+        $img->cropThumbnailImage(400, 400);
+        $img->setImagePage(0, 0, 0, 0);
+        $img->setImageFormat('webp');
+        $img->setImageCompressionQuality(85);
+        $nome = preg_replace('/[^a-z0-9]/i', '', $usuarioId).'-'.self::nome().'.webp';
+        self::gravar(self::dir().'/perfis', $nome, $img->getImageBlob());
+        $this->apagarFotoPerfil($anterior);
+
+        return self::PREFIXO."/perfis/{$nome}";
+    }
+
+    public function apagarFotoPerfil(?string $url): void
+    {
+        if ($url && str_starts_with($url, self::PREFIXO.'/perfis/') && ($caminho = self::caminhoDaUrl($url)) && is_file($caminho)) {
+            @unlink($caminho);
+        }
+    }
+
     /** Foto das páginas editáveis (editor da página inicial): até 2000 px, em WebP. */
     public function salvarImagemPagina(string $pagina, string $dados): string
     {

@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import type { LinhaAtendimento } from '@/lib/atendimento';
 import { CANAIS, ETAPAS, MOTIVOS_PERDA, ORDEM_SITUACOES, SITUACOES, type Canal } from '@/lib/atendimento';
@@ -23,7 +23,7 @@ export default function Lista({ filtros: f, total, lista, contagem, vendedores }
   return (
     <PainelLayout>
       <Head title="Atendimentos" />
-      <CabecalhoPagina sobre="Atendimento" titulo="Atendimentos" acoes={<><Button variant="outlined" href="/painel/atendimento">Quadro</Button><Button variant="contained" href="/painel/atendimento/novo">+ Novo atendimento</Button></>} />
+      <CabecalhoPagina sobre="Atendimento" titulo="Atendimentos" acoes={<><Button variant="outlined" href="/painel/atendimento">Quadro</Button><BotaoNovo href="/painel/atendimento/novo">Novo atendimento</BotaoNovo></>} />
       <Stack direction="row" useFlexGap role="group" aria-label="Filtrar por etapa" sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
         <Button size="small" variant={f.etapa ? 'outlined' : 'contained'} href={url({ etapa: null, pagina: null })}>Todos ({totalGeral})</Button>
         {ORDEM_SITUACOES.map(e => <Button key={e} size="small" variant={f.etapa === e ? 'contained' : 'outlined'} href={url({ etapa: e, pagina: null })}>{SITUACOES[e].rotulo} ({SITUACOES[e].etapas.reduce((t, x) => t + (contagem[x] ?? 0), 0)})</Button>)}

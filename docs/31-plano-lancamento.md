@@ -207,3 +207,22 @@ Sugestão: **Ondas 1 e 2 antes do lançamento**, com o item 1 da Onda 4 (fotos e
 | 3 Painel bonito | ✅ (linha do tempo da ficha fica para depois) | **Gráfico do mês** em SVG próprio (sem biblioteca): acumulado contra o mês anterior, barras por dia e linha da meta, no Início e em Resultados (com Faturamento/Lucro); caixa com as **mais vendidas** na tela inicial; **comprovante para impressora térmica de 80 mm** (botão "Imprimir (80 mm)" na venda concluída, com nome, razão social e CNPJ) |
 | 4 Loja que converte | ✅ | **Fotos em 400 e 800 px** geradas ao enviar e pelo comando `fotos:variantes` (o deploy roda), com `srcset`/`sizes` na loja e volta para a original se faltar a variante; **Avise-me quando chegar**: a cliente marca o tamanho esgotado na peça e a vendedora dela vê em Clientes → "Avise-me quando chegar" (contador no menu quando a peça volta), com o botão do WhatsApp e "Avisei"; os que seguem esgotados mostram a procura por peça e tamanho; **Vistos recentemente** na página da peça; **Guia de medidas** (feminino/masculino, parte de cima e de baixo, como medir) na peça; ícones de app, `manifest` e `theme-color`. Ficou para depois: guia editável no painel |
 | 5 Crescer | ⏳ depois do lançamento | PWA do painel com aviso de pedido novo, segundo fator do gestor, monitoramento externo, indicadores do pagamento e desligar o Next |
+
+### 7.1 Etapas do pedido (revisão de 29/11/2026)
+
+Para evitar venda confirmada sem dinheiro e pedido esquecido depois da venda, o pedido segue etapas fixas, sem pular:
+
+| Tipo | Etapas |
+|---|---|
+| Compra (loja, link ou vendedora) | **Novo** (combinar) → **Aguardando pagamento** → **Pago** → **A enviar** → **Enviado** → **Finalizado** |
+| Retirada na loja / entrega em mãos | … → **A enviar** → **Finalizado** |
+| Condicional | **Condicional com a cliente** → fechar pela página do pedido (o que ficou) → **Finalizado** |
+| Venda no caixa | já nasce **Finalizada** |
+| Qualquer pendente | → **Cancelado** (com motivo); venda confirmada só sai por "Desfazer a venda" |
+
+- Confirmar a venda (baixa o estoque e conta na meta) é passar de **Pago** para **A enviar**; o servidor recusa confirmar compra que não esteja paga.
+- Pelo Mercado Pago, Aguardando e Pago mudam sozinhos (e a venda confirma sozinha, se ligado). Pix, cartão ou dinheiro combinados: a equipe marca "Recebi o pagamento".
+- Frete com só duas etapas: **A enviar** (separar, embalar, postar ou combinar a retirada) e **Enviado** (postado ou a caminho). Quando a cliente recebe, **Finalizado**.
+- Proteções: pago pelo Mercado Pago não volta para aguardando (é estorno); venda confirmada não perde o "Pago"; com link de pagamento ativo não volta para "a combinar". Cada mudança de pagamento entra no histórico do pedido.
+- No quadro, só as colunas permitidas acendem ao arrastar; fora delas aparece o motivo ("Primeiro marque como Pago…"). Na página do pedido, o "Próximo passo" mostra as três etapas (combinar, receber, confirmar) e só oferece "Confirmar venda" depois de pago.
+- A cliente vê: Pendente, Confirmado, Enviado, Entregue ou Cancelado.

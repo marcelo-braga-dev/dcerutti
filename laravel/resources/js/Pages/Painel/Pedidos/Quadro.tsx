@@ -4,7 +4,8 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, us
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import { AccessTime, DragIndicator, InfoOutlined, MoreVert, ViewKanban, ViewList } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, EtiquetaTipo, Foto } from '@/Components/ui/Basicos';
+import { QuadroRolavel } from '@/Components/painel/QuadroRolavel';
+import { BotaoNovo, CabecalhoPagina, EtiquetaTipo, Foto } from '@/Components/ui/Basicos';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
@@ -15,7 +16,7 @@ import { plural } from '@/lib/pedido';
 type Item = { id: number; imagem: string | null; nome: string; quantidade: number; situacao: string };
 type PedidoQuadro = {
   id: string; codigo: string; tipo: 'compra' | 'condicional'; status: 'pendente' | 'confirmado' | 'cancelado'; nomeCliente: string; criadoEm: string;
-  total: number; frete: number | null; pagamentoSituacao: string; vendedor: { id: string | null; nome: string | null }; itens: Item[];
+  total: number; frete: number | null; pagamentoSituacao: string; entregaSituacao: string; origem: string; vendedor: { id: string | null; nome: string | null }; itens: Item[];
 };
 type Props = { pedidos: PedidoQuadro[]; vendedores: { id: string; nome: string }[]; filtros: { vendedor: string | null }; diasExpiracao: number };
 
@@ -33,7 +34,8 @@ const vencido = (p: PedidoQuadro, dias: number) => p.status === 'pendente' && di
 /** Cartão do pedido; arrasta para Confirmado ou Cancelado, ou usa o menu "Mover". */
 function Cartao({ p, gestor, dias, aoMover, sobreposto = false }: { p: PedidoQuadro; gestor: boolean; dias: number; aoMover?: (p: PedidoQuadro, para: Etapa) => void; sobreposto?: boolean }) {
   const etapa = etapaDoPedido(p);
-  const podeMover = p.status === 'pendente';
+  // Move enquanto pendente ou, já vendido, enquanto o envio não terminou.
+  const podeMover = p.status === 'pendente' || etapa === 'aEnviar' || etapa === 'enviado';
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: p.id, data: { pedido: p }, disabled: !podeMover || sobreposto });
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const cor = ETAPAS[etapa].cor;
@@ -58,8 +60,13 @@ function Cartao({ p, gestor, dias, aoMover, sobreposto = false }: { p: PedidoQua
           <>
             <IconButton size="small" onClick={e => setMenu(e.currentTarget)} aria-label={`Mover ${p.codigo}`} sx={{ mt: -0.5, mr: -0.75 }}><MoreVert fontSize="small" /></IconButton>
             <Menu anchorEl={menu} open={!!menu} onClose={() => setMenu(null)}>
-              <MenuItem onClick={() => { setMenu(null); aoMover(p, 'confirmado'); }}>{p.tipo === 'condicional' ? 'Fechar o condicional…' : 'Confirmar o pedido'}</MenuItem>
-              <MenuItem onClick={() => { setMenu(null); aoMover(p, 'cancelado'); }} sx={{ color: 'error.main' }}>Cancelar…</MenuItem>
+              {p.tipo === 'condicional' && p.status === 'pendente' && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'concluido'); }}>Fechar o condicional…</MenuItem>}
+              {etapa === 'novo' && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'aguardandoPagamento'); }}>Combinado: aguardando pagamento</MenuItem>}
+              {(etapa === 'novo' || etapa === 'aguardandoPagamento') && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'pago'); }}>Recebi o pagamento…</MenuItem>}
+              {etapa === 'pago' && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'aEnviar'); }}>Confirmar a venda…</MenuItem>}
+              {etapa === 'aEnviar' && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'enviado'); }}>Marcar como enviado</MenuItem>}
+              {(etapa === 'aEnviar' || etapa === 'enviado') && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'concluido'); }}>Entregue à cliente</MenuItem>}
+              {p.status === 'pendente' && <MenuItem onClick={() => { setMenu(null); aoMover(p, 'cancelado'); }} sx={{ color: 'error.main' }}>Cancelar…</MenuItem>}
               <MenuItem onClick={() => { setMenu(null); router.visit(`/painel/pedidos/${p.id}`); }}>Abrir o pedido</MenuItem>
             </Menu>
           </>
@@ -87,7 +94,7 @@ function Coluna({ etapa, pedidos, gestor, dias, aoMover, alvo }: { etapa: Etapa;
   const e = ETAPAS[etapa];
   const soma = pedidos.reduce((t, p) => t + p.total + (p.frete ?? 0), 0);
   return (
-    <Box component="section" id={`coluna-${etapa}`} aria-label={e.rotulo} sx={{ flex: '0 0 292px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 220px)', borderRadius: 3, bgcolor: e.cor.fundo, border: 2, borderColor: isOver ? e.cor.forte : alvo ? `${e.cor.forte}55` : 'transparent', transition: 'border-color .15s' }}>
+    <Box component="section" id={`coluna-${etapa}`} aria-label={e.rotulo} sx={{ flex: '0 0 292px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', borderRadius: 3, bgcolor: e.cor.fundo, border: 2, borderColor: isOver ? e.cor.forte : alvo ? `${e.cor.forte}55` : 'transparent', transition: 'border-color .15s' }}>
       <Box sx={{ px: 1.5, pt: 1.5, pb: 1 }}>
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
           <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: e.cor.forte }} />
@@ -121,16 +128,64 @@ export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: 
   pedidos.forEach(p => porEtapa[etapaDoPedido(p)].push(p));
 
   const recarregar = () => router.reload({ only: ['pedidos'] });
+  /**
+   * Fluxo (docs/31): Novo → Aguardando pagamento → Pago → A enviar → Enviado → Finalizado, sem pular etapa (retirada na
+   * loja: A enviar → Finalizado). Pago → A enviar confirma a venda. Condicional fecha pela página do pedido. Cancelado
+   * pede o motivo. Voltar de etapa só onde não desfaz dinheiro recebido nem venda confirmada.
+   */
+  const situacao = (p: PedidoQuadro, dados: { pagamento?: string; entrega?: string }, texto: string) =>
+    router.post(`/painel/pedidos/${p.id}/situacao`, { pagamento: dados.pagamento ?? p.pagamentoSituacao, entrega: dados.entrega ?? p.entregaSituacao }, { preserveScroll: true, onSuccess: () => { setAviso(`${p.codigo}: ${texto}.`); recarregar(); } });
   const mover = async (p: PedidoQuadro, para: Etapa) => {
-    if (para === etapaDoPedido(p)) return;
-    if (para === 'cancelado') { setMotivo(''); setCancelando(p); return; }
-    if (para === 'confirmado') {
-      if (p.tipo === 'condicional') { router.visit(`/painel/pedidos/${p.id}`); return; }
-      if (!(await pedirConfirmacao({ titulo: `Confirmar ${p.codigo}?`, texto: `${p.nomeCliente} · ${brl(p.total + (p.frete ?? 0))}. As peças saem do estoque e a venda conta na meta.`, acao: 'Confirmar pedido' }))) return;
-      router.post(`/painel/pedidos/${p.id}/confirmar`, {}, { preserveScroll: true, onSuccess: () => { setAviso(`${p.codigo} confirmado.`); recarregar(); } });
+    const de = etapaDoPedido(p);
+    if (para === de || !destinos(p).includes(para)) {
+      if (para !== de) setAviso(motivoBloqueio(de, para));
       return;
     }
-    setAviso(para === 'pago' || para === 'aguardandoPagamento' ? 'Essa coluna muda sozinha com o pagamento online.' : 'Essa coluna depende do tipo do pedido.');
+    const valor = `${p.nomeCliente} · ${brl(p.total + (p.frete ?? 0))}`;
+    if (para === 'cancelado') {
+      if (p.status === 'confirmado') { router.visit(`/painel/pedidos/${p.id}`); return; }
+      setMotivo(''); setCancelando(p); return;
+    }
+    if (de === 'condicional') { router.visit(`/painel/pedidos/${p.id}`); return; }
+    if (para === 'aguardandoPagamento') {
+      if (de === 'pago' && !(await pedirConfirmacao({ titulo: `Voltar ${p.codigo} para aguardando?`, texto: 'Use só se marcou "Pago" por engano. Pagamento do Mercado Pago não volta: faça o estorno.', acao: 'Voltar para aguardando', perigo: true }))) return;
+      situacao(p, { pagamento: 'aguardando' }, 'aguardando pagamento'); return;
+    }
+    if (para === 'novo') { situacao(p, { pagamento: 'a_combinar' }, 'pagamento a combinar'); return; }
+    if (para === 'pago') {
+      if (!(await pedirConfirmacao({ titulo: `Recebeu o pagamento de ${p.codigo}?`, texto: `${valor}. Marque só quando o dinheiro já tiver caído. Depois é só confirmar a venda.`, acao: 'Recebi o pagamento' }))) return;
+      situacao(p, { pagamento: 'pago' }, 'pagamento recebido'); return;
+    }
+    if (para === 'aEnviar' && de === 'pago') {
+      if (!(await pedirConfirmacao({ titulo: `Confirmar a venda ${p.codigo}?`, texto: `${valor}. As peças saem do estoque, a venda conta na meta e o pedido vai para A enviar.`, acao: 'Confirmar venda' }))) return;
+      router.post(`/painel/pedidos/${p.id}/confirmar`, {}, { preserveScroll: true, onSuccess: () => { setAviso(`${p.codigo}: venda confirmada, agora é enviar.`); recarregar(); } });
+      return;
+    }
+    if (para === 'aEnviar') { situacao(p, { entrega: 'separando' }, 'a enviar'); return; }
+    if (para === 'enviado') { situacao(p, { entrega: 'enviado' }, 'enviado'); return; }
+    if (para === 'concluido') {
+      if (de === 'aEnviar' && !(await pedirConfirmacao({ titulo: `${p.codigo} já está com a cliente?`, texto: 'Use para retirada na loja ou entrega em mãos. Se vai pelo correio ou motoboy, arraste antes para Enviado.', acao: 'Sim, entregue' }))) return;
+      situacao(p, { entrega: 'entregue' }, 'entregue à cliente');
+    }
+  };
+  /** Para onde o cartão pode ir (realça as colunas ao arrastar e barra o resto). */
+  const destinos = (p: PedidoQuadro): Etapa[] => ({
+    novo: ['aguardandoPagamento', 'pago', 'cancelado'],
+    aguardandoPagamento: ['novo', 'pago', 'cancelado'],
+    pago: ['aguardandoPagamento', 'aEnviar', 'cancelado'],
+    condicional: ['concluido', 'cancelado'],
+    aEnviar: ['enviado', 'concluido'],
+    enviado: ['aEnviar', 'concluido'],
+    concluido: [],
+    cancelado: [],
+  } as Record<Etapa, Etapa[]>)[etapaDoPedido(p)];
+  const motivoBloqueio = (de: Etapa, para: Etapa) => {
+    if (de === 'condicional') return 'Condicional: feche pela página do pedido (diga o que ficou) ou cancele.';
+    if (para === 'condicional') return 'Um pedido de compra não vira condicional.';
+    if (de === 'novo' || de === 'aguardandoPagamento') return 'Primeiro marque como Pago; depois confirme a venda (A enviar).';
+    if (de === 'pago') return 'Confirme a venda arrastando para A enviar.';
+    if (de === 'aEnviar' || de === 'enviado') return para === 'cancelado' ? 'Venda confirmada: para desfazer, abra o pedido e use "Desfazer a venda".' : 'A venda já foi confirmada e paga: siga para Enviado e Finalizado.';
+    return 'Este pedido já foi encerrado.';
   };
   const aoComecar = (e: DragStartEvent) => setArrastando((e.active.data.current as { pedido: PedidoQuadro }).pedido);
   const aoSoltar = (e: DragEndEvent) => { setArrastando(null); if (e.over) mover((e.active.data.current as { pedido: PedidoQuadro }).pedido, e.over.id as Etapa); };
@@ -148,12 +203,10 @@ export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: 
           <ToggleButton value="lista" onClick={() => router.visit('/painel/pedidos')} aria-label="Lista"><ViewList fontSize="small" sx={{ mr: 0.5 }} />Lista</ToggleButton>
           <ToggleButton value="quadro" aria-label="Quadro"><ViewKanban fontSize="small" sx={{ mr: 0.5 }} />Quadro</ToggleButton>
         </ToggleButtonGroup>
-        <Button variant="contained" href="/painel/pedidos/novo">+ Novo pedido</Button>
-      </>}>
-        Arraste o pedido para <strong>Confirmado</strong> ou <strong>Cancelado</strong>, ou use o menu ⋮ do cartão. Confirmados e cancelados dos últimos 7 dias.
-      </CabecalhoPagina>
+        <BotaoNovo href="/painel/pedidos/novo">Novo pedido</BotaoNovo>
+      </>} />
       {errors.erro && <Alert severity="error" sx={{ mb: 2 }}>{errors.erro}</Alert>}
-      <PilulasEtapas rotulo="Pedidos por etapa" itens={ORDEM_ETAPAS.map(e => ({ chave: e, rotulo: ETAPAS[e].rotuloCurto, n: porEtapa[e].length, cor: ETAPAS[e].cor, destaque: e === 'novo' || e === 'pago' }))} />
+      <PilulasEtapas rotulo="Pedidos por etapa" itens={ORDEM_ETAPAS.map(e => ({ chave: e, rotulo: ETAPAS[e].rotuloCurto, n: porEtapa[e].length, cor: ETAPAS[e].cor, destaque: e === 'novo' || e === 'pago' || e === 'aEnviar' }))} />
       {gestor && vendedores.length > 0 && (
         <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.get('/painel/pedidos/quadro', e.target.value ? { vendedor: e.target.value } : {}, { preserveScroll: true })}
           slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
@@ -162,12 +215,12 @@ export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: 
         </TextField>
       )}
       <DndContext id="quadro-pedidos" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
-        <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', pb: 2, mx: { xs: -2, md: 0 }, px: { xs: 2, md: 0 }, alignItems: 'flex-start' }}>
+        <QuadroRolavel rotulo="Quadro de pedidos">
           {ORDEM_ETAPAS.map(e => (
             <Coluna key={e} etapa={e} pedidos={porEtapa[e]} gestor={gestor} dias={diasExpiracao} aoMover={mover}
-              alvo={!!arrastando && (e === 'cancelado' || (e === 'confirmado' && arrastando.tipo === 'compra'))} />
+              alvo={!!arrastando && destinos(arrastando).includes(e)} />
           ))}
-        </Box>
+        </QuadroRolavel>
         <DragOverlay>{arrastando && <Box sx={{ width: 276 }}><Cartao p={arrastando} gestor={gestor} dias={diasExpiracao} sobreposto /></Box>}</DragOverlay>
       </DndContext>
 

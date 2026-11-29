@@ -2,13 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { flushSync } from 'react-dom';
 import {
-  AppBar, Badge, Box, CircularProgress, Button, Collapse, Divider, Drawer, IconButton, InputBase, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Popover, Stack, Toolbar, Tooltip, Typography,
+  AppBar, Avatar, Badge, Box, CircularProgress, Button, Collapse, Divider, Drawer, IconButton, InputBase, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Popover, Stack, Toolbar, Tooltip, Typography,
   useMediaQuery, useTheme,
 } from '@mui/material';
 import {
   AccountCircle, Campaign, ExpandMore, Groups, HelpOutlined, Home, Inventory2, Logout, Menu as MenuIcone, Notifications, OpenInNew, PointOfSale, ReceiptLong,
-  Settings, Storefront, SupportAgent, ChevronLeft, ChevronRight, Search, Close, Badge as IconeEquipe,
-} from '@mui/icons-material';
+  Settings, Storefront, SupportAgent, ChevronLeft, ChevronRight, Search, Close, Badge as IconeEquipe, Person } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
 import { menuDoPainel, paginaAtiva, type ItemMenu, type Pagina } from '@/lib/menu-painel';
@@ -250,14 +249,20 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
               <Badge color="secondary" badgeContent={painel?.notificacoes} max={99}><Notifications /></Badge>
             </IconButton>
             {/* D-28: o perfil leva à loja e ao Sair (no celular é o único Sair à vista). */}
-            <IconButton onClick={e => setPerfil(e.currentTarget)} aria-label="Perfil" aria-haspopup="dialog" aria-expanded={!!perfil}><AccountCircle /></IconButton>
+            <IconButton onClick={e => setPerfil(e.currentTarget)} aria-label="Perfil" aria-haspopup="dialog" aria-expanded={!!perfil} sx={{ p: 0.5 }}>
+              <Avatar src={usuario?.foto ?? undefined} alt="" sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 700, bgcolor: 'secondary.main' }}>{usuario?.nome?.trim()[0]?.toUpperCase() ?? <AccountCircle />}</Avatar>
+            </IconButton>
             <Popover open={!!perfil} anchorEl={perfil} onClose={() => setPerfil(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}
               slotProps={{ paper: { role: 'dialog', 'aria-label': 'Perfil', sx: { p: 1, minWidth: 220, display: 'grid', gap: 0.5 } } as object }}>
-              <Box sx={{ px: 1.5, py: 1 }}>
-                <Typography sx={{ fontWeight: 600 }}>{usuario?.nome}</Typography>
-                <Typography variant="caption" color="text.secondary">{usuario?.email}</Typography>
-              </Box>
+              <Stack direction="row" spacing={1.25} sx={{ px: 1.5, py: 1, alignItems: 'center' }}>
+                <Avatar src={usuario?.foto ?? undefined} alt="" sx={{ width: 40, height: 40, fontWeight: 700, bgcolor: 'secondary.main' }}>{usuario?.nome?.trim()[0]?.toUpperCase()}</Avatar>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontWeight: 600 }}>{usuario?.nome}</Typography>
+                  <Typography variant="caption" color="text.secondary">{usuario?.email}</Typography>
+                </Box>
+              </Stack>
               <Divider />
+              <Button href="/painel/perfil" startIcon={<Person />} sx={{ justifyContent: 'flex-start' }}>Meu perfil</Button>
               <Button href="/" startIcon={<Storefront />} sx={{ justifyContent: 'flex-start' }}>Ver a loja</Button>
               <Button onClick={() => router.post('/sair')} startIcon={<Logout />} color="error" sx={{ justifyContent: 'flex-start' }}>Sair</Button>
             </Popover>

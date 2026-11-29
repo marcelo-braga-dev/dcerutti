@@ -4,7 +4,8 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, us
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Menu, MenuItem, Snackbar, Stack, Switch, TextField, Tooltip, Typography } from '@mui/material';
 import { DragIndicator, EventOutlined, InfoOutlined, Instagram, MoreVert, ViewList, WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina } from '@/Components/ui/Basicos';
+import { QuadroRolavel } from '@/Components/painel/QuadroRolavel';
+import { CabecalhoPagina, BotaoNovo } from '@/Components/ui/Basicos';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { CANAIS, MOTIVOS_PERDA, ORDEM_SITUACOES, SITUACOES, linkDirect, situacaoDe, type Canal, type Etapa, type Situacao } from '@/lib/atendimento';
@@ -33,7 +34,7 @@ const TIPOS_TAMBEM = { posVenda: { rotulo: 'Pós-venda', cor: '#a0663f' }, inter
 function ColunaTambem({ n, children }: { n: number; children: ReactNode }) {
   const c = TAMBEM;
   return (
-    <Box component="section" id="coluna-tambem" aria-label={c.rotulo} sx={{ flex: '0 0 300px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 240px)', borderRadius: 3, bgcolor: c.fundo, border: '2px dashed', borderColor: `${c.forte}44` }}>
+    <Box component="section" id="coluna-tambem" aria-label={c.rotulo} sx={{ flex: '0 0 300px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', borderRadius: 3, bgcolor: c.fundo, border: '2px dashed', borderColor: `${c.forte}44` }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1, px: 1.5, pt: 1.5, pb: 1 }}>
         <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c.forte }} />
         <Typography component="h2" sx={{ fontWeight: 700, fontSize: 14, color: c.texto, flex: 1 }}>{c.rotulo}</Typography>
@@ -126,7 +127,7 @@ function Coluna({ etapa, itens, gestor, aoMover, alvo }: { etapa: Situacao; iten
   const c = COLUNAS[etapa];
   const hoje = itens.filter(a => a.hoje).length;
   return (
-    <Box component="section" id={`coluna-${etapa}`} aria-label={SITUACOES[etapa].rotulo} sx={{ flex: '0 0 300px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', maxHeight: 'calc(100dvh - 240px)', borderRadius: 3, bgcolor: c.fundo, border: 2, borderColor: isOver ? c.forte : alvo ? `${c.forte}55` : 'transparent', transition: 'border-color .15s' }}>
+    <Box component="section" id={`coluna-${etapa}`} aria-label={SITUACOES[etapa].rotulo} sx={{ flex: '0 0 300px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', borderRadius: 3, bgcolor: c.fundo, border: 2, borderColor: isOver ? c.forte : alvo ? `${c.forte}55` : 'transparent', transition: 'border-color .15s' }}>
       <Box sx={{ px: 1.5, pt: 1.5, pb: 1 }}>
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
           <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: c.forte }} />
@@ -187,7 +188,7 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
       <Head title="Atendimento" />
       <CabecalhoPagina sobre="Atendimento" titulo="Atendimento" acoes={<>
         <Button variant="outlined" href="/painel/atendimento/lista" startIcon={<ViewList />}>Todos</Button>
-        <Button variant="contained" href="/painel/atendimento/novo">+ Novo atendimento</Button>
+        <BotaoNovo href="/painel/atendimento/novo">Novo atendimento</BotaoNovo>
       </>}>
         {gestor ? 'Toda a equipe. ' : ''}Arraste o cartão para <strong>Em conversa</strong> (marca o retorno) ou <strong>Perdido</strong>, ou use o menu ⋮. Borda laranja = chamar hoje.
       </CabecalhoPagina>
@@ -207,7 +208,7 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
         )}
       </Stack>
       <DndContext id="quadro-atendimento" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
-        <Box sx={{ display: 'flex', gap: 1.5, overflowX: 'auto', pb: 2, mx: { xs: -2, md: 0 }, px: { xs: 2, md: 0 }, alignItems: 'flex-start' }}>
+        <QuadroRolavel rotulo="Quadro de atendimento">
           {ORDEM_SITUACOES.map(e => <Coluna key={e} etapa={e} itens={porEtapa[e]} gestor={gestor} aoMover={mover} alvo={!!arrastando && MANUAIS.includes(e)} />)}
           <ColunaTambem n={tambem}>
             {posVenda.map(c => <CartaoSimples key={`p${c.id}`} tipo="posVenda" titulo={c.cliente.nome} href={`/painel/clientes/${c.cliente.id}`}
@@ -218,7 +219,7 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
               acoes={<Button component="a" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}!`)} target="_blank" rel="noopener" size="small" variant="contained" color="whatsapp" startIcon={<WhatsApp />}>WhatsApp</Button>} />)}
             {sugestoes.map(x => <CartaoSimples key={`s${x.id}`} tipo="condicional" titulo={x.cliente} href={`/painel/sugestoes/${x.id}`} linha={<>{x.codigo} · {x.atencao ? ATENCAO[x.atencao] : ''}</>} />)}
           </ColunaTambem>
-        </Box>
+        </QuadroRolavel>
         <DragOverlay>{arrastando && <Box sx={{ width: 264 }}><CartaoAtendimento a={arrastando} gestor={gestor} sobreposto /></Box>}</DragOverlay>
       </DndContext>
 

@@ -9,7 +9,46 @@ import { enviarAcao } from '@/lib/acao';
 type Item = { id: number; nome: string; tamanho: string; quantidade: number; preco: number; imagem?: string | null };
 
 /** Confirmação do pedido. No condicional, marca quantas unidades de cada peça ficaram (RN-08; B-13: pode ser parte). */
-export function FecharPedido({ pedidoId, codigo, condicional, itens, cupom, vencido = false }: { pedidoId: string; codigo: string; condicional: boolean; itens: Item[]; cupom?: { codigo: string; desconto: number } | null; vencido?: boolean }) {
+/** Passo a passo da compra (docs/31): combinar o pagamento, receber e só então confirmar a venda. */
+function EtapasDaCompra({ pedidoId, pagamento, entrega }: { pedidoId: string; pagamento: string; entrega: string }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState<string | null>(null);
+  const marcar = async (novo: 'aguardando' | 'pago') => {
+    setErro(null); setSalvando(novo);
+    setErro(await enviarAcao(`/painel/pedidos/${pedidoId}/situacao`, { pagamento: novo, entrega }));
+    setSalvando(null);
+  };
+  const passo = pagamento === 'pago' ? 3 : pagamento === 'aguardando' ? 2 : 1;
+  const passos = ['Combinar o pagamento', 'Receber', 'Confirmar a venda'];
+  return (
+    <Stack sx={{ gap: 1.25 }}>
+      <Stack direction="row" sx={{ gap: 0.5 }} aria-label="Etapas da compra">
+        {passos.map((t, k) => (
+          <Box key={t} sx={{ flex: 1 }}>
+            <Box sx={{ height: 5, borderRadius: 3, bgcolor: k + 1 < passo ? 'success.main' : k + 1 === passo ? 'secondary.main' : 'divider' }} />
+            <Typography variant="caption" sx={{ display: 'block', mt: 0.5, lineHeight: 1.2, fontWeight: k + 1 === passo ? 700 : 400, color: k + 1 === passo ? 'text.primary' : 'text.secondary' }}>{k + 1}. {t}</Typography>
+          </Box>
+        ))}
+      </Stack>
+      {passo === 1 && <>
+        <Typography variant="body2" color="text.secondary">Combine com a cliente como ela vai pagar. Pelo Mercado Pago, gere o link em “Pagamento online”: o pedido muda sozinho.</Typography>
+        <Button variant="contained" size="large" fullWidth loading={salvando === 'aguardando'} disabled={!!salvando} onClick={() => marcar('aguardando')}>Combinado: aguardando pagamento</Button>
+        <Button variant="outlined" fullWidth loading={salvando === 'pago'} disabled={!!salvando} onClick={() => marcar('pago')}>Já recebi o pagamento</Button>
+      </>}
+      {passo === 2 && <>
+        <Typography variant="body2" color="text.secondary">Assim que o dinheiro cair (Pix, cartão ou dinheiro), marque como recebido.</Typography>
+        <Button variant="contained" size="large" fullWidth loading={salvando === 'pago'} disabled={!!salvando} onClick={() => marcar('pago')}>Recebi o pagamento</Button>
+      </>}
+      {erro && <Alert severity="error">{erro}</Alert>}
+    </Stack>
+  );
+}
+
+export function FecharPedido({ pedidoId, codigo, condicional, itens, cupom, vencido = false, exigePagamento = false, pagamento = 'pago', entrega = 'a_combinar' }: {
+  pedidoId: string; codigo: string; condicional: boolean; itens: Item[]; cupom?: { codigo: string; desconto: number } | null; vencido?: boolean;
+  /** Compra fora do caixa: só confirma depois de paga. */ exigePagamento?: boolean; pagamento?: string; entrega?: string;
+}) {
+  const falta = exigePagamento && pagamento !== 'pago';
   const [ficaram, setFicaram] = useState<Record<number, number>>({});
   const [erro, setErro] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -63,15 +102,16 @@ export function FecharPedido({ pedidoId, codigo, condicional, itens, cupom, venc
           </Stack>
         </Stack>
       )}
+      {exigePagamento && <EtapasDaCompra pedidoId={pedidoId} pagamento={pagamento} entrega={entrega} />}
       {erro && <Alert severity="error">{erro}</Alert>}
-      <Button variant="contained" color="success" size="large" startIcon={<Check />} disabled={salvando || faltam > 0} loading={salvando} onClick={confirmar} fullWidth>
+      {!falta && <Button variant="contained" color="success" size="large" startIcon={<Check />} disabled={salvando || faltam > 0} loading={salvando} onClick={confirmar} fullWidth>
         {condicional ? `Fechar condicional · venda de ${brl(total)}` : `Confirmar venda · ${brl(total)}`}
-      </Button>
+      </Button>}
       <Button variant="outlined" color="error" startIcon={<Close />} disabled={salvando} onClick={() => { setErro(null); setCancelando(true); }} fullWidth>Cancelar pedido</Button>
       {faltam > 0 && <Typography variant="caption" color="secondary" align="center" sx={{ fontWeight: 600 }}>{faltam === 1 ? 'Marque a peça restante para fechar.' : `Marque as ${faltam} peças restantes para fechar.`}</Typography>}
       <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', gap: 0.5 }}>
         <InfoOutlined sx={{ fontSize: 14, mt: '2px' }} />
-        <span>{condicional ? 'O que ficou sai do estoque e vira venda; o que voltou é liberado.' : 'As peças saem do estoque e a venda entra na meta do vendedor.'}
+        <span>{condicional ? 'O que ficou sai do estoque e vira venda; o que voltou é liberado.' : falta ? `Total ${brl(total)}. Ao confirmar, as peças saem do estoque e a venda entra na meta.` : 'As peças saem do estoque e a venda entra na meta do vendedor.'}
           {condicional && cupom && ` O cupom ${cupom.codigo} é recalculado sobre o que ficar (o valor acima é antes dele).`}</span>
       </Typography>
       <CancelarPedido aberto={cancelando} pedidoId={pedidoId} codigo={codigo} condicional={condicional} vencido={vencido} fechar={() => setCancelando(false)} />

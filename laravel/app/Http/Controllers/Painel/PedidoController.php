@@ -66,8 +66,12 @@ class PedidoController extends Controller
         $base = fn () => Escopo::vendedor(Pedido::query(), $u)->when($vendedor, fn ($x) => $x->where('vendedorId', $vendedor->id))
             ->with(['vendedor:id,name', 'itens:id,pedidoId,produtoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom']);
         $semana = now()->subDays(7);
+        // Envio (docs/31): toda compra confirmada que ainda não chegou à cliente fica em A enviar ou Enviado, de qualquer data.
+        $comEnvio = fn ($x) => $x->where('tipo', 'compra')->where('origem', '<>', 'balcao');
         $pedidos = $base()->where('status', 'pendente')->orderBy('criadoEm')->limit(300)->get()
-            ->concat($base()->where('status', 'confirmado')->where('confirmadoEm', '>=', $semana)->orderByDesc('confirmadoEm')->limit(60)->get())
+            ->concat($base()->where('status', 'confirmado')->where($comEnvio)->where('entregaSituacao', '<>', 'entregue')->orderBy('confirmadoEm')->limit(200)->get())
+            ->concat($base()->where('status', 'confirmado')->where('confirmadoEm', '>=', $semana)
+                ->where(fn ($x) => $x->where('entregaSituacao', 'entregue')->orWhere('tipo', 'condicional')->orWhere('origem', 'balcao'))->orderByDesc('confirmadoEm')->limit(60)->get())
             ->concat($base()->where('status', 'cancelado')->where('canceladoEm', '>=', $semana)->orderByDesc('canceladoEm')->limit(60)->get());
         PedidoItem::trocarPelaFotoAtual($pedidos->flatMap->itens);
 
@@ -96,7 +100,7 @@ class PedidoController extends Controller
             'id' => $p->id, 'codigo' => $p->codigo, 'tipo' => $p->tipo->value, 'status' => $p->status->value, 'origem' => $p->origem->value,
             'nomeCliente' => $p->nomeCliente, 'telefoneCliente' => $p->telefoneCliente, 'criadoEm' => $p->criadoEm?->toIso8601String(),
             'total' => (float) $p->total, 'frete' => $p->frete === null ? null : (float) $p->frete, 'descontoCupom' => (float) $p->descontoCupom,
-            'codigoCupom' => $p->codigoCupom, 'freteCupom' => $p->freteCupom, 'pagamentoSituacao' => $p->pagamentoSituacao->value,
+            'codigoCupom' => $p->codigoCupom, 'freteCupom' => $p->freteCupom, 'pagamentoSituacao' => $p->pagamentoSituacao->value, 'entregaSituacao' => $p->entregaSituacao->value,
             'motivoCancelamento' => $p->motivoCancelamento, 'vendedor' => ['id' => $p->vendedor?->id, 'nome' => $p->vendedor?->name],
             'itens' => $p->itens->map(fn ($i) => [
                 'id' => $i->id, 'imagem' => $i->imagem, 'nome' => $i->nome, 'quantidade' => $i->quantidade, 'situacao' => $i->situacao->value,

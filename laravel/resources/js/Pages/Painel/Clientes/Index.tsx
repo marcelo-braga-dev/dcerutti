@@ -1,9 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Box, Button, Card, Link, Stack, TextField, Typography } from '@mui/material';
-import { Add } from '@mui/icons-material';
+
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
 import { comFiltros } from '@/lib/url';
 import { formatarData, formatarDataHora } from '@/lib/datas';
@@ -39,7 +39,7 @@ export default function Clientes({ clientes, total, pagina, agrupar, filtros, ve
         titulo={gestor ? (vendedorAtual ? `Clientes de ${vendedorAtual.nome.split(' ')[0]}` : 'Todos os clientes') : 'Meus clientes'}
         acoes={<>
           {vendedorAtual && <Button variant="outlined" href={`/painel/vendedores/${vendedorAtual.id}`}>Perfil de {vendedorAtual.nome.split(' ')[0]}</Button>}
-          <Button variant="contained" startIcon={<Add />} href="/painel/clientes/novo">Novo cliente</Button>
+          <BotaoNovo href="/painel/clientes/novo">Novo cliente</BotaoNovo>
         </>} />
       <Box component="form" onSubmit={e => { e.preventDefault(); router.get(url({ q: busca.trim() || null })); }} sx={{ display: 'flex', gap: 1, mb: 2, maxWidth: 560 }}>
         <TextField value={busca} onChange={e => setBusca(e.target.value)} placeholder="Nome, WhatsApp, CPF, cidade ou endereço" aria-label="Buscar cliente" />

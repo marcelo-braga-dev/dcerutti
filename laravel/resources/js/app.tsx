@@ -37,5 +37,5 @@ createInertiaApp({
     flushSync(() => raiz.render(<App {...props} />));
   },
   // Sem o CSS embutido (ele traz seletores "custom", que a checagem de dados internos da loja acusa): progresso.css.
-  progress: { color: '#6d402a', includeCSS: false, showSpinner: false },
+  progress: { color: '#6d402a', includeCSS: false, showSpinner: true, delay: 150 },
 });

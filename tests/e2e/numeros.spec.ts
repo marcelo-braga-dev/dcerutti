@@ -5,7 +5,7 @@ import { entrar } from './ajuda';
 const novoTelefone = () => { const d = String(Date.now()).slice(-8); return `(49) 9${d.slice(0, 4)}-${d.slice(4)}`; };
 
 async function cadastrar(page: Page, apelido: string) {
-  await page.getByRole('button', { name: '+ Cadastrar número' }).click();
+  await page.getByRole('button', { name: 'Novo número' }).click();
   const janela = page.getByRole('dialog');
   await janela.locator('input[name=telefone]').fill(novoTelefone());
   await janela.locator('input[name=apelido]').fill(apelido);

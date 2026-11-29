@@ -1,8 +1,8 @@
 import { Head } from '@inertiajs/react';
 import { Box, Button, Card, CardContent, LinearProgress, Link, Stack, Typography } from '@mui/material';
-import { Add } from '@mui/icons-material';
+
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { tempoDesde } from '@/lib/atividade';
@@ -16,7 +16,7 @@ export default function Vendedores({ vendedores }: { vendedores: Vendedor[] }) {
   return (
     <PainelLayout>
       <Head title="Vendedores" />
-      <CabecalhoPagina sobre="Equipe" titulo="Vendedores" acoes={<Button variant="contained" startIcon={<Add />} href="/painel/vendedores/novo">Novo vendedor</Button>} />
+      <CabecalhoPagina sobre="Equipe" titulo="Vendedores" acoes={<BotaoNovo href="/painel/vendedores/novo">Novo vendedor</BotaoNovo>} />
       {vendedores.length === 0 ? <Vazio>Nenhum vendedor cadastrado.</Vazio> : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { md: '1fr 1fr' }, gap: 1.5 }}>
           {vendedores.map(v => {

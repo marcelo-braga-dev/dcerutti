@@ -165,7 +165,7 @@ class MinhaContaController extends Controller
             'pedidos' => $lista->map(fn (Pedido $p) => [
                 'id' => $p->id, 'codigo' => $p->codigo, 'tipo' => $p->tipo->value, 'status' => $p->status->value, 'criadoEm' => $p->criadoEm->toIso8601String(),
                 'total' => (float) $p->total, 'frete' => $p->frete === null ? null : (float) $p->frete, 'codigoCupom' => $p->codigoCupom, 'descontoCupom' => (float) $p->descontoCupom,
-                'freteCupom' => (bool) $p->freteCupom, 'motivoCancelamento' => $p->motivoCancelamento, 'pagamentoSituacao' => $p->pagamentoSituacao?->value ?? $p->pagamentoSituacao,
+                'freteCupom' => (bool) $p->freteCupom, 'motivoCancelamento' => $p->motivoCancelamento, 'pagamentoSituacao' => $p->pagamentoSituacao?->value ?? $p->pagamentoSituacao, 'entregaSituacao' => $p->entregaSituacao?->value ?? $p->entregaSituacao, 'origem' => $p->origem?->value ?? $p->origem,
                 'pagar' => $pagar($p),
                 'itens' => $p->itens->map(fn ($i) => [
                     'id' => $i->id, 'nome' => $i->nome, 'tamanho' => $i->tamanho, 'cor' => $i->cor, 'imagem' => $i->imagem, 'quantidade' => $i->quantidade,

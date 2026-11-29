@@ -12,19 +12,19 @@ function irParaColuna(chave: string) {
 
 /**
  * Resumo do quadro em pílulas, uma por etapa, com a quantidade (docs/31). As que pedem ação já (pedidos novos, fila de
- * hoje) ficam cheias na cor da etapa e pulsando enquanto houver; as outras, claras. Tocar leva à coluna.
+ * hoje) ficam cheias na cor da etapa e pulsando enquanto houver; as outras, claras. Etapa vazia não aparece. Tocar leva à coluna.
  */
 export function PilulasEtapas({ itens, rotulo }: { itens: Pilula[]; rotulo: string }) {
   return (
     <Stack component="nav" aria-label={rotulo} direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap', mb: 2 }}>
-      {itens.map(p => {
+      {itens.filter(p => p.n > 0).map(p => {
         const chama = !!p.destaque && p.n > 0;
         return (
           <Box key={p.chave} component="button" type="button" onClick={() => irParaColuna(p.chave)} aria-label={`${p.rotulo}: ${p.n}`}
             sx={{
               display: 'inline-flex', alignItems: 'center', gap: 1, height: chama ? 44 : 38, pl: chama ? 1.75 : 1.5, pr: 0.75, borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit',
               fontSize: chama ? 15 : 14, fontWeight: 700, border: 2, borderColor: p.cor.forte, color: chama ? '#fff' : p.cor.texto, bgcolor: chama ? p.cor.forte : p.cor.fundo,
-              opacity: p.n === 0 && !p.destaque ? 0.6 : 1, transition: 'transform .15s', '&:hover': { transform: 'translateY(-1px)' },
+              transition: 'transform .15s', '&:hover': { transform: 'translateY(-1px)' },
               ...(chama ? {
                 boxShadow: `0 0 0 0 ${p.cor.forte}`, animation: 'pilulaChama 1.8s ease-out infinite',
                 '@keyframes pilulaChama': { '0%': { boxShadow: `0 0 0 0 ${p.cor.forte}aa` }, '70%': { boxShadow: `0 0 0 10px ${p.cor.forte}00` }, '100%': { boxShadow: `0 0 0 0 ${p.cor.forte}00` } },

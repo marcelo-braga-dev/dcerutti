@@ -1,8 +1,8 @@
 import { ETAPAS, etapaDoPedido } from '@/lib/etapa-pedido';
 import { srcSetDe } from '@/Components/loja/Vitrine';
 import type { ReactNode } from 'react';
-import { Alert, Box, Chip, IconButton, Stack, Typography, type ChipProps } from '@mui/material';
-import { WhatsApp } from '@mui/icons-material';
+import { Alert, Box, Button, Chip, IconButton, Stack, Typography, type ChipProps } from '@mui/material';
+import { AddCircle, WhatsApp } from '@mui/icons-material';
 
 /** Título da página com rótulo acima e ações à direita (src/components/ui/basicos.tsx). */
 export function CabecalhoPagina({ sobre, titulo, acoes, children }: { sobre?: string; titulo: string; acoes?: ReactNode; children?: ReactNode }) {
@@ -41,10 +41,12 @@ export function Etiqueta({ cor = 'contorno', children, sx }: { cor?: CorEtiqueta
  * Status do pedido com a cor da etapa (lib/etapa-pedido.ts). Com `tipo` e `pagamento`, mostra a etapa de trabalho
  * ("Aguardando pagamento", "Pago · confirmar"…); sem eles, ou para a cliente (`cliente`), só Pendente/Confirmado/Cancelado.
  */
-export function EtiquetaStatus({ status, tipo, pagamento, cliente = false }: { status: 'pendente' | 'confirmado' | 'cancelado'; tipo?: string; pagamento?: string | null; cliente?: boolean }) {
-  const etapa = etapaDoPedido({ status, tipo, pagamentoSituacao: pagamento });
+export function EtiquetaStatus({ status, tipo, pagamento, entrega, origem, cliente = false }: { status: 'pendente' | 'confirmado' | 'cancelado'; tipo?: string; pagamento?: string | null; entrega?: string | null; origem?: string; cliente?: boolean }) {
+  const etapa = etapaDoPedido({ status, tipo, origem, pagamentoSituacao: pagamento, entregaSituacao: entrega });
   const { cor, rotulo } = ETAPAS[etapa];
-  const texto = cliente || tipo === undefined ? (status === 'confirmado' ? 'Confirmado' : status === 'cancelado' ? 'Cancelado' : 'Pendente') : rotulo;
+  // A cliente vê só o que importa para ela: Pendente, Confirmado, Enviado, Entregue ou Cancelado.
+  const paraCliente = status === 'cancelado' ? 'Cancelado' : status === 'pendente' ? 'Pendente' : etapa === 'enviado' ? 'Enviado' : etapa === 'concluido' && entrega === 'entregue' ? 'Entregue' : 'Confirmado';
+  const texto = cliente || tipo === undefined ? paraCliente : rotulo;
   return (
     <Chip size="small" label={texto}
       sx={{ height: 22, fontSize: 11, fontWeight: 700, bgcolor: cor.fundo, color: cor.texto, '& .MuiChip-label': { display: 'flex', alignItems: 'center', gap: 0.6 },
@@ -72,5 +74,18 @@ export function BotaoWhatsApp({ href, rotulo, tamanho = 32 }: { href: string; ro
       sx={{ width: tamanho, height: tamanho, bgcolor: 'whatsapp.main', color: '#fff', '&:hover': { bgcolor: 'whatsapp.dark' }, position: 'relative', zIndex: 1 }}>
       <WhatsApp sx={{ fontSize: tamanho * 0.55 }} />
     </IconButton>
+  );
+}
+
+/**
+ * Botão de cadastrar (Novo pedido, Novo cliente…): o mais destacado da página, sempre igual em todo o painel (cor de
+ * destaque, maior, arredondado, ícone de mais e sombra).
+ */
+export function BotaoNovo({ href, onClick, children }: { href?: string; onClick?: () => void; children: ReactNode }) {
+  return (
+    <Button variant="contained" color="secondary" href={href} onClick={onClick} startIcon={<AddCircle />}
+      sx={{ height: 44, px: 2.75, fontSize: 15, fontWeight: 800, borderRadius: 99, whiteSpace: 'nowrap', boxShadow: '0 10px 24px -10px rgba(109,64,42,.7)', '&:hover': { boxShadow: '0 12px 28px -10px rgba(109,64,42,.85)' }, '& .MuiButton-startIcon > svg': { fontSize: 22 } }}>
+      {children}
+    </Button>
   );
 }

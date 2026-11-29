@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Painel;
 
 use App\Http\Controllers\Controller;
+use App\Models\Pagamento;
+use App\Models\PedidoItem;
 use App\Models\User;
 use App\Models\Venda;
+use App\Queries\Equipe as EquipeQ;
+use App\Queries\Relatorios;
 use App\Services\Equipe;
 use App\Support\Datas;
 use App\Support\Escopo;
@@ -16,7 +20,7 @@ use Inertia\Response;
 /** Vendas do mês (src/app/(painel)/painel/vendas e src/server/consultas/vendas.ts). */
 class VendaController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, EquipeQ $equipeQ): Response
     {
         /** @var User $u */
         $u = $request->user();
@@ -27,19 +31,33 @@ class VendaController extends Controller
         [$de, $ate] = Datas::intervaloDoMes($mes);
         $doMes = fn () => Escopo::vendedor(Venda::query(), $u)->where('data', '>=', $de)->where('data', '<', $ate);
         $vendas = $doMes()->when($vendedor, fn ($q) => $q->where('vendedorId', $vendedor->id))
-            ->with(['cliente:id,nome', 'pedido:id,codigo', 'vendedor:id,name'])->orderByDesc('data')->get();
-        $porVendedor = $u->ehGestor() ? $doMes()->selectRaw('vendedorId, sum(valor) as total')->groupBy('vendedorId')->pluck('total', 'vendedorId') : collect();
+            ->with(['cliente:id,nome', 'pedido:id,codigo,origem,tipo', 'vendedor:id,name'])->orderByDesc('data')->get();
+        $porVendedor = $u->ehGestor() ? $doMes()->selectRaw('vendedorId, sum(valor) as total, count(*) as n')->groupBy('vendedorId')->get()->keyBy('vendedorId') : collect();
+
+        // Resumos do mês (docs/31): série por dia, meta, peças, formas de pagamento e origem. Nada de custo ou lucro aqui.
+        $quem = $vendedor?->id ?? ($u->ehGestor() ? null : $u->id);
+        $semLucro = fn (array $l) => array_map(fn ($d) => ['dia' => $d['dia'], 'valor' => $d['valor'], 'lucro' => 0], $l);
+        $idsMeta = $quem ? [$quem] : User::query()->where('papel', 'vendedor')->where('ativo', true)->pluck('id')->all();
+        $pedidoIds = $vendas->pluck('pedidoId')->filter()->unique()->values()->all();
+        $pecas = $pedidoIds ? (int) PedidoItem::query()->whereIn('pedidoId', $pedidoIds)->where('situacao', 'vendido')->sum('quantidade') : 0;
+        $formas = $pedidoIds ? Pagamento::query()->whereIn('pedidoId', $pedidoIds)->selectRaw('forma, sum(valor) as total, count(*) as n')->groupBy('forma')->get()
+            ->map(fn ($f) => ['forma' => $f->forma->value ?? $f->forma, 'total' => (float) $f->total, 'n' => (int) $f->n])->sortByDesc('total')->values()->all() : [];
 
         return Inertia::render('Painel/Vendas/Index', [
             'mes' => $mes, 'atual' => $atual,
             'vendas' => $vendas->map(fn (Venda $v) => [
                 'id' => $v->id, 'data' => $v->data->toIso8601String(), 'valor' => (float) $v->valor, 'observacao' => $v->observacao, 'pedidoId' => $v->pedidoId,
                 'cliente' => $v->cliente ? ['id' => $v->cliente->id, 'nome' => $v->cliente->nome] : null,
-                'pedido' => $v->pedido ? ['id' => $v->pedido->id, 'codigo' => $v->pedido->codigo] : null,
+                'pedido' => $v->pedido ? ['id' => $v->pedido->id, 'codigo' => $v->pedido->codigo, 'origem' => $v->pedido->origem->value, 'tipo' => $v->pedido->tipo->value] : null,
                 'vendedor' => ['id' => $v->vendedor->id, 'nome' => $v->vendedor->name],
             ])->all(),
-            'vendedores' => $vendedores->filter(fn ($v) => $v->ativo || isset($porVendedor[$v->id]))->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name, 'total' => (float) ($porVendedor[$v->id] ?? 0)])->values()->all(),
+            'vendedores' => $vendedores->filter(fn ($v) => $v->ativo || isset($porVendedor[$v->id]))
+                ->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name, 'total' => (float) ($porVendedor[$v->id]->total ?? 0), 'n' => (int) ($porVendedor[$v->id]->n ?? 0)])->values()->all(),
             'vendedor' => $vendedor ? ['id' => $vendedor->id, 'nome' => $vendedor->name] : null,
+            'serie' => ['atual' => $semLucro(Relatorios::serieDoMes($mes, $quem)), 'anterior' => $semLucro(Relatorios::serieDoMes(Datas::somarMeses($mes, -1), $quem))],
+            'meta' => array_sum($equipeQ->metasDoMes($idsMeta, $mes)),
+            'pecas' => $pecas,
+            'formas' => $formas,
         ]);
     }
 

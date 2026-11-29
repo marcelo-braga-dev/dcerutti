@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Avatar, Badge, Box, Button, Card, CardActionArea, CardContent, Chip, LinearProgress, Link, Stack, Typography } from '@mui/material';
 import { AutoAwesome, Check, EmojiEvents, Insights, PersonAdd, PointOfSale, ReceiptLong, Timeline } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { BotaoWhatsApp, Foto, Vazio } from '@/Components/ui/Basicos';
+import { BotaoWhatsApp, Foto, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { formatarData, nomeDoMes } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { formatarTelefone } from '@/lib/telefone';
@@ -86,7 +86,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
           <Typography variant="body2" color="text.secondary">{saudacao}, <strong>{u.nome.split(' ')[0]}</strong> · {nomeDoMes(mes)}</Typography>
           <Typography variant="h3" component="h1" sx={{ fontSize: { xs: 30, sm: 38 }, mt: 0.5 }}>{gestor ? 'Resumo da equipe' : 'Meu painel'}</Typography>
         </Box>
-        <Stack direction="row" sx={{ gap: 1 }}><Button variant="outlined" href="/caixa">Abrir o caixa</Button><Button variant="contained" href="/painel/pedidos/novo">+ Novo pedido</Button></Stack>
+        <Stack direction="row" sx={{ gap: 1 }}><Button variant="outlined" href="/caixa">Abrir o caixa</Button><BotaoNovo href="/painel/pedidos/novo">Novo pedido</BotaoNovo></Stack>
       </Stack>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: '1.35fr 1fr 1fr' }, gap: 1.5 }}>

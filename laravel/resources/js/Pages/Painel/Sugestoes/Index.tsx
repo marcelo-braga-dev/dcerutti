@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
 import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { BotaoEnviarSugestao, BotaoLembrar, FunilSugestoes, type Conversao } from '@/Components/painel/sugestao/Botoes';
@@ -41,7 +41,7 @@ export default function Sugestoes({ lista, total, contagem, atencao, totalAtenca
   return (
     <PainelLayout>
       <Head title="Condicionais enviados" />
-      <CabecalhoPagina sobre="Vendas · condicionais" titulo="Condicionais enviados" acoes={<Button href="/painel/sugestoes/nova" variant="contained">+ Montar condicional</Button>}>
+      <CabecalhoPagina sobre="Vendas · condicionais" titulo="Condicionais enviados" acoes={<BotaoNovo href="/painel/sugestoes/nova">Novo condicional</BotaoNovo>}>
         Monte um condicional de peças para a cliente e envie pelo WhatsApp. Ela abre o link, marca o que quer, escolhe cor e tamanho e devolve como pedido.
       </CabecalhoPagina>
       {!algum && atencao.length > 0 && (

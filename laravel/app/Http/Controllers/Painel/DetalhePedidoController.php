@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Enums\AcaoPedido;
 use App\Http\Controllers\Controller;
+use App\Models\Cobranca;
 use App\Models\Cupom;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
@@ -16,8 +18,10 @@ use App\Services\Cupons\AvaliadorDeCupom;
 use App\Services\Cupons\CupomNoPedido;
 use App\Services\Equipe;
 use App\Services\Pagamentos\Cobrancas;
+use App\Services\Pedidos\Historico;
 use App\Services\Pedidos\Pedidos;
 use App\Support\Escopo;
+use App\Support\Pagamento;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +34,7 @@ use function Illuminate\Support\defer;
 /** Detalhe do pedido e as ações da equipe sobre ele (src/app/(painel)/painel/pedidos/[id] e src/server/acoes/pedidos.ts). */
 class DetalhePedidoController extends Controller
 {
-    public function __construct(private Pedidos $pedidos, private Equipe $equipe, private Config $config) {}
+    public function __construct(private Pedidos $pedidos, private Equipe $equipe, private Config $config, private Historico $historico) {}
 
     private function pedidoDaEquipe(Request $request, string $id): Pedido
     {
@@ -140,7 +144,11 @@ class DetalhePedidoController extends Controller
 
     public function confirmar(Request $request, string $id): RedirectResponse
     {
-        $this->pedidoDaEquipe($request, $id);
+        $p = $this->pedidoDaEquipe($request, $id);
+        // Etapas da compra (docs/31): Novo → Aguardando pagamento → Pago → Confirmado. Só confirma o que já foi pago.
+        if ($p->status->value === 'pendente' && $p->tipo->value === 'compra' && $p->origem->value !== 'balcao' && $p->pagamentoSituacao->value !== 'pago') {
+            $this->falhar('Antes de confirmar, marque o pagamento como recebido (Pago).');
+        }
         $ficaram = collect((array) $request->input('ficaram', []))->mapWithKeys(fn ($v, $k) => [(int) $k => is_numeric($v) ? (int) $v : $v])->all();
         $this->tentar(fn () => $this->pedidos->confirmar($id, $ficaram, $request->user()->id));
         $this->equipe->registrarPedido($request->user()->id, 'pedido_confirmado', $id);
@@ -214,7 +222,23 @@ class DetalhePedidoController extends Controller
         if ($p->status->value === 'cancelado') {
             $this->falhar('Este pedido foi cancelado.');
         }
+        $era = $p->pagamentoSituacao->value;
+        if ($era === 'pago' && $d['pagamento'] !== 'pago') {
+            if ($p->status->value === 'confirmado') {
+                $this->falhar('A venda já foi confirmada como paga. Para devolver, use "Desfazer a venda".');
+            }
+            if (Cobranca::query()->where('pedidoId', $p->id)->whereIn('status', Pagamento::PAGAS)->exists()) {
+                $this->falhar('Pago pelo Mercado Pago: para devolver o dinheiro, faça o estorno no pagamento online.');
+            }
+        }
+        if ($d['pagamento'] === 'a_combinar' && Cobranca::query()->where('pedidoId', $p->id)->whereIn('status', Pagamento::ATIVAS)->exists()) {
+            $this->falhar('Há um link de pagamento ativo. Cancele o link no pagamento online antes de voltar para "a combinar".');
+        }
         $p->update(['pagamentoSituacao' => $d['pagamento'], 'entregaSituacao' => $d['entrega']]);
+        if ($era !== $d['pagamento']) {
+            $rotulo = ['a_combinar' => 'Pagamento a combinar', 'aguardando' => 'Aguardando pagamento', 'pago' => 'Pagamento recebido'][$d['pagamento']];
+            $this->historico->registrar($p->id, AcaoPedido::Editado, $request->user()->id, [$rotulo]);
+        }
         $rotulos = ['a_combinar' => 'a combinar', 'aguardando' => 'Aguardando pagamento', 'pago' => 'Pago', 'separando' => 'Separando', 'enviado' => 'Enviado', 'entregue' => 'Entregue'];
         $this->equipe->registrar($request->user()->id, 'pedido_editado', ['clienteId' => $p->clienteId, 'pedidoId' => $p->id, 'descricao' => "{$p->nomeCliente} · {$p->codigo} · {$rotulos[$d['pagamento']]} · {$rotulos[$d['entrega']]}"]);
 

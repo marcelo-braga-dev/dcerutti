@@ -18,6 +18,8 @@ import { SITUACOES_ENTREGA, SITUACOES_PAGAMENTO } from '@/lib/pos-venda';
 import { descreverPagamento } from '@/lib/caixa';
 import { PagamentoPedido, type DadosPagamento } from '@/Components/painel/pagamento/PagamentoPedido';
 import type { ResumoPedido } from '@/types/pedido';
+import { BotaoProximoStatus, PassosDoEnvio } from '@/Components/painel/pedido/ProximoStatus';
+import { temEnvio } from '@/lib/etapa-pedido';
 
 type ItemDetalhe = {
   id: number; varianteId: number; produtoId: number; referencia: string; nome: string; marca: string; cor: string | null; imagem: string | null; tamanho: string;
@@ -90,7 +92,7 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
           <Typography variant="overline" color="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><OrigemIcone fontSize="small" />{p.origem === 'vendedor' ? 'Seleção do vendedor' : p.origem === 'balcao' ? 'Venda na loja' : 'Loja online'}</Typography>
           <Typography variant="h4" component="h1">{p.codigo}</Typography>
           <Stack direction="row" sx={{ mt: 1, gap: 0.75, alignItems: 'center', flexWrap: 'wrap', color: 'text.secondary', fontSize: 14 }}>
-            <EtiquetaTipo tipo={p.tipo} /> <EtiquetaStatus status={p.status} tipo={p.tipo} pagamento={p.pagamentoSituacao} />
+            <EtiquetaTipo tipo={p.tipo} /> <EtiquetaStatus status={p.status} tipo={p.tipo} pagamento={p.pagamentoSituacao} entrega={p.entregaSituacao} origem={p.origem} />
             <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}><CalendarMonth sx={{ fontSize: 16 }} />{formatarDataHora(criado)}</Box>
             <span>· {unidades} {unidades === 1 ? 'peça' : 'peças'} · <Box component="strong" sx={{ color: 'text.primary' }}>{brl(v.total)}</Box></span>
             {p.status === 'pendente' && fim && !vencido && <Etiqueta cor={diasAte(fim) <= 2 ? 'vermelho' : 'cinza'}><Schedule sx={{ fontSize: 13, verticalAlign: '-2px' }} /> Responder até {formatarDataHora(fim)}</Etiqueta>}
@@ -99,7 +101,10 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{textoCancelamento(p.motivoCancelamento, false)}{p.canceladoEm ? ` em ${formatarDataHora(p.canceladoEm)}` : ''}{motivoCancelamento ? `: “${motivoCancelamento}”` : ''}</Typography>
           )}
         </Box>
-        {p.telefoneCliente && <Button variant="contained" color="whatsapp" startIcon={<WhatsApp />} href={linkWhatsApp(p.telefoneCliente, mensagemContato(p.nomeCliente, p.tipo, p.codigo))} target="_blank" rel="noopener">WhatsApp do cliente</Button>}
+        <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          {p.telefoneCliente && <Button variant="contained" color="whatsapp" startIcon={<WhatsApp />} href={linkWhatsApp(p.telefoneCliente, mensagemContato(p.nomeCliente, p.tipo, p.codigo))} target="_blank" rel="noopener" sx={{ height: 48 }}>WhatsApp do cliente</Button>}
+          <BotaoProximoStatus p={p} />
+        </Stack>
       </Stack>
 
       {flash.sucesso && (
@@ -187,12 +192,20 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
         </Stack>
 
         <Stack sx={{ gap: 2, minWidth: 0, position: { lg: 'sticky' }, top: { lg: 136 } }}>
+          {p.status === 'confirmado' && temEnvio(p) && p.entregaSituacao !== 'entregue' && (
+            <Secao tom="destaque" icone={<LocalShipping />} titulo={p.entregaSituacao === 'enviado' ? 'Próximo passo: entregue à cliente' : 'Próximo passo: enviar'}>
+              <PassosDoEnvio p={p} />
+            </Secao>
+          )}
           {p.status === 'pendente' && (
-            <Secao tom="destaque" icone={<Check />} titulo={cond ? 'Fechar o condicional' : 'Próximo passo'}>
+            <Box id="fechar-pedido" sx={{ scrollMarginTop: 120 }}>
+            <Secao tom="destaque" icone={<Check />} titulo={cond ? 'Fechar o condicional' : p.pagamentoSituacao === 'pago' || p.origem === 'balcao' ? 'Próximo passo: confirmar a venda' : 'Próximo passo'}>
               <FecharPedido key={p.itens.map(i => `${i.id}:${i.varianteId}:${i.quantidade}:${i.precoUnitario}`).join() + p.codigoCupom} pedidoId={p.id} codigo={p.codigo} condicional={cond} vencido={vencido}
+                exigePagamento={!cond && p.origem !== 'balcao'} pagamento={p.pagamentoSituacao} entrega={p.entregaSituacao}
                 cupom={p.codigoCupom ? { codigo: p.codigoCupom, desconto: p.descontoCupom } : null}
                 itens={p.itens.map(i => ({ id: i.id, nome: i.nome, tamanho: i.tamanho, quantidade: i.quantidade, preco: i.precoUnitario, imagem: i.imagem }))} />
             </Secao>
+            </Box>
           )}
           <Secao icone={<Person />} titulo="Cliente">
             <Stack direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>

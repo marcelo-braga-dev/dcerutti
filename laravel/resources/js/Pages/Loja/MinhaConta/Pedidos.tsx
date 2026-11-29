@@ -16,7 +16,7 @@ import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 type Item = { id: number; nome: string; tamanho: string; cor: string | null; imagem: string | null; quantidade: number; precoUnitario: number; descontoCupom: number; situacao: 'pendente' | 'vendido' | 'devolvido' };
 type Pedido = {
   id: string; codigo: string; tipo: 'compra' | 'condicional'; status: 'pendente' | 'confirmado' | 'cancelado'; criadoEm: string; total: number; frete: number | null;
-  codigoCupom: string | null; descontoCupom: number; freteCupom: boolean; motivoCancelamento: string | null; pagamentoSituacao: string | null; itens: Item[]; pagar: { href: string; valor: number } | null;
+  codigoCupom: string | null; descontoCupom: number; freteCupom: boolean; motivoCancelamento: string | null; pagamentoSituacao: string | null; entregaSituacao?: string | null; origem?: string; itens: Item[]; pagar: { href: string; valor: number } | null;
 };
 
 const POR_VEZ = 10;
@@ -77,7 +77,7 @@ function CartaoPedido({ p }: { p: Pedido }) {
       <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" useFlexGap sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <Typography sx={{ fontWeight: 800, fontSize: 18 }}>{p.codigo}</Typography>
-          <EtiquetaTipo tipo={p.tipo} /><EtiquetaStatus status={p.status} cliente />
+          <EtiquetaTipo tipo={p.tipo} /><EtiquetaStatus status={p.status} tipo={p.tipo} origem={p.origem} entrega={p.entregaSituacao} cliente />
           {p.pagamentoSituacao === 'pago' && <Etiqueta cor="oliva">Pago</Etiqueta>}
           {p.pagamentoSituacao === 'estornado' && <Etiqueta cor="cinza">Pagamento devolvido</Etiqueta>}
         </Stack>

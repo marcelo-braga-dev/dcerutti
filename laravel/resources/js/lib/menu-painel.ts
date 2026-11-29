@@ -57,7 +57,8 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         grupo('vendas', 'Vendas', 'pedidos', [
           // Pedidos: o quadro (kanban) é a entrada; a lista abre por ele. Pedidos novos em destaque (cor do "Novo", pulsando).
           { href: '/painel/pedidos/quadro', rotulo: 'Pedidos', contador: pendentes, urgente: true, inclui: '/painel/pedidos' },
-          { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' },
+          // Condicional (antigas sugestões): seleção de peças por link para a cliente escolher.
+          { href: '/painel/sugestoes', rotulo: 'Condicional' },
           { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' },
           gestor && { href: '/painel/resultados', rotulo: 'Resultados e lucro' },
           // docs/27: conferência do que entrou pelo Mercado Pago.
@@ -79,10 +80,8 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           // docs/31, L4: quem pediu aviso de tamanho esgotado (o contador é de peças que já voltaram).
           { href: '/painel/avise-me', rotulo: 'Avise-me quando chegar', contador: o.avisos },
         ]),
-        // D-27, docs/26: o que a equipe manda para atrair a cliente (sugestões, vitrines, cupons).
+        // D-27, docs/26: o que a equipe manda para atrair a cliente (vitrines e cupons; o condicional fica em Vendas).
         grupo('divulgacao', 'Divulgação', 'divulgacao', [
-          { href: '/painel/sugestoes', rotulo: 'Condicional' },
-          { href: '/painel/sugestoes/nova', rotulo: 'Novo condicional' },
           o.vitrines && { href: '/painel/vitrines', rotulo: 'Vitrines' },
           { href: '/painel/cupons', rotulo: 'Cupons' },
           gestor && { href: '/painel/cupons/campanhas', rotulo: 'Campanhas' },
@@ -126,7 +125,7 @@ export const casa = (href: string, caminho: string) => (href === '/painel' ? cam
 
 /**
  * Página do menu que corresponde ao endereço aberto, e o item (grupo ou direto) que a contém. O endereço mais específico
- * ganha: em /painel/pedidos/novo vale "Novo pedido", não "Pedidos"; em /painel/atendimento/equipe vale "Atendimento da
+ * ganha: em /painel/pedidos/123 vale "Pedidos" (o quadro inclui a lista e o detalhe); em /painel/atendimento/equipe vale "Atendimento da
  * equipe" (Equipe), não "Quadro de atendimento" (Atendimento).
  */
 export function paginaAtiva(menu: SecaoMenu[], caminho: string): { item: ItemMenu; pagina: Pagina } | null {

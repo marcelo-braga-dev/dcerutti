@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Painel;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Models\User;
 use App\Models\Venda;
 use App\Queries\Equipe;
@@ -31,7 +32,8 @@ class InicioController extends Controller
         $metas = $equipe->metasDoMes($vendedores->pluck('id')->all(), $mes);
         $vendido = $equipe->vendidoPorVendedor($mes, $gestor ? null : $u->id);
         $aResponder = $gestor ? collect() : Escopo::vendedor(Pedido::query(), $u)->where('status', 'pendente')
-            ->with(['vendedor:id,name', 'itens:id,pedidoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom'])->orderBy('criadoEm')->limit(6)->get();
+            ->with(['vendedor:id,name', 'itens:id,pedidoId,produtoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom'])->orderBy('criadoEm')->limit(6)->get();
+        PedidoItem::trocarPelaFotoAtual($aResponder->flatMap->itens);
 
         return Inertia::render('Painel/Inicio', [
             'mes' => $mes,

@@ -102,7 +102,7 @@ class AtendimentoTest extends TestCase
     public function test_etapas_e_fila_de_hoje(): void
     {
         $a = $this->novo($this->vendedora, ['telefone' => '49988112244']);
-        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Index')->has('atendimentos', 1)->where('atendimentos.0.hoje', true)->has('posVenda')->has('pedidos')->has('sugestoes'));
+        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Index')->has('atendimentos', 1)->where('atendimentos.0.hoje', true)->has('posVenda')->has('sugestoes'));
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'proposta'])->assertSessionHasErrors(['proximoContato' => 'Marque a data do próximo contato.']);
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'perdido'])->assertSessionHasErrors('motivoPerda');
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'ganho', 'proximoContato' => Datas::dia()])->assertSessionHasErrors(['erro' => 'Esta etapa vem do pedido.']);

@@ -4,7 +4,7 @@ import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, us
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import { AccessTime, DragIndicator, InfoOutlined, MoreVert, ViewKanban, ViewList } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, EtiquetaTipo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, EtiquetaTipo, Foto } from '@/Components/ui/Basicos';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
@@ -66,8 +66,9 @@ function Cartao({ p, gestor, dias, aoMover, sobreposto = false }: { p: PedidoQua
         )}
       </Stack>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75, mt: 1 }}>
-        <Stack direction="row" sx={{ '& > *:not(:first-of-type)': { ml: -1 } }}>
-          {p.itens.slice(0, 3).map(i => <Box key={i.id} component="img" src={i.imagem ?? undefined} alt="" loading="lazy" sx={{ width: 28, height: 36, objectFit: 'cover', borderRadius: 1, border: '2px solid', borderColor: 'background.paper', bgcolor: 'marca.bege' }} />)}
+        <Stack direction="row" sx={{ '& > *:not(:first-of-type)': { ml: -1.25 } }}>
+          {p.itens.slice(0, 3).map((i, k) => <Foto key={i.id} src={i.imagem} alt={i.nome} largura={40} sx={{ border: '2px solid', borderColor: 'background.paper', zIndex: 3 - k }} />)}
+          {p.itens.length > 3 && <Box sx={{ width: 40, aspectRatio: '3 / 4', borderRadius: 1.5, border: '2px solid', borderColor: 'background.paper', bgcolor: 'marca.bege', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>+{p.itens.length - 3}</Box>}
         </Stack>
         <Typography variant="caption" color="text.secondary">{plural(pecas, 'peça', 'peças')}</Typography>
         <Box sx={{ flex: 1 }} />

@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\AtividadeEquipe;
 use App\Models\Cupom;
 use App\Models\Pedido;
+use App\Models\PedidoItem;
+use App\Models\ProdutoImagem;
 use App\Models\SessaoEquipe;
 use App\Models\User;
 use App\Services\Config;
@@ -53,6 +55,19 @@ class PainelPedidosTest extends TestCase
             ->component('Painel/Pedidos/Quadro')->has('pedidos', 2)->where('pedidos.0.codigo', $meu['codigo'])->where('pedidos.1.status', 'cancelado'));
         $this->actingAs($this->gestora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $p) => $p->has('pedidos', 3)->has('vendedores'));
         $this->actingAs($this->gestora)->get('/painel/pedidos/quadro?vendedor='.$outra->id)->assertInertia(fn (AssertableInertia $p) => $p->has('pedidos', 1));
+    }
+
+    public function test_pedido_mostra_a_foto_atual_da_peca_e_guarda_a_copia_sem_produto(): void
+    {
+        ['produto' => $prod, 'v' => $v] = $this->produtoDeTeste(['M' => 5]);
+        $p = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        PedidoItem::query()->where('pedidoId', $p['id'])->update(['imagem' => null]);
+        ProdutoImagem::query()->create(['produtoId' => $prod->id, 'url' => '/arquivos/produtos/T/segunda.webp', 'ordem' => 1]);
+        ProdutoImagem::query()->create(['produtoId' => $prod->id, 'url' => '/arquivos/produtos/T/capa.webp', 'ordem' => 0]);
+
+        $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos.0.itens.0.imagem', '/arquivos/produtos/T/capa.webp'));
+        $this->actingAs($this->vendedora)->get("/painel/pedidos/{$p['id']}")->assertInertia(fn (AssertableInertia $x) => $x->where('pedido.itens.0.imagem', '/arquivos/produtos/T/capa.webp'));
+        $this->assertNull(PedidoItem::query()->where('pedidoId', $p['id'])->value('imagem'));
     }
 
     public function test_detalhe_so_para_quem_atende(): void

@@ -37,7 +37,7 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
   return (
     <PainelLayout>
       <Head title={`Atendimento ${a.codigo}`} />
-      <Button href="/painel/atendimento" size="small" sx={{ mb: 2 }}>← Hoje</Button>
+      <Button href="/painel/atendimento" size="small" sx={{ mb: 2 }}>← Quadro</Button>
       <CabecalhoPagina sobre={`Atendimento ${a.codigo}`} titulo={a.nome} acoes={a.clienteId ? <Button variant="outlined" href={`/painel/clientes/${a.clienteId}`}>Ver a ficha</Button> : undefined}>
         <Stack component="span" direction="row" spacing={1} sx={{ display: 'inline-flex', alignItems: 'center' }}><Etiqueta cor={a.etapa === 'ganho' ? 'oliva' : a.etapa === 'perdido' ? 'cinza' : 'caramelo'}>{ETAPAS[a.etapa]}</Etiqueta><Etiqueta>{CANAIS[a.canal]}</Etiqueta></Stack>
         <Box component="span" sx={{ display: 'block', fontSize: 14, mt: 0.5 }}>
@@ -75,7 +75,7 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
           {!a.pedidoId && a.etapa !== 'ganho' && (
             <Card variant="outlined" component="form" onSubmit={(e: React.FormEvent) => { e.preventDefault(); etapa.post(`/painel/atendimento/${a.id}/etapa`, { preserveScroll: true }); }} sx={{ p: 2.5, display: 'grid', gap: 2 }}>
               <Typography variant="h6">Próximo passo</Typography>
-              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="etapa" select label="Etapa" value={etapa.data.etapa} onChange={e => etapa.setData('etapa', e.target.value as never)}>{['em_conversa', 'proposta', 'perdido'].map(v => <option key={v} value={v}>{ETAPAS[v as keyof typeof ETAPAS]}</option>)}</TextField>
+              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="etapa" select label="Etapa" value={etapa.data.etapa} onChange={e => etapa.setData('etapa', e.target.value as never)}>{['em_conversa', 'perdido'].map(v => <option key={v} value={v}>{ETAPAS[v as keyof typeof ETAPAS]}</option>)}</TextField>
               <TextField name="proximoContato" type="date" label="Próximo contato" value={etapa.data.proximoContato} onChange={e => etapa.setData('proximoContato', e.target.value)} slotProps={{ inputLabel: { shrink: true } }} error={!!etapa.errors.proximoContato} helperText={etapa.errors.proximoContato ?? 'Obrigatório enquanto a conversa estiver aberta.'} />
               <TextField name="motivoPerda" select label="Motivo, se perdido" value={etapa.data.motivoPerda} onChange={e => etapa.setData('motivoPerda', e.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} error={!!etapa.errors.motivoPerda} helperText={etapa.errors.motivoPerda}>
                 <option value="">—</option>{Object.entries(MOTIVOS_PERDA).map(([v, r]) => <option key={v} value={v}>{r}</option>)}

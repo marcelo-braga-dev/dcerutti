@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Publico;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Services\CartaoPrevia;
 use App\Services\Config;
 use App\Support\Dinheiro;
@@ -28,6 +29,7 @@ class PedidoController extends Controller
         if (! $p) {
             return null;
         }
+        PedidoItem::trocarPelaFotoAtual($p->itens);
         $itens = $p->itens->map(fn ($i) => [
             'id' => $i->id, 'nome' => $i->nome, 'marca' => $i->marca, 'referencia' => $i->referencia, 'cor' => $i->cor, 'tamanho' => $i->tamanho, 'codigoInterno' => $i->codigoInterno,
             'quantidade' => $i->quantidade, 'preco' => (float) $i->precoUnitario, 'imagem' => $i->imagem, 'situacao' => $i->situacao->value,

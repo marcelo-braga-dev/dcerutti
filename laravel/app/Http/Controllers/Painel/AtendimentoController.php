@@ -104,20 +104,17 @@ class AtendimentoController extends Controller
 
     /**
      * Atendimento (docs/26 e docs/31): um só quadro (kanban) com as etapas e, ao lado, o resto da fila de hoje
-     * (pós-venda vencido, clientes com interesse agora, sugestões que pedem atenção e pedidos em aberto).
+     * (pós-venda vencido, clientes com interesse agora e condicionais que pedem atenção).
      */
     public function index(Request $request, Sugestoes $sugestoes, Navegacao $navegacao): Response
     {
         $this->exigirLigado();
         /** @var User $u */
         $u = $request->user();
-        $pedidos = Escopo::vendedor(Pedido::query(), $u)->where('status', 'pendente')->where('origem', '<>', 'balcao')->with('vendedor:id,name')->orderBy('criadoEm')->take(self::LIMITE_POR_GRUPO)
-            ->get(['id', 'codigo', 'tipo', 'nomeCliente', 'telefoneCliente', 'total', 'criadoEm', 'pagamentoSituacao', 'vendedorId']);
         $pos = self::posVendaVencido($u)->with(['cliente:id,nome,telefone,vendedorId', 'cliente.vendedor:id,name', 'pedido:id,codigo'])->orderBy('venceEm')->take(self::LIMITE_POR_GRUPO)->get();
 
         return Inertia::render('Painel/Atendimento/Index', [
             ...$this->dadosDoQuadro($request, $u),
-            'pedidos' => $pedidos->map(fn ($p) => ['id' => $p->id, 'codigo' => $p->codigo, 'tipo' => $p->tipo->value, 'nomeCliente' => $p->nomeCliente, 'telefoneCliente' => $p->telefoneCliente, 'total' => (float) $p->total, 'criadoEm' => $p->criadoEm->toIso8601String(), 'vendedor' => $p->vendedor?->name])->values(),
             'interessados' => $this->config->get('historico.ligado') ? $navegacao->interessadosAgora($u) : [],
             'sugestoes' => collect($sugestoes->listar($u, ['pagina' => 1])['atencao'])->map(fn ($s) => ['id' => $s['id'], 'codigo' => $s['codigo'], 'titulo' => $s['titulo'], 'cliente' => $s['cliente']['nome'] ?? '', 'telefone' => $s['cliente']['telefone'] ?? '', 'atencao' => $s['atencao']])->values(),
             'posVenda' => $pos->map(fn ($p) => ['id' => $p->id, 'tipo' => $p->tipo->value ?? $p->tipo, 'venceEm' => $p->venceEm->toIso8601String(), 'pedidoId' => $p->pedidoId, 'pedido' => $p->pedido?->codigo,
@@ -136,7 +133,8 @@ class AtendimentoController extends Controller
             ->when(in_array($f['canal'], self::CANAIS, true), fn ($w) => $w->where('canal', $f['canal']))->when($f['vitrine'], fn ($w) => $w->where('vitrineId', $f['vitrine']))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('codigo', 'like', "%{$q}%")->orWhere('contatoNome', 'like', "%{$q}%")->orWhere('contatoTelefone', 'like', "%{$q}%")->orWhere('contatoInstagram', 'like', "%{$q}%")
                 ->orWhereHas('cliente', fn ($c) => $c->where('nome', 'like', "%{$q}%")->orWhere('telefone', 'like', "%{$q}%")->orWhere('instagram', 'like', "%{$q}%"))));
-        $consulta = $base()->when($f['etapa'], fn ($w) => $w->where('etapa', $f['etapa']));
+        // Quatro situações (docs/31): "Em conversa" junta as etapas antigas Proposta e Aguardando pagamento.
+        $consulta = $base()->when($f['etapa'], fn ($w) => $f['etapa'] === 'em_conversa' ? $w->whereIn('etapa', ['em_conversa', 'proposta', 'aguardando_pagamento']) : $w->where('etapa', $f['etapa']));
 
         return Inertia::render('Painel/Atendimento/Lista', [
             'filtros' => $f, 'total' => (clone $consulta)->count(),

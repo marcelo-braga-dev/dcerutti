@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Models\Cupom;
 use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Models\Produto;
 use App\Models\User;
 use App\Queries\Cupons;
@@ -58,6 +59,8 @@ class DetalhePedidoController extends Controller
             defer(fn () => app(Cobrancas::class)->talvezConciliar());
         }
         $mostrarPagamento = $pgto && ($pgto['cfg']['ligado'] || $pgto['cobrancas']);
+
+        PedidoItem::trocarPelaFotoAtual($p->itens);
 
         return Inertia::render('Painel/Pedidos/Show', [
             'pagamento' => $mostrarPagamento ? $pgto : null,

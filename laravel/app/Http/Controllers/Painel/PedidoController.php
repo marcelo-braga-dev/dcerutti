@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Painel;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Models\User;
 use App\Services\Config;
 use App\Support\Escopo;
@@ -36,8 +37,9 @@ class PedidoController extends Controller
             ->when($q !== '', fn ($x) => $x->where(fn ($y) => $y->where('codigo', 'like', "%{$q}%")->orWhere('nomeCliente', 'like', "%{$q}%")));
         $lista = $filtros()->when($status !== 'todos', fn ($x) => $x->where('status', $status));
         $total = (clone $lista)->count();
-        $pedidos = $lista->with(['vendedor:id,name', 'itens:id,pedidoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom'])
+        $pedidos = $lista->with(['vendedor:id,name', 'itens:id,pedidoId,produtoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom'])
             ->orderByDesc('criadoEm')->limit(self::POR_PAGINA * $pagina)->get();
+        PedidoItem::trocarPelaFotoAtual($pedidos->flatMap->itens);
         $contagens = $filtros()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
 
         return Inertia::render('Painel/Pedidos/Index', [
@@ -62,11 +64,12 @@ class PedidoController extends Controller
         $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
         $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
         $base = fn () => Escopo::vendedor(Pedido::query(), $u)->when($vendedor, fn ($x) => $x->where('vendedorId', $vendedor->id))
-            ->with(['vendedor:id,name', 'itens:id,pedidoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom']);
+            ->with(['vendedor:id,name', 'itens:id,pedidoId,produtoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom']);
         $semana = now()->subDays(7);
         $pedidos = $base()->where('status', 'pendente')->orderBy('criadoEm')->limit(300)->get()
             ->concat($base()->where('status', 'confirmado')->where('confirmadoEm', '>=', $semana)->orderByDesc('confirmadoEm')->limit(60)->get())
             ->concat($base()->where('status', 'cancelado')->where('canceladoEm', '>=', $semana)->orderByDesc('canceladoEm')->limit(60)->get());
+        PedidoItem::trocarPelaFotoAtual($pedidos->flatMap->itens);
 
         return Inertia::render('Painel/Pedidos/Quadro', [
             'pedidos' => $pedidos->map(fn (Pedido $p) => self::resumo($p))->values()->all(),

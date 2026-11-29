@@ -40,4 +40,26 @@ class PedidoItem extends Modelo
     {
         return $this->belongsTo(Variante::class, 'varianteId');
     }
+
+    /**
+     * Mostra a foto atual de cada peça (a primeira do produto) no lugar da cópia gravada no pedido, que pode ter ficado
+     * velha ou vazia. Sem produto ou sem foto, fica a cópia. Uma consulta para todos os itens; não grava nada.
+     *
+     * @param  iterable<PedidoItem>  $itens
+     */
+    public static function trocarPelaFotoAtual(iterable $itens): void
+    {
+        $lista = collect($itens);
+        $ids = $lista->pluck('produtoId')->filter()->unique()->values()->all();
+        if (! $ids) {
+            return;
+        }
+        $fotos = ProdutoImagem::query()->whereIn('produtoId', $ids)->orderBy('ordem')->orderBy('id')->get(['produtoId', 'url'])
+            ->unique('produtoId')->pluck('url', 'produtoId');
+        foreach ($lista as $i) {
+            if ($url = $fotos[$i->produtoId] ?? null) {
+                $i->setAttribute('imagem', $url);
+            }
+        }
+    }
 }

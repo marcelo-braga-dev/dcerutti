@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { flushSync } from 'react-dom';
 import {
-  AppBar, Badge, Box, Button, Collapse, Divider, Drawer, IconButton, InputBase, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Popover, Skeleton, Toolbar, Tooltip, Typography,
+  AppBar, Badge, Box, CircularProgress, Button, Collapse, Divider, Drawer, IconButton, InputBase, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Popover, Stack, Toolbar, Tooltip, Typography,
   useMediaQuery, useTheme,
 } from '@mui/material';
 import {
@@ -267,9 +267,12 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
         <Box component="main" aria-busy={trocando} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
           {!trocando && children}
           {trocando && (
-            <Box role="status" aria-label="Carregando" sx={{ display: 'grid', gap: 2 }}>
-              <Skeleton variant="text" width={160} /><Skeleton variant="text" width="45%" height={44} />
-              <Skeleton variant="rounded" height={140} /><Skeleton variant="rounded" height={220} />
+            // Spinner no meio da área (aparece depois de 150 ms, para não piscar nas trocas rápidas).
+            <Box role="status" aria-label="Carregando" sx={{ minHeight: '50vh', display: 'grid', placeItems: 'center', opacity: 0, animation: 'aparecer .2s ease .15s forwards', '@keyframes aparecer': { to: { opacity: 1 } } }}>
+              <Stack spacing={1.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+                <CircularProgress size={36} thickness={4} color="secondary" />
+                <Typography variant="body2">Carregando…</Typography>
+              </Stack>
             </Box>
           )}
         </Box>

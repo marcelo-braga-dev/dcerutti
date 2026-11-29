@@ -6,12 +6,27 @@
 export type Etapa = 'novo' | 'em_conversa' | 'proposta' | 'aguardando_pagamento' | 'ganho' | 'perdido';
 export type Canal = 'whatsapp' | 'instagram' | 'loja' | 'link_peca' | 'vitrine' | 'live' | 'indicacao' | 'outro';
 
+/**
+ * Rótulo de cada etapa gravada. Desde 29/11/2026 a tela usa só quatro situações (ver SITUACOES): Proposta e Aguardando
+ * pagamento aparecem como "Em conversa" (com "pedido feito" quando já virou pedido). Os valores no banco não mudaram.
+ */
 export const ETAPAS: Record<Etapa, string> = {
-  novo: 'Novo', em_conversa: 'Em conversa', proposta: 'Proposta', aguardando_pagamento: 'Aguardando pagamento', ganho: 'Vendido', perdido: 'Perdido',
+  novo: 'Novo', em_conversa: 'Em conversa', proposta: 'Em conversa', aguardando_pagamento: 'Em conversa · pedido feito', ganho: 'Vendido', perdido: 'Perdido',
 };
 
-/** Etapas que a equipe escolhe; aguardando pagamento e vendido vêm do pedido. */
-export const ETAPAS_MANUAIS: Etapa[] = ['em_conversa', 'proposta', 'perdido'];
+/** Etapas que a equipe escolhe; o pedido feito e o vendido vêm do pedido. */
+export const ETAPAS_MANUAIS: Etapa[] = ['em_conversa', 'perdido'];
+
+/** As quatro situações do atendimento (quadro, lista e filtros). */
+export type Situacao = 'novo' | 'em_conversa' | 'ganho' | 'perdido';
+export const SITUACOES: Record<Situacao, { rotulo: string; ajuda: string; etapas: Etapa[] }> = {
+  novo: { rotulo: 'Novo', ajuda: 'Chegou e ninguém falou ainda: chame primeiro estes.', etapas: ['novo'] },
+  em_conversa: { rotulo: 'Em conversa', ajuda: 'Já conversaram: retome na data marcada. "Pedido feito" quando já virou pedido.', etapas: ['em_conversa', 'proposta', 'aguardando_pagamento'] },
+  ganho: { rotulo: 'Vendido', ajuda: 'Virou venda. Vem do pedido confirmado.', etapas: ['ganho'] },
+  perdido: { rotulo: 'Perdido', ajuda: 'Não comprou. Dá para retomar a conversa.', etapas: ['perdido'] },
+};
+export const ORDEM_SITUACOES: Situacao[] = ['novo', 'em_conversa', 'ganho', 'perdido'];
+export const situacaoDe = (e: Etapa): Situacao => (e === 'proposta' || e === 'aguardando_pagamento' ? 'em_conversa' : e);
 
 export const CANAIS: Record<Canal, string> = {
   whatsapp: 'WhatsApp', instagram: 'Instagram', loja: 'Loja física', link_peca: 'Link da peça', vitrine: 'Vitrine', live: 'Live', indicacao: 'Indicação', outro: 'Outro',

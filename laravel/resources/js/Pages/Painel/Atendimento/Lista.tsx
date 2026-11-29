@@ -4,7 +4,7 @@ import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import type { LinhaAtendimento } from '@/lib/atendimento';
-import { CANAIS, ETAPAS, MOTIVOS_PERDA, type Canal, type Etapa } from '@/lib/atendimento';
+import { CANAIS, ETAPAS, MOTIVOS_PERDA, ORDEM_SITUACOES, SITUACOES, type Canal } from '@/lib/atendimento';
 import { formatarData } from '@/lib/datas';
 
 type F = { vitrine: string | null; etapa: string | null; canal: string | null; vendedor: string | null; q: string; pagina: number };
@@ -26,7 +26,7 @@ export default function Lista({ filtros: f, total, lista, contagem, vendedores }
       <CabecalhoPagina sobre="Atendimento" titulo="Atendimentos" acoes={<><Button variant="outlined" href="/painel/atendimento">Quadro</Button><Button variant="contained" href="/painel/atendimento/novo">+ Novo atendimento</Button></>} />
       <Stack direction="row" useFlexGap role="group" aria-label="Filtrar por etapa" sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
         <Button size="small" variant={f.etapa ? 'outlined' : 'contained'} href={url({ etapa: null, pagina: null })}>Todos ({totalGeral})</Button>
-        {(Object.keys(ETAPAS) as Etapa[]).map(e => <Button key={e} size="small" variant={f.etapa === e ? 'contained' : 'outlined'} href={url({ etapa: e, pagina: null })}>{ETAPAS[e]} ({contagem[e] ?? 0})</Button>)}
+        {ORDEM_SITUACOES.map(e => <Button key={e} size="small" variant={f.etapa === e ? 'contained' : 'outlined'} href={url({ etapa: e, pagina: null })}>{SITUACOES[e].rotulo} ({SITUACOES[e].etapas.reduce((t, x) => t + (contagem[x] ?? 0), 0)})</Button>)}
       </Stack>
       <Stack component="form" direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mb: 3 }} onSubmit={(e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); const d = new FormData(e.currentTarget); router.visit(url({ q: String(d.get('q') || '') || null, canal: String(d.get('canal') || '') || null, vendedor: String(d.get('vendedor') || '') || null, pagina: null })); }}>
         <TextField name="q" size="small" defaultValue={f.q} placeholder="Nome, WhatsApp, @ ou código" slotProps={{ htmlInput: { 'aria-label': 'Buscar' } }} sx={{ flex: 1, minWidth: 200 }} />

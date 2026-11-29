@@ -13,6 +13,7 @@ use App\Models\Cliente;
 use App\Models\Cobranca;
 use App\Models\Favorito;
 use App\Models\Pedido;
+use App\Models\PedidoItem;
 use App\Models\PosVendaContato;
 use App\Models\Produto;
 use App\Models\Sugestao;
@@ -157,6 +158,8 @@ class MinhaContaController extends Controller
 
             return $v['ok'] ? ['href' => Links::dePagamento($site, $p->codigo), 'valor' => $v['valor']] : null;
         };
+
+        PedidoItem::trocarPelaFotoAtual($lista->flatMap->itens);
 
         return $this->tela($request, 'Pedidos', [
             'pedidos' => $lista->map(fn (Pedido $p) => [

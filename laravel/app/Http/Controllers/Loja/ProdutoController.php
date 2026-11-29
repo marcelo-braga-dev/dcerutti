@@ -38,6 +38,9 @@ class ProdutoController extends Controller
             'produto' => $p,
             'atendimento' => $loja->atendimento($request->user()) ?? ['nome' => 'a loja', 'telefone' => $config->get('whatsappLoja')],
             'grupo' => $grupo,
+            // docs/31, L4: tamanhos desta peça em que a cliente pediu aviso.
+            'avisos' => $loja->avisos($request->user(), array_column($p['variantes'], 'id')),
+            'cliente' => Loja::ehCliente($request->user()),
             'combina' => array_map(Loja::cartao(...), $combina),
             'mais' => array_map(Loja::cartao(...), array_slice($mais, 0, 8)),
         ])->withViewData(['og' => ['titulo' => $p['nome'], 'imagem' => $p['imagens'][0] ?? null]]);

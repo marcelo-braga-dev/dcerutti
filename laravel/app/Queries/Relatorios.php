@@ -10,6 +10,7 @@ use App\Models\PedidoItem;
 use App\Models\PosVendaContato;
 use App\Models\User;
 use App\Models\Venda;
+use App\Support\Datas;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -20,6 +21,29 @@ class Relatorios
     private static function noPeriodo($q, ?array $periodo, string $coluna)
     {
         return $periodo ? $q->where($coluna, '>=', $periodo[0])->where($coluna, '<', $periodo[1]) : $q;
+    }
+
+    /**
+     * Série diária de um mês (gráficos do Início e de Resultados, docs/31 P5): o vendido e o lucro de cada dia, do dia 1
+     * ao último dia do mês (ou até hoje, no mês corrente). `vendedorId`: só as vendas daquela pessoa.
+     *
+     * @return list<array{dia: int, valor: float, lucro: float}>
+     */
+    public static function serieDoMes(string $mes, ?string $vendedorId = null): array
+    {
+        [$de, $ate] = Datas::intervaloDoMes($mes);
+        $vendas = Venda::query()->where('data', '>=', $de)->where('data', '<', $ate)->when($vendedorId, fn ($q) => $q->where('vendedorId', $vendedorId))
+            ->get(['data', 'valor', 'custo']);
+        $porDia = [];
+        foreach ($vendas as $v) {
+            $d = (int) $v->data->setTimezone(Datas::FUSO)->format('j');
+            $porDia[$d] ??= ['valor' => 0.0, 'lucro' => 0.0];
+            $porDia[$d]['valor'] += (float) $v->valor;
+            $porDia[$d]['lucro'] += $v->custo === null ? 0.0 : (float) $v->valor - (float) $v->custo;
+        }
+        $ultimo = $mes === Datas::mes() ? (int) now(Datas::FUSO)->format('j') : (int) $de->setTimezone(Datas::FUSO)->endOfMonth()->format('j');
+
+        return array_map(fn ($d) => ['dia' => $d, 'valor' => round($porDia[$d]['valor'] ?? 0, 2), 'lucro' => round($porDia[$d]['lucro'] ?? 0, 2)], range(1, max(1, $ultimo)));
     }
 
     /** @param list<array{chave: string, nome: string, n: int, receita: float, receitaComCusto: float, custo: float}> $grupos */

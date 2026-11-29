@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\StatusPedido;
 use App\Http\Controllers\Painel\AtendimentoController;
+use App\Http\Controllers\Painel\AvisoEstoqueController;
 use App\Models\Notificacao;
 use App\Models\Pedido;
 use App\Models\User;
@@ -57,6 +58,7 @@ class HandleInertiaRequests extends Middleware
                 'fila' => $config->get('atendimento.ligado') ? AtendimentoController::contarFila($u) : 0,
                 'vitrines' => (bool) $config->get('vitrines.ligadas'),
                 'pagamentos' => (bool) $config->get('pagamentoOnline.ligado'),
+                'avisos' => AvisoEstoqueController::prontos($u),
             ] : null,
         ];
     }

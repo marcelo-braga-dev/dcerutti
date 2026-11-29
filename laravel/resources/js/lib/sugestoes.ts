@@ -65,7 +65,7 @@ export function mensagemDaSugestao(p: { nomeCliente: string; nomeVendedor: strin
     p.mensagem?.trim() || null,
     `Toque no link, marque o que gostou e escolha o tamanho:\n${p.link}`,
     p.cupom ? `E o cupom *${p.cupom}* já vai aplicado quando você pedir.` : null,
-    p.temOferta ? `Os preços especiais valem até ${ate}.` : `A sugestão fica aberta até ${ate}.`,
+    p.temOferta ? `Os preços especiais valem até ${ate}.` : `O condicional fica aberto até ${ate}.`,
   ].filter(Boolean).join('\n\n');
 }
 

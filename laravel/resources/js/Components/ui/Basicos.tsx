@@ -1,3 +1,5 @@
+import { ETAPAS, etapaDoPedido } from '@/lib/etapa-pedido';
+import { srcSetDe } from '@/Components/loja/Vitrine';
 import type { ReactNode } from 'react';
 import { Alert, Box, Chip, IconButton, Stack, Typography, type ChipProps } from '@mui/material';
 import { WhatsApp } from '@mui/icons-material';
@@ -35,10 +37,19 @@ export function Etiqueta({ cor = 'contorno', children, sx }: { cor?: CorEtiqueta
   return <Chip size="small" label={children} {...estilo[cor]} sx={{ height: 22, fontSize: 11, fontWeight: 700, ...sx }} />;
 }
 
-export function EtiquetaStatus({ status }: { status: 'pendente' | 'confirmado' | 'cancelado' }) {
-  if (status === 'confirmado') return <Etiqueta cor="oliva">Confirmado</Etiqueta>;
-  if (status === 'cancelado') return <Etiqueta cor="cinza">Cancelado</Etiqueta>;
-  return <Etiqueta cor="caramelo">Pendente</Etiqueta>;
+/**
+ * Status do pedido com a cor da etapa (lib/etapa-pedido.ts). Com `tipo` e `pagamento`, mostra a etapa de trabalho
+ * ("Aguardando pagamento", "Pago · confirmar"…); sem eles, ou para a cliente (`cliente`), só Pendente/Confirmado/Cancelado.
+ */
+export function EtiquetaStatus({ status, tipo, pagamento, cliente = false }: { status: 'pendente' | 'confirmado' | 'cancelado'; tipo?: string; pagamento?: string | null; cliente?: boolean }) {
+  const etapa = etapaDoPedido({ status, tipo, pagamentoSituacao: pagamento });
+  const { cor, rotulo } = ETAPAS[etapa];
+  const texto = cliente || tipo === undefined ? (status === 'confirmado' ? 'Confirmado' : status === 'cancelado' ? 'Cancelado' : 'Pendente') : rotulo;
+  return (
+    <Chip size="small" label={texto}
+      sx={{ height: 22, fontSize: 11, fontWeight: 700, bgcolor: cor.fundo, color: cor.texto, '& .MuiChip-label': { display: 'flex', alignItems: 'center', gap: 0.6 },
+        '&::before': { content: '""', width: 6, height: 6, borderRadius: '50%', bgcolor: cor.forte, ml: 1, mr: -0.25, flexShrink: 0 } }} />
+  );
 }
 
 /** Q-09: o tipo é neutro; a cor fica reservada para o status. */
@@ -50,7 +61,7 @@ export function EtiquetaTipo({ tipo }: { tipo: 'compra' | 'condicional' }) {
 export function Foto({ src, alt = '', largura = 40, sx }: { src: string | null | undefined; alt?: string; largura?: number; sx?: object }) {
   return (
     <Box sx={{ width: largura, aspectRatio: '3 / 4', borderRadius: 1.5, overflow: 'hidden', bgcolor: 'marca.bege', flexShrink: 0, ...sx }}>
-      {src && <Box component="img" src={src} alt={alt} loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+      {src && <Box component="img" src={src} srcSet={srcSetDe(src)} sizes={`${largura * 2}px`} alt={alt} loading="lazy" decoding="async" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
     </Box>
   );
 }

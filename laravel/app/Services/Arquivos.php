@@ -100,8 +100,66 @@ class Arquivos
         $ref = strtoupper($referencia);
         $nome = self::nome().'.webp';
         self::gravar(self::dir()."/produtos/{$ref}", $nome, $img->getImageBlob());
+        self::gravarVariantes(self::dir()."/produtos/{$ref}", $nome, $img);
 
         return self::PREFIXO."/produtos/{$ref}/{$nome}";
+    }
+
+    /** Larguras menores de cada foto de produto (docs/31, L3): a loja usa no srcset e o celular baixa a pequena. */
+    public const VARIANTES = [400, 800];
+
+    /** Grava <nome>-400.webp e <nome>-800.webp ao lado da foto (só as menores que a original). */
+    public static function gravarVariantes(string $pasta, string $nome, Imagick $original): void
+    {
+        $base = substr($nome, 0, -5);
+        foreach (self::VARIANTES as $largura) {
+            if ($original->getImageWidth() <= $largura) {
+                continue;
+            }
+            $v = clone $original;
+            $v->thumbnailImage($largura, 0);
+            $v->setImageFormat('webp');
+            $v->setImageCompressionQuality(80);
+            self::gravar($pasta, "{$base}-{$largura}.webp", $v->getImageBlob());
+            $v->clear();
+        }
+    }
+
+    /**
+     * Gera as variantes que faltam nas fotos de produto já gravadas (comando fotos:variantes). Devolve quantas fotos
+     * ganharam variantes.
+     */
+    public function gerarVariantesQueFaltam(?callable $aoGerar = null): int
+    {
+        $raiz = self::dir().'/produtos';
+        if (! is_dir($raiz)) {
+            return 0;
+        }
+        $n = 0;
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($raiz, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $arq) {
+            $nome = $arq->getFilename();
+            if (! str_ends_with($nome, '.webp') || preg_match('/-(\d{3,4})\.webp$/', $nome)) {
+                continue;
+            }
+            $base = substr($arq->getPathname(), 0, -5);
+            if (collect(self::VARIANTES)->every(fn ($l) => is_file("{$base}-{$l}.webp"))) {
+                continue;
+            }
+            try {
+                $img = new Imagick($arq->getPathname());
+                self::gravarVariantes($arq->getPath(), $nome, $img);
+                $img->clear();
+                $n++;
+                if ($aoGerar) {
+                    $aoGerar($arq->getPathname());
+                }
+            } catch (ImagickException) {
+                continue;
+            }
+        }
+
+        return $n;
     }
 
     /** Foto das páginas editáveis (editor da página inicial): até 2000 px, em WebP. */

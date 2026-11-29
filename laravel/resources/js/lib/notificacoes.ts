@@ -11,11 +11,11 @@ export type TipoNotificacao =
 export type Canal = 'painel' | 'email';
 
 export const TIPOS_NOTIFICACAO: Record<TipoNotificacao, { rotulo: string; descricao: string; email: boolean; soGestor?: boolean }> = {
-  pedido_novo: { rotulo: 'Pedido novo', descricao: 'Uma cliente enviou um pedido ou condicional (pela loja ou pelas sugestões).', email: true },
+  pedido_novo: { rotulo: 'Pedido novo', descricao: 'Uma cliente enviou um pedido ou condicional (pela loja ou pelos condicionais).', email: true },
   pedido_cancelado: { rotulo: 'Pedido cancelado', descricao: 'A cliente cancelou um pedido em aberto.', email: true },
-  carrinho_visto: { rotulo: 'Sugestão vista', descricao: 'A cliente abriu pela primeira vez a sugestão que você enviou.', email: false },
-  carrinho_respondido: { rotulo: 'Sugestão respondida', descricao: 'A cliente marcou as peças e disse que ainda está pensando.', email: false },
-  carrinho_vencendo: { rotulo: 'Sugestão vencendo', descricao: 'Uma sugestão enviada vence nas próximas 24 horas sem virar pedido.', email: false },
+  carrinho_visto: { rotulo: 'Condicional visto', descricao: 'A cliente abriu pela primeira vez o condicional que você enviou.', email: false },
+  carrinho_respondido: { rotulo: 'Condicional respondido', descricao: 'A cliente marcou as peças e disse que ainda está pensando.', email: false },
+  carrinho_vencendo: { rotulo: 'Condicional vencendo', descricao: 'Um condicional enviado vence nas próximas 24 horas sem virar pedido.', email: false },
   sacola_parada: { rotulo: 'Sacola parada', descricao: 'A cliente deixou peças na sacola e não enviou o pedido.', email: true },
   prazo_vencendo: { rotulo: 'Prazo vencendo', descricao: 'Um pedido em aberto vence nas próximas 24 horas.', email: false },
   peca_esgotada: { rotulo: 'Peça esgotada', descricao: 'Um tamanho acabou no estoque depois de uma venda.', email: false, soGestor: true },

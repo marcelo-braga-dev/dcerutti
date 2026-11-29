@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AtividadeEquipe;
 use App\Models\Cupom;
+use App\Models\Pedido;
 use App\Models\SessaoEquipe;
 use App\Models\User;
 use App\Services\Config;
@@ -34,6 +35,24 @@ class PainelPedidosTest extends TestCase
         $this->actingAs($this->vendedora)->get('/painel/pedidos')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
             ->component('Painel/Pedidos/Index')->has('pedidos', 1)->where('pedidos.0.codigo', $meu['codigo'])->where('contagens.pendente', 1));
         $this->actingAs($this->gestora)->get('/painel/pedidos?status=todos')->assertInertia(fn (AssertableInertia $p) => $p->has('pedidos', 2)->has('vendedores'));
+    }
+
+    public function test_quadro_com_escopo_da_vendedora_e_cancelados_recentes(): void
+    {
+        $v = $this->produtoDeTeste(['M' => 10])['v'];
+        $meu = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        $cancelado = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        $this->pedidos()->cancelar($cancelado['id'], 'equipe', $this->gestora->id, 'teste');
+        $antigo = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        $this->pedidos()->cancelar($antigo['id'], 'equipe', $this->gestora->id, 'teste');
+        Pedido::query()->whereKey($antigo['id'])->update(['canceladoEm' => now()->subDays(10)]);
+        $outra = User::factory()->vendedor()->create();
+        $this->pedidos()->criar([...$this->base(), 'vendedorId' => $outra->id, 'tipo' => 'compra', 'origem' => 'loja', 'linhas' => [['varianteId' => $v['M'], 'quantidade' => 1]]]);
+
+        $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
+            ->component('Painel/Pedidos/Quadro')->has('pedidos', 2)->where('pedidos.0.codigo', $meu['codigo'])->where('pedidos.1.status', 'cancelado'));
+        $this->actingAs($this->gestora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $p) => $p->has('pedidos', 3)->has('vendedores'));
+        $this->actingAs($this->gestora)->get('/painel/pedidos/quadro?vendedor='.$outra->id)->assertInertia(fn (AssertableInertia $p) => $p->has('pedidos', 1));
     }
 
     public function test_detalhe_so_para_quem_atende(): void

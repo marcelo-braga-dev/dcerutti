@@ -6,6 +6,7 @@ import { linkDirect, montarResposta, type VariaveisResposta } from '@/lib/atendi
 import { postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 const marcar = (id: string, canal: 'whatsapp' | 'instagram') => { postJson(`/painel/atendimento/${id}/contato-feito`, { canal }).then(() => router.reload()).catch(() => {}); };
 
@@ -55,7 +56,7 @@ export function BotoesPosVenda({ id, clienteId, url, oferta }: { id: number; cli
       <Button size="small" variant="outlined" onClick={() => concluir('nao_respondeu')}>Não respondeu</Button>
       <Button size="small" variant="outlined" onClick={() => router.post(`/painel/pos-venda/${id}/atendimento`)}>Virou atendimento</Button>
       <Button size="small" onClick={() => concluir('pulado')}>Pular</Button>
-      {oferta && <Button size="small" onClick={() => { if (confirm('Esta cliente pediu para não receber ofertas? Ela sai da fila de ofertas.')) router.post(`/painel/clientes/${clienteId}/sem-ofertas`, {}, { preserveScroll: true }); }}>Não quer ofertas</Button>}
+      {oferta && <Button size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'A cliente pediu para não receber ofertas?', texto: 'Ela sai da fila de ofertas e o pedido fica registrado na ficha.', acao: 'Sim, não quer ofertas' })) router.post(`/painel/clientes/${clienteId}/sem-ofertas`, {}, { preserveScroll: true }); }}>Não quer ofertas</Button>}
     </Stack>
   );
 }

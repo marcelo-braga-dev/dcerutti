@@ -11,6 +11,7 @@ import { CabecalhoPagina, Etiqueta, Foto } from '@/Components/ui/Basicos';
 import { FotosProduto, VideosProduto, type VideoProduto } from '@/Components/painel/produto/Midia';
 import { brl, descontoPct, lerValor } from '@/lib/dinheiro';
 import { formatarDataHora } from '@/lib/datas';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Variante = { id: number; tamanho: string; estoque: number; reservado: number; codigoInterno: string | null; ean: string | null; pedidos: number };
 type Produto = {
@@ -240,7 +241,7 @@ function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movime
                     <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <Chip size="small" label={v.tamanho} sx={{ fontWeight: 800 }} />
                       {v.pedidos === 0 && v.reservado === 0 && <Button size="small" color="error" sx={{ minWidth: 0, p: 0.5 }} aria-label={`Remover o tamanho ${v.tamanho}`}
-                        onClick={() => confirm(`Remover o tamanho ${v.tamanho}?`) && router.delete(`/painel/produtos/${p.id}/variantes/${v.id}`, { preserveScroll: true })}><DeleteOutlined fontSize="small" /></Button>}
+                        onClick={async () => (await pedirConfirmacao({ titulo: `Remover o tamanho ${v.tamanho}?`, texto: 'O tamanho sai da peça e do histórico de estoque dela.', acao: 'Remover tamanho', perigo: true })) && router.delete(`/painel/produtos/${p.id}/variantes/${v.id}`, { preserveScroll: true })}><DeleteOutlined fontSize="small" /></Button>}
                     </Stack>
                     <Typography sx={{ fontWeight: 800, fontSize: 18, color: cor }}>{v.estoque} <Typography component="span" variant="caption" color="text.secondary">{v.estoque === 1 ? 'peça' : 'peças'}{v.reservado ? ` · ${v.reservado} reserv.` : ''}</Typography></Typography>
                     <LinearProgress variant="determinate" value={(v.estoque / maior) * 100} sx={{ height: 5, borderRadius: 1, '& .MuiLinearProgress-bar': { bgcolor: cor } }} />
@@ -301,7 +302,7 @@ function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movime
         <Card sx={{ borderColor: 'error.light' }}><CardContent>
           <Typography variant="h6" color="error" sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}><DeleteOutlined />Excluir produto</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>Apaga fotos, tamanhos, custo e histórico. Se já entrou em pedido, não dá: desligue &quot;Ativo no catálogo&quot;.</Typography>
-          <Button variant="outlined" color="error" size="small" onClick={() => confirm(`Excluir ${p.referencia} definitivamente? Não dá para desfazer.`) && router.delete(`/painel/produtos/${p.id}`)}>Excluir produto</Button>
+          <Button variant="outlined" color="error" size="small" onClick={async () => (await pedirConfirmacao({ titulo: `Excluir ${p.referencia}?`, texto: 'A peça, as fotos, os tamanhos e o estoque são apagados de vez. Não dá para desfazer.', acao: 'Excluir produto', perigo: true })) && router.delete(`/painel/produtos/${p.id}`)}>Excluir produto</Button>
         </CardContent></Card>
       </Stack>
     </Box>

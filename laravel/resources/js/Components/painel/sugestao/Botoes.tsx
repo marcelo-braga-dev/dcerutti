@@ -43,11 +43,11 @@ export function FunilSugestoes({ c, periodo, porVendedor }: { c: Conversao; peri
   return (
     <Card variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, overflowX: 'auto' }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 2.5, flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="h6">Sugestões enviadas · {periodo}</Typography>
-        <LinkSimples href="/painel/sugestoes" sx={{ fontSize: 13, textDecoration: 'underline', color: 'text.secondary' }}>Ver sugestões</LinkSimples>
+        <Typography variant="h6">Condicionais enviados · {periodo}</Typography>
+        <LinkSimples href="/painel/sugestoes" sx={{ fontSize: 13, textDecoration: 'underline', color: 'text.secondary' }}>Ver condicionais</LinkSimples>
       </Stack>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', xl: 'repeat(5, 1fr)' }, gap: 1.5 }}>
-        {kpi('Enviados', String(t.enviados), 'Sugestões com o link mandado')}
+        {kpi('Enviados', String(t.enviados), 'Condicionais com o link mandado')}
         {kpi('Vistos', String(t.vistos), `${pct(t.vistos, t.enviados)} dos enviados`)}
         {kpi('Respondidos', String(t.respondidos), `${pct(t.respondidos, t.enviados)} dos enviados`)}
         {kpi('Viraram pedido', String(t.pedidos), `${pct(t.pedidos, t.enviados)} de conversão`)}

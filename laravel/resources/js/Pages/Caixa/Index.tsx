@@ -13,6 +13,7 @@ import { formatarDataHora } from '@/lib/datas';
 import { brl, lerValor } from '@/lib/dinheiro';
 import { getJson, postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Item = { varianteId: number; quantidade: number; precoCombinado: number | null };
 type ClienteCaixa = { id: string; nome: string; telefone: string; vendedor: string };
@@ -71,6 +72,8 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
   }, [produtos]);
   const r = useMemo(() => filtrarCaixa(produtos, { ...f, q: busca }), [produtos, f, busca]);
   const modelos = useMemo(() => agruparModelos(r.produtos), [r.produtos]);
+  // Tela inicial do caixa (docs/31, C2): as mais vendidas dos últimos 90 dias, com estoque, à mão.
+  const maisVendidas = useMemo(() => agruparModelos([...produtos].filter(p => p.vendidos > 0 && p.variantes.some(v => v.disponivel > 0)).sort((a, b) => b.vendidos - a.vendidos).slice(0, 18)).slice(0, 6), [produtos]);
   const semFiltro = !busca.trim() && !f.genero && !f.categoria && !f.tamanho && !f.cor && !f.preco && !f.promo;
   const naVenda = useMemo(() => new Map(itens.map(i => [i.varianteId, i.quantidade])), [itens]);
   const linhas = itens.filter(i => porVariante.has(i.varianteId));
@@ -168,10 +171,18 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
             </Stack>
             <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: { xs: 2, lg: 3 }, py: 2, pb: { xs: 14, lg: 3 } }}>
               {semFiltro ? (
-                <Stack spacing={1.5} sx={{ height: '100%', minHeight: 256, alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: 'text.secondary', px: 2 }}>
+                <Stack spacing={1.5} sx={{ minHeight: 256, alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: 'text.secondary', px: 2, py: 4 }}>
                   <Search sx={{ fontSize: 40, color: 'marca.borda-forte' }} />
                   <Typography sx={{ color: 'marca.marrom-950', fontWeight: 700, fontSize: 18 }}>Digite o código da etiqueta e aperte Enter</Typography>
                   <Typography variant="body2" sx={{ maxWidth: 380 }}>ou busque pelo nome, referência ou cor, ou escolha um filtro acima para ver as peças.</Typography>
+                  {maisVendidas.length > 0 && (
+                    <Box sx={{ width: '100%', pt: 3, textAlign: 'left' }}>
+                      <Typography variant="overline" color="text.secondary">Mais vendidas · 90 dias</Typography>
+                      <Box sx={{ mt: 1, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(3, 1fr)' }, gap: 1, alignItems: 'start' }}>
+                        {maisVendidas.map(m => <CardCaixa key={m.chave} m={m} naVenda={naVenda} adicionar={adicionar} />)}
+                      </Box>
+                    </Box>
+                  )}
                 </Stack>
               ) : (
                 <>
@@ -196,7 +207,7 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
             <Stack direction="row" sx={{ flexShrink: 0, alignItems: 'center', justifyContent: 'space-between', px: 2.5, height: 56, borderBottom: 1, borderColor: 'divider' }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}><Typography component="h2" sx={{ fontWeight: 700, fontSize: 18 }}>Venda atual</Typography><Typography variant="body2" color="text.secondary">{pecas ? `${pecas} ${pecas === 1 ? 'peça' : 'peças'}` : 'vazia'}</Typography></Stack>
               <Stack direction="row">
-                {linhas.length > 0 && <Button size="small" onClick={() => { if (confirm('Limpar a venda atual?')) limpar(); }} sx={{ color: 'text.secondary', textDecoration: 'underline' }}>Limpar</Button>}
+                {linhas.length > 0 && <Button size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'Limpar a venda atual?', texto: 'As peças saem da venda (nada foi cobrado ainda).', acao: 'Limpar venda', perigo: true })) limpar(); }} sx={{ color: 'text.secondary', textDecoration: 'underline' }}>Limpar</Button>}
                 <IconButton onClick={() => setVerVenda(false)} aria-label="Voltar para as peças" sx={{ display: { lg: 'none' } }}><Close /></IconButton>
               </Stack>
             </Stack>

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, enviarDaSacola, estoqueNaLoja } from './ajuda';
+import { confirmarNaTela, entrar, enviarDaSacola, estoqueNaLoja } from './ajuda';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -60,8 +60,8 @@ test('cliente edita os próprios dados e cancela um pedido em aberto (U-04, U-05
   const codigo = await enviarDaSacola(page, /Enviar pedido/);
   await page.goto('/minha-conta/pedidos');
   const cartao = page.locator('article', { hasText: codigo });
-  page.once('dialog', d => d.accept());
   await cartao.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await confirmarNaTela(page);
   await expect(cartao).toContainText('Cancelado');
 });
 
@@ -245,7 +245,7 @@ test('pedido novo e cancelamento avisam o vendedor por e-mail (L-13)', async ({ 
 
   await page.goto('/minha-conta/pedidos');
   const cartao = page.locator('article', { hasText: codigo });
-  page.once('dialog', d => d.accept());
   await cartao.getByRole('button', { name: 'Cancelar pedido' }).click();
+  await confirmarNaTela(page);
   await expect.poll(novoLog).toContain(`Pedido ${codigo} cancelado pela cliente`);
 });

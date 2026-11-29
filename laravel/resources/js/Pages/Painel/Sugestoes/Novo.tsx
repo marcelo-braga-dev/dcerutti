@@ -101,9 +101,9 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
 
   return (
     <PainelLayout>
-      <Head title="Montar sugestão" />
-      <Button href="/painel/sugestoes" size="small" sx={{ mb: 2 }}>← Sugestões enviadas</Button>
-      <CabecalhoPagina sobre="Sugestões" titulo="Montar sugestão">Escolha a cliente e as peças. Ela recebe um link no WhatsApp, marca o que gostou e devolve como pedido.</CabecalhoPagina>
+      <Head title="Montar condicional" />
+      <Button href="/painel/sugestoes" size="small" sx={{ mb: 2 }}>← Condicionais enviados</Button>
+      <CabecalhoPagina sobre="Condicionais" titulo="Montar condicional">Escolha a cliente e as peças. Ela recebe um link no WhatsApp, marca o que gostou e devolve como pedido.</CabecalhoPagina>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xl: '1.25fr 1fr' }, gap: 3, alignItems: 'start' }}>
         <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2 }}>
@@ -131,7 +131,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
                     <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between' }}><Typography sx={{ fontSize: 14, lineHeight: 1.3 }}>{p.nome}</Typography><strong>{brl(p.preco)}</strong></Stack>
                     <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.75 }}>
                       {p.variantes.map(v => <Button key={v.id} size="small" variant="outlined" disabled={ja} onClick={() => adicionar(p, v.id)} title={`${v.disponivel} em estoque`} sx={{ minWidth: 36, height: 36, px: 1, fontWeight: 700, ...(tamanhos.includes(v.tamanho.toUpperCase()) ? { borderColor: 'secondary.main', color: 'secondary.main' } : {}) }}>{v.tamanho}</Button>)}
-                      <Button size="small" disabled={ja} onClick={() => adicionar(p, doTamanho(p))} sx={{ textDecoration: 'underline', color: 'text.secondary' }}>{ja ? 'Na sugestão' : doTamanho(p) ? 'No tamanho dela' : 'Ela escolhe'}</Button>
+                      <Button size="small" disabled={ja} onClick={() => adicionar(p, doTamanho(p))} sx={{ textDecoration: 'underline', color: 'text.secondary' }}>{ja ? 'No condicional' : doTamanho(p) ? 'No tamanho dela' : 'Ela escolhe'}</Button>
                     </Stack>
                   </Stack>
                 </Card>
@@ -141,7 +141,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
         </Stack>
         <Stack spacing={3} sx={{ minWidth: 0 }}>
           <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, display: 'grid', gap: 2 }}>
-            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}><Typography variant="h6">Sugestão · {itens.length} {itens.length === 1 ? 'peça' : 'peças'}</Typography>{itens.length > 0 && <strong>{brl(total)}</strong>}</Stack>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}><Typography variant="h6">Condicional · {itens.length} {itens.length === 1 ? 'peça' : 'peças'}</Typography>{itens.length > 0 && <strong>{brl(total)}</strong>}</Stack>
             {!itens.length ? <Typography variant="body2" color="text.secondary">Toque no tamanho de uma peça para adicionar, ou em “Ela escolhe” para a cliente escolher o tamanho.</Typography> : (
               <Stack spacing={1.5} sx={{ maxHeight: '60vh', overflowY: 'auto', pr: 0.5 }}>
                 {itens.map(i => {
@@ -204,7 +204,7 @@ function HistoricoDaCliente({ h, naLista, adicionar }: { h: Historico | null; na
       </Tabs>
       {!atual.linhas.length ? <Typography variant="body2" color="text.secondary">Nada aqui ainda.</Typography> : (
         <>
-          {atual.k === 'sacola' && livres.length > 0 && <Box><Button size="small" variant="outlined" onClick={() => livres.forEach(l => adicionar(l.peca, l.varianteId))}>Pôr a sacola inteira na sugestão</Button></Box>}
+          {atual.k === 'sacola' && livres.length > 0 && <Box><Button size="small" variant="outlined" onClick={() => livres.forEach(l => adicionar(l.peca, l.varianteId))}>Pôr a sacola inteira no condicional</Button></Box>}
           <Stack spacing={1} sx={{ maxHeight: '55vh', overflowY: 'auto', pr: 0.5 }}>
             {atual.linhas.map(l => {
               const ja = naLista.has(l.peca.id), sem = !comEstoque(l);
@@ -213,7 +213,7 @@ function HistoricoDaCliente({ h, naLista, adicionar }: { h: Historico | null; na
                   <Foto src={l.peca.imagem} largura={40} />
                   <Box sx={{ minWidth: 0, flex: 1 }}><Typography noWrap sx={{ fontSize: 14 }}>{l.peca.nome}</Typography><Typography noWrap variant="caption" color="text.secondary" component="div">{sem ? 'Sem estoque' : l.info}</Typography></Box>
                   <Typography variant="caption" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{brl(l.peca.preco)}</Typography>
-                  <IconButton size="small" disabled={ja || sem} onClick={() => adicionar(l.peca, l.varianteId)} aria-label={`Adicionar ${l.peca.nome} à sugestão`} sx={{ border: 1, borderColor: ja ? 'success.main' : 'marca.marrom-950', borderRadius: 1 }}>{ja ? <Check fontSize="small" color="success" /> : '+'}</IconButton>
+                  <IconButton size="small" disabled={ja || sem} onClick={() => adicionar(l.peca, l.varianteId)} aria-label={`Adicionar ${l.peca.nome} ao condicional`} sx={{ border: 1, borderColor: ja ? 'success.main' : 'marca.marrom-950', borderRadius: 1 }}>{ja ? <Check fontSize="small" color="success" /> : '+'}</IconButton>
                 </Stack>
               );
             })}

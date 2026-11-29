@@ -89,12 +89,12 @@ test.describe('Atendimento', () => {
     await interruptor(false);
     try {
       const r = await page.goto('/painel/atendimento');
-      expect(await page.getByRole('heading', { name: 'Hoje', exact: true }).count()).toBe(0);
+      expect(await page.getByRole('heading', { name: 'Atendimento', exact: true, level: 1 }).count()).toBe(0);
       expect(r).not.toBeNull();
     } finally {
       await interruptor(true);
     }
     await page.goto('/painel/atendimento');
-    await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Atendimento', exact: true, level: 1 })).toBeVisible();
   });
 });

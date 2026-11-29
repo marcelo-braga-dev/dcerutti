@@ -23,7 +23,7 @@ type Resposta = { ok: false; erro: string } | { ok: true; telefone: string; dest
 
 /** Sugestões para você (D-27; porta de app/s/[chave]/page.tsx e components/loja/escolher-sugestao.tsx). */
 export default function PaginaSugestao({ chave, s }: { chave: string; s: S }) {
-  const contato = linkWhatsApp(s.telefoneContato, `Oi, ${s.nomeVendedor}! É sobre as sugestões ${s.codigo}.`);
+  const contato = linkWhatsApp(s.telefoneContato, `Oi, ${s.nomeVendedor}! É sobre o condicional ${s.codigo}.`);
   const ofertas = s.itens.some(i => i.preco < i.precoCatalogo);
   const economia = s.itens.reduce((a, i) => a + Math.max(0, Math.max(i.precoCatalogo, i.precoCheio) - i.preco), 0);
   const fotos = s.itens.map(i => i.cores.find(c => c.produtoId === i.corInicial)?.imagem ?? i.cores[0]?.imagem).filter((x): x is string => !!x).slice(0, 4);
@@ -35,7 +35,7 @@ export default function PaginaSugestao({ chave, s }: { chave: string; s: S }) {
         {fotos.length > 0 && <Stack direction="row" spacing={1} aria-hidden sx={{ position: 'absolute', right: -24, top: -24, transform: 'rotate(6deg)', opacity: 0.25, pointerEvents: 'none' }}>{fotos.map((f, i) => <Box key={f + i} sx={{ position: 'relative', width: 80, aspectRatio: '3 / 4', borderRadius: 3, overflow: 'hidden' }}><FotoCheia src={f} /></Box>)}</Stack>}
         <Stack direction="row" spacing={1.5} sx={{ position: 'relative', alignItems: 'center' }}>
           <Box sx={{ position: 'relative', width: 48, height: 48, borderRadius: '50%', bgcolor: 'secondary.main', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 18 }}>{s.nomeVendedor[0]}<Box sx={{ position: 'absolute', bottom: -2, right: -2, width: 14, height: 14, borderRadius: '50%', bgcolor: 'whatsapp.main', border: '2px solid', borderColor: 'marca.marrom-950' }} /></Box>
-          <Box sx={{ lineHeight: 1.2 }}><Typography sx={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'marca.areia' }}>Sugestões para você</Typography><Typography sx={{ fontWeight: 600 }}>{s.nomeVendedor}</Typography></Box>
+          <Box sx={{ lineHeight: 1.2 }}><Typography sx={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'marca.areia' }}>Condicionais para você</Typography><Typography sx={{ fontWeight: 600 }}>{s.nomeVendedor}</Typography></Box>
         </Stack>
         <Typography component="h1" sx={{ ...estiloTitulo, color: 'marca.creme', position: 'relative', fontSize: { xs: '1.9rem', sm: '2.25rem' }, lineHeight: 1.08 }}>Oi, {s.nomeCliente}! {s.nomeVendedor} separou {s.itens.length} {plural} para você</Typography>
         <Box sx={{ position: 'relative', maxWidth: 440, borderRadius: 4, borderTopLeftRadius: 6, bgcolor: 'marca.creme', color: 'marca.marrom-950', px: 2, py: 1.5 }}>
@@ -57,7 +57,7 @@ export default function PaginaSugestao({ chave, s }: { chave: string; s: S }) {
       {aberta(s.situacao) ? <Escolher chave={chave} s={s} /> : (
         <Card variant="outlined" sx={{ borderRadius: 8, p: { xs: 3, sm: 4 }, display: 'grid', gap: 2, textAlign: 'center', justifyItems: 'center' }}>
           <Box sx={{ width: 56, height: 56, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 24, bgcolor: s.situacao === 'convertida' ? 'success.main' : 'marca.bege', color: s.situacao === 'convertida' ? 'marca.creme' : 'secondary.main' }}>{s.situacao === 'convertida' ? '✓' : '⏳'}</Box>
-          <Typography variant="h6">{s.situacao === 'convertida' ? 'Você já respondeu estas sugestões 💛' : s.situacao === 'vencida' ? 'Estas sugestões venceram' : 'Estas sugestões não estão mais disponíveis'}</Typography>
+          <Typography variant="h6">{s.situacao === 'convertida' ? 'Você já respondeu este condicional 💛' : s.situacao === 'vencida' ? 'Este condicional venceu' : 'Este condicional não está mais disponível'}</Typography>
           <Typography color="text.secondary" sx={{ maxWidth: 380 }}>{s.situacao === 'convertida' ? `${s.nomeVendedor} recebeu o seu pedido e vai falar com você pelo WhatsApp.` : `Fale com ${s.nomeVendedor}: ela separa novas peças para você.`}</Typography>
           <Button component="a" href={contato} target="_blank" rel="noopener" variant="contained" color="whatsapp">Falar com {s.nomeVendedor}</Button>
           {fotos.length > 0 && <Box sx={{ mt: 1, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, width: '100%', maxWidth: 380 }}>{fotos.map((f, i) => <Box key={f + i} sx={{ position: 'relative', aspectRatio: '3 / 4', borderRadius: 3, overflow: 'hidden', filter: s.situacao === 'convertida' ? 'none' : 'grayscale(1)' }}><FotoCheia src={f} /></Box>)}</Box>}
@@ -104,7 +104,7 @@ function Escolher({ chave, s }: { chave: string; s: S }) {
     if (!r.ok) { aba?.close(); return setErro(r.erro); }
     const texto = r.codigo && r.itens
       ? montarMensagemPedido({ tipo: r.tipo!, codigo: r.codigo, itens: r.itens, nomeCliente: r.nomeCliente!, nomeVendedor: r.nomeVendedor ?? null, cep: r.cep ?? null, cidadeCondicional: r.cidadeCondicional!, frete: r.frete ?? null, site: r.site!, cupom: r.cupom ?? null, linkPedido: r.linkPedido!, linkPublico: r.linkPublico! }).texto
-      : `Oi, ${r.destinatario}! Vi as sugestões (${r.sugestao}) e marquei o que gostei. Ainda estou pensando, depois te falo. 😊`;
+      : `Oi, ${r.destinatario}! Vi o condicional (${r.sugestao}) e marquei o que gostei. Ainda estou pensando, depois te falo. 😊`;
     const url = linkWhatsApp(r.telefone, texto);
     if (aba) aba.location.href = url; else window.open(url, '_blank');
     setFeito({ codigo: r.codigo, url, destinatario: r.destinatario });

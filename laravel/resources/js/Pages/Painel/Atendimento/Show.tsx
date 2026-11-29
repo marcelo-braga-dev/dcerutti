@@ -6,13 +6,14 @@ import { EnviarPeca } from '@/Components/painel/EnviarPeca';
 import { CabecalhoPagina, Etiqueta, Foto } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { PainelContato } from '@/Components/painel/atendimento/Contato';
-import type { LinhaAtendimento } from './Index';
+import type { LinhaAtendimento } from '@/lib/atendimento';
 import { CANAIS, ETAPAS, MOTIVOS_PERDA } from '@/lib/atendimento';
 import { diaDe, formatarData, formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { getJson, postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
 import { linkWhatsApp, mensagemDoVendedor, type ItemMensagem } from '@/lib/whatsapp';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Peca = { id: number; varianteId: number; quantidade: number; nome: string; referencia: string; tamanho: string; preco: number; imagem: string | null; disponivel: number; tamanhos: string[] };
 type Props = {
@@ -103,7 +104,7 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
                   <Box><Button type="submit" variant="outlined">Passar</Button></Box>
                 </Stack>
               )}
-              {!a.clienteId && <Box><Button variant="contained" color="error" size="small" onClick={() => { if (confirm('Apagar este contato e todo o histórico dele? Use quando a pessoa pedir a exclusão dos dados.')) router.delete(`/painel/atendimento/${a.id}`); }}>Apagar dados do contato</Button></Box>}
+              {!a.clienteId && <Box><Button variant="contained" color="error" size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'Apagar este contato?', texto: 'O contato e todo o histórico dele são apagados. Use quando a pessoa pedir a exclusão dos dados (LGPD).', acao: 'Apagar dados', perigo: true })) router.delete(`/painel/atendimento/${a.id}`); }}>Apagar dados do contato</Button></Box>}
             </Card>
           )}
         </Stack>

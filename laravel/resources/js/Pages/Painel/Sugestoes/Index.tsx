@@ -40,9 +40,9 @@ export default function Sugestoes({ lista, total, contagem, atencao, totalAtenca
   };
   return (
     <PainelLayout>
-      <Head title="Sugestões enviadas" />
-      <CabecalhoPagina sobre="Vendas · sugestões" titulo="Sugestões enviadas" acoes={<Button href="/painel/sugestoes/nova" variant="contained">+ Montar sugestão</Button>}>
-        Monte uma sugestão de peças para a cliente e envie pelo WhatsApp. Ela abre o link, marca o que quer, escolhe cor e tamanho e devolve como pedido.
+      <Head title="Condicionais enviados" />
+      <CabecalhoPagina sobre="Vendas · condicionais" titulo="Condicionais enviados" acoes={<Button href="/painel/sugestoes/nova" variant="contained">+ Montar condicional</Button>}>
+        Monte um condicional de peças para a cliente e envie pelo WhatsApp. Ela abre o link, marca o que quer, escolhe cor e tamanho e devolve como pedido.
       </CabecalhoPagina>
       {!algum && atencao.length > 0 && (
         <Card variant="outlined" sx={{ mb: 3, borderColor: 'rgba(109,64,42,.5)' }}>
@@ -63,7 +63,7 @@ export default function Sugestoes({ lista, total, contagem, atencao, totalAtenca
       )}
       {conversao.total.enviados > 0 && !algum && <Box sx={{ mb: 3 }}><FunilSugestoes c={conversao} periodo="últimos 30 dias" porVendedor={gestor} /></Box>}
       <Stack component="form" direction="row" sx={{ mb: 1.5, maxWidth: 520 }} onSubmit={(e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); router.visit(url({ q: String(new FormData(e.currentTarget).get('q') || '') || null })); }}>
-        <TextField name="q" size="small" fullWidth defaultValue={filtros.q} placeholder="Cliente, título ou código (SUG-…)" slotProps={{ htmlInput: { 'aria-label': 'Buscar sugestão' } }} />
+        <TextField name="q" size="small" fullWidth defaultValue={filtros.q} placeholder="Cliente, título ou código (SUG-…)" slotProps={{ htmlInput: { 'aria-label': 'Buscar condicional' } }} />
         <Button type="submit" variant="contained" sx={{ ml: 1 }}>Buscar</Button>
       </Stack>
       <PainelFiltros limpar={algum ? '/painel/sugestoes' : null}>
@@ -75,7 +75,7 @@ export default function Sugestoes({ lista, total, contagem, atencao, totalAtenca
         {gestor && <LinhaFiltro rotulo="Vendedor" opcoes={[{ rotulo: 'Todos', href: url({ vendedor: null }), ativo: !filtros.vendedor }, ...vendedores.map(v => ({ rotulo: v.name.split(' ')[0], href: url({ vendedor: v.id }), ativo: filtros.vendedor === v.id }))]} />}
         {cliente && <LinhaFiltro rotulo="Cliente" opcoes={[{ rotulo: cliente.nome, href: url({ cliente: null }), ativo: true }]} />}
       </PainelFiltros>
-      {!lista.length ? <Vazio>{algum ? 'Nenhuma sugestão com esses filtros.' : <>Nenhuma sugestão ainda. <LinkSimples href="/painel/sugestoes/nova" sx={{ textDecoration: 'underline' }}>Monte a primeira</LinkSimples>.</>}</Vazio> : (
+      {!lista.length ? <Vazio>{algum ? 'Nenhum condicional com esses filtros.' : <>Nenhum condicional ainda. <LinkSimples href="/painel/sugestoes/nova" sx={{ textDecoration: 'underline' }}>Monte a primeira</LinkSimples>.</>}</Vazio> : (
         <Card variant="outlined">
           {lista.map(s => (
             <LinkSimples key={s.id} href={`/painel/sugestoes/${s.id}`} sx={{ display: 'grid', gridTemplateColumns: { sm: '8rem minmax(0,1fr) auto' }, columnGap: 2, rowGap: 0.5, px: 2.5, py: 1.75, alignItems: 'center', fontSize: 14, borderBottom: 1, borderColor: 'divider', '&:hover': { bgcolor: 'rgba(239,228,214,.4)' } }}>

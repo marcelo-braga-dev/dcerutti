@@ -8,6 +8,7 @@ import { brl } from '@/lib/dinheiro';
 import { postJson } from '@/lib/http';
 import { COR_STATUS, descreverMeio, mensagemLinkPagamento, ROTULO_METODO, ROTULO_STATUS, type MetodoCobranca, type StatusCobranca } from '@/lib/pagamento';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 export type CobrancaTela = {
   id: string; metodo: MetodoCobranca; status: StatusCobranca; valor: number; valorEstornado: number; meio: string | null; parcelas: number | null; taxa: number | null;
@@ -78,7 +79,7 @@ export function PagamentoPedido({ pedidoId, d }: { pedidoId: string; d: DadosPag
           <Typography variant="body2" color="text.secondary">Aberta em {formatarDataHora(ativa.criadaEm)}{ativa.expiraEm ? ` · vale até ${formatarDataHora(ativa.expiraEm)}` : ''}. As peças ficam reservadas enquanto isso.</Typography>
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
             <Button size="small" variant="outlined" disabled={pendente} onClick={() => acao(`/painel/cobrancas/${ativa.id}/conferir`)}>Conferir no Mercado Pago</Button>
-            <Button size="small" variant="outlined" color="error" disabled={pendente} onClick={() => { if (window.confirm('Cancelar esta cobrança? A cliente não consegue mais pagar por ela e a reserva das peças volta ao estoque.')) acao(`/painel/cobrancas/${ativa.id}/cancelar`); }}>Cancelar cobrança</Button>
+            <Button size="small" variant="outlined" color="error" disabled={pendente} onClick={async () => { if (await pedirConfirmacao({ titulo: 'Cancelar esta cobrança?', texto: 'A cliente não consegue mais pagar por ela, e a reserva das peças volta ao estoque.', acao: 'Cancelar cobrança', perigo: true })) acao(`/painel/cobrancas/${ativa.id}/cancelar`); }}>Cancelar cobrança</Button>
           </Stack>
         </Box>
       )}

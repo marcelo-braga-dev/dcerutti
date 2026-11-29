@@ -3,7 +3,7 @@ import { Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
-import type { LinhaAtendimento } from './Index';
+import type { LinhaAtendimento } from '@/lib/atendimento';
 import { CANAIS, ETAPAS, MOTIVOS_PERDA, type Canal, type Etapa } from '@/lib/atendimento';
 import { formatarData } from '@/lib/datas';
 
@@ -23,7 +23,7 @@ export default function Lista({ filtros: f, total, lista, contagem, vendedores }
   return (
     <PainelLayout>
       <Head title="Atendimentos" />
-      <CabecalhoPagina sobre="Atendimento" titulo="Atendimentos" acoes={<><Button variant="outlined" href="/painel/atendimento">Hoje</Button><Button variant="contained" href="/painel/atendimento/novo">+ Novo atendimento</Button></>} />
+      <CabecalhoPagina sobre="Atendimento" titulo="Atendimentos" acoes={<><Button variant="outlined" href="/painel/atendimento">Quadro</Button><Button variant="contained" href="/painel/atendimento/novo">+ Novo atendimento</Button></>} />
       <Stack direction="row" useFlexGap role="group" aria-label="Filtrar por etapa" sx={{ flexWrap: 'wrap', gap: 1, mb: 2 }}>
         <Button size="small" variant={f.etapa ? 'outlined' : 'contained'} href={url({ etapa: null, pagina: null })}>Todos ({totalGeral})</Button>
         {(Object.keys(ETAPAS) as Etapa[]).map(e => <Button key={e} size="small" variant={f.etapa === e ? 'contained' : 'outlined'} href={url({ etapa: e, pagina: null })}>{ETAPAS[e]} ({contagem[e] ?? 0})</Button>)}

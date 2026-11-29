@@ -21,7 +21,7 @@ export type PropsCompartilhadas = {
     favoritos: number[]; cliente: boolean; rastrear: boolean; whatsapp: string; instagram: string;
     cidadeCondicional: string; parcelas: number; frete: { valor: number; gratisAcima: number } | null;
   };
-  painel: { pendentes: number; notificacoes: number; atendimento: boolean; fila?: number; vitrines: boolean; pagamentos: boolean } | null;
+  painel: { pendentes: number; notificacoes: number; atendimento: boolean; fila?: number; vitrines: boolean; pagamentos: boolean; avisos?: number } | null;
 };
 
 declare module '@inertiajs/core' {

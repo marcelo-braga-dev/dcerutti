@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, IconButton, Stack, TextField, Typography } from '@mui/material';
-import { Check, Close, CreditCard, Payments, Pix, WhatsApp } from '@mui/icons-material';
+import { Print, Check, Close, CreditCard, Payments, Pix, WhatsApp } from '@mui/icons-material';
 import { conferirPagamentos, FORMAS, rotuloForma, type FormaPagamento, type Pagamento } from '@/lib/caixa';
 import { brl, lerValor } from '@/lib/dinheiro';
 import { formatarTelefone } from '@/lib/telefone';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { usePage } from '@inertiajs/react';
+import { imprimirComprovante } from '@/lib/imprimir';
 
 const ICONE: Record<FormaPagamento, React.ReactNode> = { pix: <Pix />, debito: <CreditCard />, credito: <CreditCard />, dinheiro: <Payments /> };
 const centavos = (n: number) => Math.round(n * 100) / 100;
@@ -107,10 +109,11 @@ export function Cobrar({ total, parcelasMax, pendente, erro, confirmar, fechar }
   );
 }
 
-/** Venda registrada: troco em destaque, comprovante pelo WhatsApp (sem impressora na loja) e nova venda. */
+/** Venda registrada: troco em destaque, comprovante pelo WhatsApp ou na impressora térmica e nova venda. */
 export function VendaConcluida({ codigo, total, troco, comprovante, telefone, nomeCliente, pedidoId, novaVenda }: {
   codigo: string; total: number; troco: number; comprovante: string; telefone: string | null; nomeCliente: string | null; pedidoId: string; novaVenda: () => void;
 }) {
+  const { identidade } = usePage().props;
   const [fone, setFone] = useState(telefone ? formatarTelefone(telefone) : '');
   const [copiado, setCopiado] = useState(false);
   const valido = fone.replace(/\D/g, '').length >= 10;
@@ -130,7 +133,10 @@ export function VendaConcluida({ codigo, total, troco, comprovante, telefone, no
             <TextField size="small" value={fone} onChange={e => setFone(formatarTelefone(e.target.value))} placeholder="WhatsApp da cliente" slotProps={{ htmlInput: { inputMode: 'tel', 'aria-label': 'WhatsApp da cliente' } }} sx={{ flex: 1, bgcolor: 'background.paper' }} />
             <Button data-acao="comprovante" component="a" href={valido ? linkWhatsApp(fone, comprovante) : undefined} target="_blank" rel="noopener" disabled={!valido} variant="contained" color="whatsapp" startIcon={<WhatsApp />}>Enviar</Button>
           </Stack>
-          <Button size="small" onClick={() => { navigator.clipboard?.writeText(comprovante).then(() => setCopiado(true), () => {}); }} sx={{ alignSelf: 'flex-start', textDecoration: 'underline' }}>{copiado ? 'Comprovante copiado ✓' : 'Copiar o comprovante'}</Button>
+          <Stack direction="row" spacing={1}>
+            <Button size="small" onClick={() => { navigator.clipboard?.writeText(comprovante).then(() => setCopiado(true), () => {}); }} sx={{ textDecoration: 'underline' }}>{copiado ? 'Comprovante copiado ✓' : 'Copiar o comprovante'}</Button>
+            <Button size="small" startIcon={<Print />} onClick={() => imprimirComprovante(comprovante, identidade.nome, identidade.empresa)}>Imprimir (80 mm)</Button>
+          </Stack>
         </Stack>
         <Stack spacing={1}>
           <Button autoFocus variant="contained" size="large" onClick={novaVenda} sx={{ height: 56 }}>Nova venda</Button>

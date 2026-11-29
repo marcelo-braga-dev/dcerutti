@@ -73,8 +73,8 @@ export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje
               ))}</Stack>
             </Bloco>
           )}
-          <Bloco titulo="Sugestões" acao={<Link href={`/painel/sugestoes/nova?cliente=${c.id}`} variant="body2">+ Sugerir peças</Link>}>
-            {sugestoes.length === 0 ? <Typography variant="body2" color="text.secondary">Nenhuma sugestão enviada para ela ainda.</Typography> : (
+          <Bloco titulo="Condicionais" acao={<Link href={`/painel/sugestoes/nova?cliente=${c.id}`} variant="body2">+ Sugerir peças</Link>}>
+            {sugestoes.length === 0 ? <Typography variant="body2" color="text.secondary">Nenhum condicional enviado para ela ainda.</Typography> : (
               <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>{sugestoes.map(s => {
                 const sit = situacaoDe({ status: s.status as never, validaAte: new Date(s.validaAte), enviadaEm: s.enviadaEm ? new Date(s.enviadaEm) : null });
                 return (

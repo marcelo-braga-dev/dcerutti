@@ -13,7 +13,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
       id: 'inicio', titulo: gestor ? 'Início' : 'Meu painel', resumo: 'É a tela que abre quando você entra. Ela reúne o que precisa da sua atenção hoje e mostra como estão as vendas, para você saber por onde começar.',
       onde: [['Menu lateral', gestor ? 'Início' : 'Meu painel']],
       passos: [
-        'Mostra primeiro o que pede ação: pedidos parados, clientes para chamar e sugestões sem resposta.',
+        'Mostra primeiro o que pede ação: pedidos parados, clientes para chamar e condicionais sem resposta.',
         gestor ? 'Acompanhe as vendas do mês e a meta da loja.' : 'Acompanhe suas vendas do mês e quanto falta para a meta.',
         'O sino no topo avisa pedido novo, sacola parada, prazo vencendo e mais.',
       ],
@@ -21,14 +21,14 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     atendimento && {
       id: 'atendimento', titulo: 'Atendimento', resumo: 'Aqui você organiza as conversas com as clientes, do primeiro contato até a venda. Cada conversa vira um atendimento, para nenhuma cliente ficar sem resposta ou sem retorno.',
-      onde: [['Menu lateral', 'Atendimento', 'Fila de hoje · Todos os atendimentos · Novo atendimento · Respostas prontas']],
+      onde: [['Menu lateral', 'Atendimento', 'Quadro de atendimento · Todos os atendimentos · Novo atendimento · Respostas prontas']],
       passos: [
-        'Em “Hoje” fica a fila do dia, em ordem de urgência.',
+        'No “Quadro de atendimento” cada conversa é um cartão na etapa dela; a borda laranja marca quem chamar hoje. No fim do quadro ficam pós-venda, interesse, condicionais e pedidos em aberto.',
         'Crie um atendimento com nome e WhatsApp ou Instagram. Se o contato já tem vendedora, ele vai para ela.',
         'Registre cada contato e marque a data do próximo retorno. A plataforma lembra você.',
         'Use as “Respostas prontas” para não digitar a mesma mensagem sempre.',
       ],
-      links: [{ href: '/painel/atendimento', rotulo: 'Fila de hoje' }, { href: '/painel/atendimento/novo', rotulo: 'Novo atendimento' }],
+      links: [{ href: '/painel/atendimento', rotulo: 'Quadro de atendimento' }, { href: '/painel/atendimento/novo', rotulo: 'Novo atendimento' }],
     },
     {
       id: 'clientes', titulo: gestor ? 'Clientes' : 'Meus clientes', resumo: 'É a sua carteira de clientes. Cada uma tem uma ficha com contato, compras e o que ela olhou na loja, para você atender sabendo do que ela gosta.',
@@ -36,7 +36,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
       passos: [
         'Cadastre com nome e WhatsApp. O resto pode ficar para depois.',
         'Na ficha você vê pedidos, compras, o que ela olhou na loja e o que deixou na sacola.',
-        'Pela ficha dá para chamar no WhatsApp, enviar uma peça ou montar uma sugestão.',
+        'Pela ficha dá para chamar no WhatsApp, enviar uma peça ou montar um condicional.',
         'Em “Interesse” você vê o que as clientes estão procurando e separando na loja.',
       ],
       links: [{ href: '/painel/clientes', rotulo: 'Clientes' }, { href: '/painel/clientes/novo', rotulo: 'Novo cliente' }, { href: '/painel/interesse', rotulo: 'Interesse' }],
@@ -51,7 +51,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
         'Para cancelar, é preciso dizer o motivo. Ele fica no histórico do pedido.',
         'Você também pode criar o pedido pela cliente em “Novo pedido”.',
       ],
-      links: [{ href: '/painel/pedidos', rotulo: 'Pedidos' }, { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' }, { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' }],
+      links: [{ href: '/painel/pedidos/quadro', rotulo: 'Pedidos' }, { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' }, { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' }],
     },
     {
       id: 'caixa', titulo: 'Caixa da loja', resumo: 'É a tela para registrar vendas feitas pessoalmente na loja física. A venda entra no seu resultado e a peça sai do estoque na hora.',
@@ -64,14 +64,14 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
       links: [{ href: '/caixa', rotulo: 'Abrir o caixa' }],
     },
     {
-      id: 'sugestoes', titulo: 'Sugestões', resumo: 'Serve para mandar uma seleção de peças escolhidas por você para uma cliente. Ela recebe um link, responde do celular e o que ela quiser vira pedido.',
-      onde: [['Menu lateral', 'Divulgação', 'Sugestões · Nova sugestão']],
+      id: 'sugestoes', titulo: 'Condicional', resumo: 'Serve para mandar uma seleção de peças escolhidas por você para uma cliente. Ela recebe um link, responde do celular e o que ela quiser vira pedido.',
+      onde: [['Menu lateral', 'Divulgação', 'Condicional · Novo condicional']],
       passos: [
         'Escolha a cliente, as peças e, se quiser, um preço especial ou uma nota.',
         'Envie o link pelo WhatsApp. Ela abre sem precisar de login e responde em cada peça: quero, talvez ou não.',
         'Você vê quem abriu e quem respondeu. O que ela quiser vira pedido.',
       ],
-      links: [{ href: '/painel/sugestoes', rotulo: 'Sugestões' }, { href: '/painel/sugestoes/nova', rotulo: 'Montar sugestão' }],
+      links: [{ href: '/painel/sugestoes', rotulo: 'Condicional' }, { href: '/painel/sugestoes/nova', rotulo: 'Montar condicional' }],
     },
     {
       id: 'peca', titulo: 'Enviar uma peça', resumo: 'É o jeito mais rápido de mostrar uma peça para uma cliente pelo WhatsApp. O link, as fotos e o texto já vão prontos, e ela pode comprar por ali.',
@@ -145,7 +145,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
           <Typography variant="overline" color="secondary">Sua rotina em 4 passos</Typography>
           <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 1.5, mt: 1 }}>
             {[['1', 'Abra o painel', 'veja o que pede ação e as notificações.'], ['2', 'Responda os pedidos', 'confirme ou cancele os pendentes antes do prazo.'],
-              ['3', 'Fale com as clientes', 'faça os retornos, envie peças e sugestões.'], ['4', 'Venda no balcão', 'use o caixa da loja para vendas presenciais.']].map(([n, t, d]) => (
+              ['3', 'Fale com as clientes', 'faça os retornos, envie peças e condicionais.'], ['4', 'Venda no balcão', 'use o caixa da loja para vendas presenciais.']].map(([n, t, d]) => (
               <Stack component="li" key={n} direction="row" sx={{ gap: 1.5, fontSize: 14 }}>
                 <Box sx={{ width: 28, height: 28, flexShrink: 0, borderRadius: '50%', bgcolor: 'primary.main', color: 'primary.contrastText', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700 }}>{n}</Box>
                 <span><strong>{t}:</strong> {d}</span>

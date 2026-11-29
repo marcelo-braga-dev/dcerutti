@@ -44,3 +44,8 @@ export async function enviarDaSacola(page: Page, botao: RegExp) {
   await expect(page.getByText(/^(Pedido|Condicional) registrado$/)).toBeVisible();
   return (await page.getByTestId('codigo-pedido').textContent())!.trim();
 }
+
+/** Confirma na janela de confirmação do sistema (no lugar do window.confirm do navegador). */
+export async function confirmarNaTela(page: Page) {
+  await page.getByRole('alertdialog').locator('[data-confirmar]').click();
+}

@@ -99,7 +99,7 @@ class Sugestoes
     {
         $s = self::escopo($u)->find($id);
         if (! $s) {
-            throw new ErroNegocio('Sugestão não encontrada.');
+            throw new ErroNegocio('Condicional não encontrado.');
         }
 
         return $s;
@@ -136,13 +136,13 @@ class Sugestoes
         }
         $titulo = mb_substr(trim((string) preg_replace('/\s+/u', ' ', $d['titulo'])), 0, 80);
         if (mb_strlen($titulo) < 3) {
-            throw new ErroNegocio('Dê um título para a sugestão, ex.: "Novidades no seu tamanho".');
+            throw new ErroNegocio('Dê um título para o condicional, ex.: "Novidades no seu tamanho".');
         }
         if (! $d['itens']) {
             throw new ErroNegocio('Adicione pelo menos uma peça.');
         }
         if (count($d['itens']) > self::MAX_ITENS) {
-            throw new ErroNegocio('Até '.self::MAX_ITENS.' peças por sugestão.');
+            throw new ErroNegocio('Até '.self::MAX_ITENS.' peças por condicional.');
         }
         $dias = in_array((int) ($d['dias'] ?? 0), self::DIAS_VALIDADE, true) ? (int) $d['dias'] : self::DIAS_PADRAO;
         $porId = $this->porId();
@@ -265,7 +265,7 @@ class Sugestoes
             return;
         }
         if (! $s->vistaEm) {
-            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoVisto, "{$s->cliente->nome} abriu a sugestão {$codigo}", 'Bom momento para chamar no WhatsApp.', "/painel/sugestoes/{$s->id}", "visto:{$codigo}");
+            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoVisto, "{$s->cliente->nome} abriu o condicional {$codigo}", 'Bom momento para chamar no WhatsApp.', "/painel/sugestoes/{$s->id}", "visto:{$codigo}");
         }
         $s->update(['vezesVista' => $s->vezesVista + 1, 'vistaEm' => $s->vistaEm ?? now(), 'status' => $s->status->value === 'enviada' ? 'vista' : $s->status, 'enviadaEm' => $s->enviadaEm ?? now()]);
     }
@@ -321,20 +321,20 @@ class Sugestoes
     {
         $s = Sugestao::query()->where('codigo', $codigo)->with(['cliente:id,nome,telefone,cep'])->first();
         if (! $s) {
-            throw new ErroNegocio('Sugestão não encontrada.');
+            throw new ErroNegocio('Condicional não encontrado.');
         }
         $situacao = self::situacao($s);
         if ($situacao === 'convertida') {
-            throw new ErroNegocio('Você já respondeu esta sugestão: o pedido foi enviado.');
+            throw new ErroNegocio('Você já respondeu este condicional: o pedido foi enviado.');
         }
         if (! self::aberta($situacao)) {
-            throw new ErroNegocio($situacao === 'vencida' ? 'Esta sugestão venceu. Fale com quem te atende para receber outra.' : 'Esta sugestão foi cancelada.');
+            throw new ErroNegocio($situacao === 'vencida' ? 'Este condicional venceu. Fale com quem te atende para receber outro.' : 'Este condicional foi cancelado.');
         }
         $this->salvarEscolhas($codigo, $escolhas);
         if ($modo === 'pensando') {
             $s->update(['status' => 'respondida', 'respondidaEm' => now()]);
             $marcadas = SugestaoItem::query()->where('sugestaoId', $s->id)->whereIn('escolha', ['quero', 'talvez'])->count();
-            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoRespondido, "{$s->cliente->nome} respondeu a sugestão {$codigo}", "Marcou {$marcadas} ".($marcadas === 1 ? 'peça' : 'peças').' e ainda está pensando.', "/painel/sugestoes/{$s->id}");
+            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoRespondido, "{$s->cliente->nome} respondeu o condicional {$codigo}", "Marcou {$marcadas} ".($marcadas === 1 ? 'peça' : 'peças').' e ainda está pensando.', "/painel/sugestoes/{$s->id}");
 
             return ['pedido' => null, 'sugestao' => $s];
         }
@@ -476,7 +476,7 @@ class Sugestoes
             return;
         }
         $s->update(['enviadaEm' => now()]);
-        $this->equipe->registrar($u->id, 'oferta_enviada', ['clienteId' => $s->clienteId, 'descricao' => "{$s->cliente->nome} · {$s->codigo} · sugestão enviada"]);
+        $this->equipe->registrar($u->id, 'oferta_enviada', ['clienteId' => $s->clienteId, 'descricao' => "{$s->cliente->nome} · {$s->codigo} · condicional enviado"]);
     }
 
     /** Lembrete pelo WhatsApp: guarda quando e quantas vezes, para não insistir demais. */
@@ -484,14 +484,14 @@ class Sugestoes
     {
         $s = $this->daEquipe($u, $id)->load('cliente:id,nome');
         $s->update(['lembradoEm' => now(), 'lembretes' => $s->lembretes + 1]);
-        $this->equipe->registrar($u->id, 'whatsapp', ['clienteId' => $s->clienteId, 'descricao' => "Lembrete da sugestão {$s->codigo} · {$s->cliente->nome}"]);
+        $this->equipe->registrar($u->id, 'whatsapp', ['clienteId' => $s->clienteId, 'descricao' => "Lembrete do condicional {$s->codigo} · {$s->cliente->nome}"]);
     }
 
     public function cancelar(User $u, string $id): void
     {
         $s = $this->daEquipe($u, $id);
         if ($s->status->value === 'convertida') {
-            throw new ErroNegocio('Esta sugestão já virou pedido.');
+            throw new ErroNegocio('Este condicional já virou pedido.');
         }
         $s->update(['status' => 'cancelada']);
     }
@@ -501,7 +501,7 @@ class Sugestoes
     {
         $s = $this->daEquipe($u, $id);
         if (in_array($s->status->value, ['convertida', 'cancelada'], true)) {
-            throw new ErroNegocio('Esta sugestão já foi fechada.');
+            throw new ErroNegocio('Este condicional já foi fechado.');
         }
         $s->update(['validaAte' => now()->addDays(in_array($dias, self::DIAS_VALIDADE, true) ? $dias : self::DIAS_PADRAO)]);
     }
@@ -635,13 +635,13 @@ class Sugestoes
     {
         $s = Sugestao::query()->where('codigo', $codigo)->with('itens:id,sugestaoId,produtoId')->first();
         if (! $s || ! self::aberta(self::situacao($s))) {
-            throw new ErroNegocio('Esta sugestão não aceita mais peças.');
+            throw new ErroNegocio('Este condicional não aceita mais peças.');
         }
         if ($s->itens->count() >= self::MAX_ITENS + 10) {
-            throw new ErroNegocio('A sugestão já está cheia.');
+            throw new ErroNegocio('O condicional já está cheio.');
         }
         if ($s->itens->contains('produtoId', $produtoId)) {
-            throw new ErroNegocio('Esta peça já está na sugestão.');
+            throw new ErroNegocio('Esta peça já está no condicional.');
         }
         $p = collect($this->catalogo->lista())->first(fn ($x) => $x['id'] === $produtoId && collect($x['variantes'])->contains(fn ($v) => $v['disponivel'] > 0));
         if (! $p) {

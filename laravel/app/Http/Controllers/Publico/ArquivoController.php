@@ -21,6 +21,10 @@ class ArquivoController extends Controller
     {
         $base = realpath((string) config('services.arquivos.dir'));
         $alvo = $base ? realpath($base.DIRECTORY_SEPARATOR.$caminho) : false;
+        // Tamanho menor que ainda não foi gerado (fotos antigas): entrega a original (o nginx faz o mesmo na produção).
+        if (! $alvo && $base && preg_match('/^(.+)-(?:400|800)\.webp$/', $caminho, $m)) {
+            $alvo = realpath($base.DIRECTORY_SEPARATOR.$m[1].'.webp');
+        }
         $tipo = self::TIPOS[strtolower(pathinfo((string) $alvo, PATHINFO_EXTENSION))] ?? null;
         abort_unless($alvo && $tipo && str_starts_with($alvo, $base.DIRECTORY_SEPARATOR) && is_file($alvo), 404, 'Não encontrado');
 

@@ -102,7 +102,10 @@ class AtendimentoController extends Controller
         return self::novos($u)->count() + self::retornos($u)->count() + self::posVendaVencido($u)->count();
     }
 
-    /** A fila "Hoje", em ordem de urgência. */
+    /**
+     * Atendimento (docs/26 e docs/31): um só quadro (kanban) com as etapas e, ao lado, o resto da fila de hoje
+     * (pós-venda vencido, clientes com interesse agora, sugestões que pedem atenção e pedidos em aberto).
+     */
     public function index(Request $request, Sugestoes $sugestoes, Navegacao $navegacao): Response
     {
         $this->exigirLigado();
@@ -113,8 +116,7 @@ class AtendimentoController extends Controller
         $pos = self::posVendaVencido($u)->with(['cliente:id,nome,telefone,vendedorId', 'cliente.vendedor:id,name', 'pedido:id,codigo'])->orderBy('venceEm')->take(self::LIMITE_POR_GRUPO)->get();
 
         return Inertia::render('Painel/Atendimento/Index', [
-            'novos' => self::novos($u)->orderBy('criadoEm')->take(self::LIMITE_POR_GRUPO)->get()->map(self::linha(...))->values(),
-            'retornos' => self::retornos($u)->orderBy('proximoContatoEm')->take(self::LIMITE_POR_GRUPO)->get()->map(self::linha(...))->values(),
+            ...$this->dadosDoQuadro($request, $u),
             'pedidos' => $pedidos->map(fn ($p) => ['id' => $p->id, 'codigo' => $p->codigo, 'tipo' => $p->tipo->value, 'nomeCliente' => $p->nomeCliente, 'telefoneCliente' => $p->telefoneCliente, 'total' => (float) $p->total, 'criadoEm' => $p->criadoEm->toIso8601String(), 'vendedor' => $p->vendedor?->name])->values(),
             'interessados' => $this->config->get('historico.ligado') ? $navegacao->interessadosAgora($u) : [],
             'sugestoes' => collect($sugestoes->listar($u, ['pagina' => 1])['atencao'])->map(fn ($s) => ['id' => $s['id'], 'codigo' => $s['codigo'], 'titulo' => $s['titulo'], 'cliente' => $s['cliente']['nome'] ?? '', 'telefone' => $s['cliente']['telefone'] ?? '', 'atencao' => $s['atencao']])->values(),
@@ -143,6 +145,39 @@ class AtendimentoController extends Controller
             'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
             'vitrines' => Vitrine::query()->orderByDesc('criadoEm')->take(30)->get(['id', 'titulo']),
         ]);
+    }
+
+    /** O quadro agora é a própria página do atendimento. */
+    public function quadro(Request $request): RedirectResponse
+    {
+        return redirect()->route('painel.atendimento', $request->only('vendedor'));
+    }
+
+    /**
+     * Cartões do quadro: em aberto todos; vendidos e perdidos dos últimos 7 dias. Cada cartão diz se está na fila de
+     * hoje (novo sem contato ou retorno vencido). O gestor filtra por responsável.
+     *
+     * @return array<string, mixed>
+     */
+    private function dadosDoQuadro(Request $request, User $u): array
+    {
+        $vendedores = $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
+        $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
+        $base = fn () => self::base($u)->when($vendedor, fn ($w) => $w->where('responsavelId', $vendedor->id));
+        $fimDeHoje = Datas::fimDoDia(Datas::dia());
+        $inicioDeHoje = Datas::inicioDoDia(Datas::dia());
+        $lista = $base()->whereNull('fechadoEm')->orderByRaw('proximoContatoEm is null, proximoContatoEm')->orderBy('criadoEm')->limit(400)->get()
+            ->concat($base()->whereNotNull('fechadoEm')->where('fechadoEm', '>=', now()->subDays(7))->orderByDesc('fechadoEm')->limit(120)->get());
+
+        return [
+            'atendimentos' => $lista->map(fn (Atendimento $a) => [...self::linha($a),
+                'hoje' => ! $a->fechadoEm && (($a->etapa->value === 'novo' && ! $a->primeiroContatoEm) || ($a->proximoContatoEm && $a->proximoContatoEm <= $fimDeHoje)),
+                'atrasado' => ! $a->fechadoEm && $a->proximoContatoEm && $a->proximoContatoEm < $inicioDeHoje,
+            ])->values(),
+            'vendedores' => $vendedores->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->values(),
+            'filtros' => ['vendedor' => $vendedor?->id],
+            'hoje' => Datas::dia(),
+        ];
     }
 
     public function create(Request $request): Response

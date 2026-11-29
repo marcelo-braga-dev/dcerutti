@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { entrar } from './ajuda';
+import { confirmarNaTela, entrar } from './ajuda';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -15,7 +15,7 @@ async function abrir(page: Page, url: string, titulo: RegExp) {
 async function primeiroDetalhe(page: Page, lista: string, prefixo: string) {
   await page.goto(lista);
   const href = await page.locator(`a[href^="${prefixo}"]`).evaluateAll((as, p) =>
-    as.map(a => a.getAttribute('href')!).find(h => h.length > p.length && !h.endsWith('/novo')), prefixo);
+    as.map(a => a.getAttribute('href')!).find(h => h.length > p.length && !/\/(novo|quadro|importar)$/.test(h)), prefixo);
   expect(href, `nenhum detalhe em ${lista}`).toBeTruthy();
   return href!;
 }
@@ -26,6 +26,8 @@ test('gestor abre todas as páginas do painel (camada consultas/)', async ({ bro
   await abrir(gestor, '/painel', /Resumo da equipe/);
   await abrir(gestor, '/painel/pedidos?status=todos', /Pedidos/);
   await abrir(gestor, '/painel/pedidos/novo', /Novo pedido/);
+  await abrir(gestor, '/painel/pedidos/quadro', /^Pedidos$/);
+  await abrir(gestor, '/painel/avise-me', /Avise-me quando chegar/);
   await abrir(gestor, '/painel/clientes', /Todos os clientes/);
   await abrir(gestor, '/painel/clientes/novo', /Cadastrar cliente/);
   await abrir(gestor, '/painel/vendas', /Vendas/);
@@ -91,8 +93,8 @@ test('LGPD: política pública e exclusão da própria conta anonimiza os dados'
   await expect(nova).toHaveURL(/\/$/);
 
   await nova.goto('/minha-conta');
-  nova.once('dialog', d => d.accept());
   await nova.getByRole('button', { name: 'Excluir minha conta' }).click();
+  await confirmarNaTela(nova);
   await expect(nova).toHaveURL(/\/entrar/);
   await nova.goto('/minha-conta');
   await expect(nova).toHaveURL(/\/entrar/);

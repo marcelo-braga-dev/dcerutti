@@ -21,7 +21,7 @@ export type ResumoConta = {
 
 const ABAS = [
   { href: '/minha-conta/pedidos', rotulo: 'Meus pedidos' },
-  { href: '/minha-conta/sugestoes', rotulo: 'Sugestões para você' },
+  { href: '/minha-conta/sugestoes', rotulo: 'Condicionais para você' },
   { href: '/minha-conta/favoritos', rotulo: 'Favoritos' },
   { href: '/minha-conta/cupons', rotulo: 'Meus cupons', cupons: true },
   { href: '/minha-conta', rotulo: 'Meus dados' },

@@ -1,6 +1,6 @@
 /** Editor visual da página inicial: trocar o destino de botões e cards, recusar endereço inválido e voltar ao padrão. */
 import { expect, test } from '@playwright/test';
-import { entrar } from './ajuda';
+import { confirmarNaTela, entrar } from './ajuda';
 
 test.describe('Editor da página inicial: links', () => {
   test.beforeEach(({ page }) => entrar(page, 'gestor@dcerutti.local'));
@@ -12,8 +12,8 @@ test.describe('Editor da página inicial: links', () => {
     const abrir = (seletor: string, texto: string) => pagina.locator(seletor, { hasText: texto }).getByRole('button', { name: '🔗 Link' });
 
     // Parte do padrão, mesmo que uma execução anterior tenha parado no meio.
-    page.once('dialog', d => d.accept());
     await page.getByRole('button', { name: 'Voltar ao padrão' }).click();
+    await confirmarNaTela(page);
     const salvar = page.getByRole('button', { name: 'Salvar' });
     if (await salvar.isEnabled()) {
       await salvar.click();
@@ -57,8 +57,8 @@ test.describe('Editor da página inicial: links', () => {
 
     // Voltar ao padrão: a vantagem da loja deixa de ser link.
     await page.goto('/editar/inicio');
-    page.once('dialog', d => d.accept());
     await page.getByRole('button', { name: 'Voltar ao padrão' }).click();
+    await confirmarNaTela(page);
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByText('Página salva')).toBeVisible();
     await page.goto('/');

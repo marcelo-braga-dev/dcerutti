@@ -7,6 +7,7 @@ import { ComTema } from '@/tema/ComTema';
 import { DialogoLink, ProvedorEdicao, reduzirFoto, type GrupoDestinos } from '@/Components/loja/Editavel';
 import { PaginaInicial, type DadosInicio } from '@/Components/loja/PaginaInicial';
 import { CONTEUDO_INICIO_VAZIO, linkDe, normalizarConteudo, type CampoImagem, type ConteudoInicio } from '@/lib/conteudo-inicio';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 /**
  * Editor visual da página inicial (porta de src/components/loja/editor-inicio.tsx): barra fixa com Desfazer, Voltar ao
@@ -92,7 +93,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos }: { d
           {mudou && !aviso && <Typography sx={{ fontSize: 12, color: 'marca.areia' }}>Alterações não salvas</Typography>}
           <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
             <Button onClick={() => recomecar(salvo)} disabled={!mudou || salvando} sx={claro}>Desfazer</Button>
-            <Button onClick={() => { if (confirm('Voltar todos os textos, fotos, links e seções ao padrão? Vale ao salvar.')) recomecar(CONTEUDO_INICIO_VAZIO); }} disabled={salvando} sx={claro}>Voltar ao padrão</Button>
+            <Button onClick={async () => { if (await pedirConfirmacao({ titulo: 'Voltar a página ao padrão?', texto: 'Textos, fotos, links e seções voltam ao padrão. Só vale quando você salvar.', acao: 'Voltar ao padrão' })) recomecar(CONTEUDO_INICIO_VAZIO); }} disabled={salvando} sx={claro}>Voltar ao padrão</Button>
             <Button component="a" href="/" target="_blank" rel="noopener" variant="outlined" sx={{ ...claro, borderColor: 'rgba(246,242,236,.25)' }}>Ver no site</Button>
             <Button onClick={salvar} disabled={!mudou || salvando || !!enviando} variant="contained" sx={{ borderRadius: 2.5, px: 3, bgcolor: '#ffd86b', color: 'marca.marrom-950', fontWeight: 700 }}>{salvando ? 'Salvando…' : 'Salvar'}</Button>
           </Stack>

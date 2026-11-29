@@ -93,7 +93,10 @@ class LojaController extends Controller
             }
             $frete = ['valor' => $valor, 'gratisAcima' => $gratis];
         }
-        $ceps = array_values(array_filter(array_map(fn ($c) => Telefone::formatarCep($c), preg_split('/[\s,;]+/', (string) $request->input('cepsCondicional')) ?: [])));
+        // Campo ausente na requisição: mantém a lista atual (nunca apaga os CEPs do condicional sem querer).
+        $ceps = $request->has('cepsCondicional')
+            ? array_values(array_filter(array_map(fn ($c) => Telefone::formatarCep($c), preg_split('/[\s,;]+/', (string) $request->input('cepsCondicional')) ?: [])))
+            : (array) $this->config->get('cepsCondicional');
         if (collect($ceps)->contains(fn ($c) => strlen($c) !== 9)) {
             $erros['cepsCondicional'] = 'Cada CEP precisa ter 8 números.';
         }

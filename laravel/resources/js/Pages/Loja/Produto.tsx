@@ -1,9 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
-import { Add, Check, ChatBubbleOutlined, HomeOutlined, LocalOfferOutlined, LocalShippingOutlined, ShoppingBagOutlined, VerifiedOutlined, WhatsApp } from '@mui/icons-material';
+import { Add, Check, ChatBubbleOutlined, HomeOutlined, LocalOfferOutlined, LocalShippingOutlined, NotificationsActiveOutlined, ShoppingBagOutlined, VerifiedOutlined, WhatsApp } from '@mui/icons-material';
 import LojaLayout from '@/Layouts/LojaLayout';
 import { Galeria } from '@/Components/loja/Galeria';
+import { GuiaMedidas, temGuia } from '@/Components/loja/GuiaMedidas';
+import { VistosRecentemente } from '@/Components/loja/VistosRecentemente';
 import { BotaoFavorito } from '@/Components/loja/Favoritos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { BolinhaCor, estiloTitulo, FotoCheia, Vitrine, type Cartao } from '@/Components/loja/Vitrine';
@@ -13,11 +15,12 @@ import { brl, descontoPct } from '@/lib/dinheiro';
 import { rastrear } from '@/lib/rastro';
 import { sacola } from '@/lib/sacola';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { postJson } from '@/lib/http';
 
-type Props = { produto: ProdutoCatalogo; atendimento: { nome: string; telefone: string }; combina: Cartao[]; mais: Cartao[] };
+type Props = { produto: ProdutoCatalogo; atendimento: { nome: string; telefone: string }; combina: Cartao[]; mais: Cartao[]; avisos?: number[]; cliente?: boolean; grupo?: string };
 
 /** Página da peça (porta de src/app/(loja)/produto/[referencia]/page.tsx). */
-export default function Produto({ produto: p, atendimento, combina, mais }: Props) {
+export default function Produto({ produto: p, atendimento, combina, mais, avisos = [], cliente = false, grupo = '' }: Props) {
   const { loja } = usePage().props;
   const desconto = descontoPct(p.preco, p.precoCheio);
   const cores = p.cores ?? [];
@@ -84,7 +87,7 @@ export default function Produto({ produto: p, atendimento, combina, mais }: Prop
               </Box>
             )}
 
-            <Comprar p={p} atendimento={atendimento} />
+            <Comprar p={p} atendimento={atendimento} avisos={avisos} cliente={cliente} grupo={grupo} />
 
             <Box component="ul" sx={{ m: 0, p: 2, listStyle: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 2, rowGap: 2, borderRadius: 4, bgcolor: 'background.default' }}>
               <Vantagem icone={<HomeOutlined />} titulo="Prove em casa">Em {loja?.cidadeCondicional}, pague só o que ficar.</Vantagem>
@@ -106,6 +109,7 @@ export default function Produto({ produto: p, atendimento, combina, mais }: Prop
         </Box>
         <Box sx={{ display: 'grid', gap: 10, mt: { xs: 10, sm: 14 }, '& > *': { minWidth: 0 } }}>
           <Vitrine titulo="Combine com" sobre="Para completar o look" produtos={combina} parcelas={parcelas} />
+          <VistosRecentemente atual={{ referencia: p.referencia, nome: titulo, preco: p.preco, precoCheio: p.precoCheio, imagem: p.imagens[0] ?? null }} />
           <Vitrine titulo={`Mais ${p.categoria.toLowerCase()}`} sobre="Você também pode gostar" produtos={mais} parcelas={parcelas} link={`/catalogo?categoria=${p.categoriaSlug}`} />
         </Box>
       </Box>
@@ -114,8 +118,40 @@ export default function Produto({ produto: p, atendimento, combina, mais }: Prop
 }
 
 
+/** "Avise-me quando chegar" (docs/31, L4): a cliente marca os tamanhos esgotados; a vendedora dela é avisada quando voltarem. */
+function AviseMe({ variantes, iniciais }: { variantes: ProdutoCatalogo['variantes']; iniciais: number[] }) {
+  const [marcados, setMarcados] = useState(() => new Set(iniciais));
+  const [erro, setErro] = useState(false);
+  if (!variantes.length) return null;
+  const alternar = (id: number) => {
+    const antes = new Set(marcados);
+    const depois = new Set(marcados);
+    if (depois.has(id)) depois.delete(id); else depois.add(id);
+    setMarcados(depois);
+    setErro(false);
+    const voltar = () => { setMarcados(antes); setErro(true); };
+    postJson<{ aviso?: boolean } | null>(`/avise-me/${id}`, {}).then(r => { if (typeof r?.aviso !== 'boolean') voltar(); }, voltar);
+  };
+  return (
+    <Box sx={{ mt: 2, p: 1.5, borderRadius: 2, bgcolor: 'marca.bege' }}>
+      <Typography sx={{ fontSize: 14, fontWeight: 700, color: 'marca.marrom-950', display: 'flex', alignItems: 'center', gap: 0.75 }}>
+        <NotificationsActiveOutlined sx={{ fontSize: 18 }} />Acabou o seu tamanho? Avise-me quando chegar
+      </Typography>
+      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
+        {variantes.map(v => {
+          const on = marcados.has(v.id);
+          return <Chip key={v.id} label={on ? `${v.tamanho} · vou avisar` : v.tamanho} icon={on ? <Check /> : undefined} onClick={() => alternar(v.id)} aria-pressed={on} color={on ? 'primary' : 'default'} variant={on ? 'filled' : 'outlined'} sx={{ fontWeight: 700, bgcolor: on ? undefined : 'background.paper' }} />;
+        })}
+      </Stack>
+      <Typography variant="caption" color={erro ? 'error' : 'text.secondary'} sx={{ display: 'block', mt: 1 }} role={erro ? 'alert' : undefined}>
+        {erro ? 'Não deu para salvar agora. Tente de novo.' : marcados.size ? 'Assim que voltar ao estoque, quem te atende chama você no WhatsApp.' : 'Toque no tamanho e quem te atende chama você no WhatsApp quando voltar.'}
+      </Typography>
+    </Box>
+  );
+}
+
 /** Tamanho e "Adicionar à sacola"; no celular, barra fixa com o preço e o botão. */
-function Comprar({ p, atendimento }: { p: ProdutoCatalogo; atendimento: { nome: string; telefone: string } }) {
+function Comprar({ p, atendimento, avisos, cliente, grupo }: { p: ProdutoCatalogo; atendimento: { nome: string; telefone: string }; avisos: number[]; cliente: boolean; grupo: string }) {
   const [tamanho, setTamanho] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
   const [destacar, setDestacar] = useState(false);
@@ -157,6 +193,8 @@ function Comprar({ p, atendimento }: { p: ProdutoCatalogo; atendimento: { nome: 
           })}
         </Stack>
         {escolhida?.codigoInterno && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Cód. {escolhida.codigoInterno}</Typography>}
+        {temGuia(grupo) && <Box sx={{ mt: 1 }}><GuiaMedidas grupo={grupo} genero={p.genero} tamanhos={p.variantes.map(v => v.tamanho)} /></Box>}
+        {cliente && <AviseMe variantes={p.variantes.filter(v => v.disponivel <= 0)} iniciais={avisos} />}
         <Box component="a" href={duvida} target="_blank" rel="noopener" sx={{ mt: 1.5, display: 'inline-flex', alignItems: 'center', gap: 0.75, fontSize: 14, color: 'marca.marrom-950' }}>
           <WhatsApp sx={{ fontSize: 18, color: 'whatsapp.main' }} />Dúvida no tamanho? Pergunte a {primeiroNome}
         </Box>

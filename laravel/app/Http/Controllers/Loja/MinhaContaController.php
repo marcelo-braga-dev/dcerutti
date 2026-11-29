@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Atendimento;
 use App\Models\AtendimentoItem;
 use App\Models\AtendimentoRegistro;
+use App\Models\AvisoEstoque;
 use App\Models\Cliente;
 use App\Models\Cobranca;
 use App\Models\Favorito;
@@ -16,6 +17,7 @@ use App\Models\PosVendaContato;
 use App\Models\Produto;
 use App\Models\Sugestao;
 use App\Models\User;
+use App\Models\Variante;
 use App\Queries\Cupons;
 use App\Queries\Loja;
 use App\Services\Catalogo;
@@ -256,6 +258,28 @@ class MinhaContaController extends Controller
         Favorito::query()->insert(['clienteId' => $clienteId, 'produtoId' => $produtoId, 'criadoEm' => now()->format('Y-m-d H:i:s.v')]);
 
         return response()->json(['favorito' => true]);
+    }
+
+    /** "Avise-me quando chegar" (docs/31, L4): liga ou desliga o aviso de um tamanho esgotado. */
+    public function alternarAviso(Request $request, int $varianteId): JsonResponse
+    {
+        $clienteId = Loja::ehCliente($request->user()) ? Cliente::query()->where('userId', $request->user()->id)->value('id') : null;
+        if (! $clienteId) {
+            return response()->json(null, 403);
+        }
+        $aberto = AvisoEstoque::query()->where('clienteId', $clienteId)->where('varianteId', $varianteId)->first();
+        if ($aberto && ! $aberto->avisadoEm) {
+            $aberto->delete();
+
+            return response()->json(['aviso' => false]);
+        }
+        if (! Variante::query()->whereKey($varianteId)->whereHas('produto', fn ($q) => $q->where('ativo', true))->exists()) {
+            return response()->json(null, 404);
+        }
+        // Já avisada antes e esgotou de novo: o mesmo registro volta a valer.
+        AvisoEstoque::query()->updateOrCreate(['clienteId' => $clienteId, 'varianteId' => $varianteId], ['avisadoEm' => null, 'criadoEm' => now()]);
+
+        return response()->json(['aviso' => true]);
     }
 
     public function cupons(Request $request): Response

@@ -11,6 +11,7 @@ import { getJson } from '@/lib/http';
 import { plural, textoCancelamento, valoresDoPedido } from '@/lib/pedido';
 import { sacola, type ItemSacola } from '@/lib/sacola';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Item = { id: number; nome: string; tamanho: string; cor: string | null; imagem: string | null; quantidade: number; precoUnitario: number; descontoCupom: number; situacao: 'pendente' | 'vendido' | 'devolvido' };
 type Pedido = {
@@ -68,15 +69,15 @@ function CartaoPedido({ p }: { p: Pedido }) {
   const v = valoresDoPedido(p);
   const fechado = p.tipo === 'condicional' && p.status === 'confirmado';
   const cancelamento = p.status === 'cancelado' ? textoCancelamento(p.motivoCancelamento, true) : null;
-  const cancelar = () => {
-    if (confirm(`Cancelar ${p.codigo}? As peças voltam a ficar disponíveis.`)) router.post(`/minha-conta/pedidos/${p.id}/cancelar`, {}, { preserveScroll: true });
+  const cancelar = async () => {
+    if (await pedirConfirmacao({ titulo: `Cancelar o pedido ${p.codigo}?`, texto: 'As peças voltam a ficar disponíveis e a loja é avisada.', acao: 'Cancelar pedido', cancelar: 'Manter pedido', perigo: true })) router.post(`/minha-conta/pedidos/${p.id}/cancelar`, {}, { preserveScroll: true });
   };
   return (
     <Box component="article" sx={{ minWidth: 0, bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: 5, overflow: 'hidden' }}>
       <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, px: 2.5, py: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Stack direction="row" useFlexGap sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
           <Typography sx={{ fontWeight: 800, fontSize: 18 }}>{p.codigo}</Typography>
-          <EtiquetaTipo tipo={p.tipo} /><EtiquetaStatus status={p.status} />
+          <EtiquetaTipo tipo={p.tipo} /><EtiquetaStatus status={p.status} cliente />
           {p.pagamentoSituacao === 'pago' && <Etiqueta cor="oliva">Pago</Etiqueta>}
           {p.pagamentoSituacao === 'estornado' && <Etiqueta cor="cinza">Pagamento devolvido</Etiqueta>}
         </Stack>

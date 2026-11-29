@@ -3,6 +3,7 @@ import { Alert, Box, Button, Card, Checkbox, FormControlLabel, Stack, TextField,
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
 import { VARIAVEIS_RESPOSTA } from '@/lib/atendimento';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Resposta = { id: number; titulo: string; texto: string; usuarioId: string | null };
 
@@ -17,7 +18,7 @@ function FormResposta({ r, gestor }: { r?: Resposta; gestor: boolean }) {
       {e.erro && <Alert severity="error">{e.erro}</Alert>}
       <Stack direction="row" spacing={1}>
         <Button type="submit" variant={r ? 'outlined' : 'contained'} loading={form.processing}>{r ? 'Salvar' : 'Criar resposta'}</Button>
-        {r && <Button color="error" onClick={() => { if (confirm(`Apagar a resposta "${r.titulo}"?`)) router.delete(`/painel/atendimento/respostas/${r.id}`, { preserveScroll: true }); }}>Apagar</Button>}
+        {r && <Button color="error" onClick={async () => { if (await pedirConfirmacao({ titulo: `Apagar a resposta "${r.titulo}"?`, texto: 'Ela some da lista de respostas prontas da equipe.', acao: 'Apagar', perigo: true })) router.delete(`/painel/atendimento/respostas/${r.id}`, { preserveScroll: true }); }}>Apagar</Button>}
       </Stack>
     </Stack>
   );

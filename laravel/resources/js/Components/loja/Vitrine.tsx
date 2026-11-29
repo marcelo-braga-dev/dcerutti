@@ -20,9 +20,23 @@ export const estiloRotulo = { fontSize: '0.66rem', fontWeight: 700, letterSpacin
 const linkSemEstilo = { color: 'inherit', textDecoration: 'none' } as const;
 
 /** Foto 3:4 que cobre o espaço; sem foto, o fundo bege com "Sem foto". */
-export function FotoCheia({ src, alt = '', sx, className, prioridade = false }: { src?: string | null; alt?: string; sx?: object; className?: string; prioridade?: boolean }) {
+/**
+ * Tamanhos menores da foto de produto (docs/31, L3): /arquivos/produtos/X/nome.webp também existe em -400 e -800
+ * (o servidor entrega a original quando o tamanho ainda não foi gerado). Fotos de fora ficam sem srcset.
+ */
+export function srcSetDe(src: string | null | undefined): string | undefined {
+  if (!src || !/^\/arquivos\/produtos\/.+\.webp$/.test(src) || /-\d{3,4}\.webp$/.test(src)) return undefined;
+  const base = src.slice(0, -5);
+  return `${base}-400.webp 400w, ${base}-800.webp 800w, ${src} 1600w`;
+}
+
+/** Larguras típicas: cartão da grade/trilho. A galeria e as miniaturas passam o próprio `sizes`. */
+const TAMANHOS_CARTAO = '(min-width: 1200px) 24vw, (min-width: 900px) 31vw, (min-width: 600px) 40vw, 64vw';
+
+export function FotoCheia({ src, alt = '', sx, className, prioridade = false, sizes = TAMANHOS_CARTAO }: { src?: string | null; alt?: string; sx?: object; className?: string; prioridade?: boolean; sizes?: string }) {
   if (!src) return <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', bgcolor: 'marca.bege', color: 'text.secondary', fontSize: 12, ...sx }}>Sem foto</Box>;
-  return <Box component="img" className={className} src={src} alt={alt} loading={prioridade ? 'eager' : 'lazy'} decoding="async" {...(prioridade ? { fetchPriority: 'high' } : {})} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', ...sx }} />;
+  const srcSet = srcSetDe(src);
+  return <Box component="img" className={className} src={src} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt} loading={prioridade ? 'eager' : 'lazy'} decoding="async" {...(prioridade ? { fetchPriority: 'high' } : {})} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', ...sx }} />;
 }
 
 /** Bolinha de uma cor: o tom aproximado, a estampa ou, sem tom conhecido, a foto da peça. */

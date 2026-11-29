@@ -7,6 +7,7 @@ import { SeletorMes } from '@/Components/ui/SeletorMes';
 import { comFiltros } from '@/lib/url';
 import { formatarData } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Venda = { id: string; data: string; valor: number; observacao: string | null; pedidoId: string | null; cliente: { id: string; nome: string } | null; pedido: { id: string; codigo: string } | null; vendedor: { id: string; nome: string } };
 type Props = { mes: string; atual: string; vendas: Venda[]; vendedores: { id: string; nome: string; total: number }[]; vendedor: { id: string; nome: string } | null };
@@ -16,7 +17,7 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor }: Pro
   const gestor = usePage().props.usuario?.papel === 'gestor';
   const total = vendas.reduce((a, v) => a + v.valor, 0);
   const url = (mudar: Record<string, string | null>) => comFiltros('/painel/vendas', { mes: mes === atual ? null : mes, vendedor: vendedor?.id ?? null }, mudar);
-  const excluir = (id: string) => { if (confirm('Excluir esta venda manual?')) router.delete(`/painel/vendas/${id}`, { preserveScroll: true }); };
+  const excluir = async (id: string) => { if (await pedirConfirmacao({ titulo: 'Excluir esta venda manual?', texto: 'Ela sai das vendas do mês e da meta.', acao: 'Excluir venda', perigo: true })) router.delete(`/painel/vendas/${id}`, { preserveScroll: true }); };
   return (
     <PainelLayout>
       <Head title="Vendas" />

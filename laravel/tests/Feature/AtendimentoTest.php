@@ -102,7 +102,7 @@ class AtendimentoTest extends TestCase
     public function test_etapas_e_fila_de_hoje(): void
     {
         $a = $this->novo($this->vendedora, ['telefone' => '49988112244']);
-        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Index')->has('novos', 1)->has('retornos', 0));
+        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Index')->has('atendimentos', 1)->where('atendimentos.0.hoje', true)->has('posVenda')->has('pedidos')->has('sugestoes'));
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'proposta'])->assertSessionHasErrors(['proximoContato' => 'Marque a data do próximo contato.']);
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'perdido'])->assertSessionHasErrors('motivoPerda');
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'ganho', 'proximoContato' => Datas::dia()])->assertSessionHasErrors(['erro' => 'Esta etapa vem do pedido.']);
@@ -115,9 +115,34 @@ class AtendimentoTest extends TestCase
         $this->assertEquals($primeiro, $a->primeiroContatoEm);
         $this->assertSame('em_conversa', $a->etapa->value);
         $this->assertSame(2, AtendimentoRegistro::query()->whereIn('tipo', ['contato_whatsapp', 'contato_direct'])->count());
-        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->has('novos', 0)->has('retornos', 0));
+        // Já falou hoje: sai da fila (o retorno fica para amanhã).
+        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->where('atendimentos.0.hoje', false)->where('atendimentos.0.etapa', 'em_conversa'));
         $this->actingAs($this->vendedora)->post("/painel/atendimento/{$a->id}/etapa", ['etapa' => 'perdido', 'motivoPerda' => 'preco'])->assertSessionHasNoErrors();
         $this->assertNotNull($a->fresh()->fechadoEm);
+    }
+
+    public function test_quadro_por_etapa_com_fila_de_hoje_e_escopo(): void
+    {
+        $novo = $this->novo($this->vendedora, ['nome' => 'Clarice Nova', 'telefone' => '49988110001']);
+        $conversa = $this->novo($this->vendedora, ['nome' => 'Bruna Conversa', 'telefone' => '49988110002']);
+        $this->actingAs($this->vendedora)->post("/painel/atendimento/{$conversa->id}/etapa", ['etapa' => 'proposta', 'proximoContato' => Datas::somarDiaIso(3)])->assertSessionHasNoErrors();
+        $perdido = $this->novo($this->vendedora, ['nome' => 'Dora Perdida', 'telefone' => '49988110003']);
+        $this->actingAs($this->vendedora)->post("/painel/atendimento/{$perdido->id}/etapa", ['etapa' => 'perdido', 'motivoPerda' => 'preco'])->assertSessionHasNoErrors();
+        $antigo = $this->novo($this->vendedora, ['nome' => 'Eva Antiga', 'telefone' => '49988110004']);
+        $antigo->update(['etapa' => 'perdido', 'motivoPerda' => 'preco', 'fechadoEm' => now()->subDays(10)]);
+
+        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Index')
+            ->has('atendimentos', 3)
+            ->where('atendimentos', fn ($l) => collect($l)->firstWhere('id', $novo->id)['hoje'] === true
+                && collect($l)->firstWhere('id', $conversa->id)['etapa'] === 'proposta' && collect($l)->firstWhere('id', $conversa->id)['hoje'] === false
+                && collect($l)->firstWhere('id', $perdido->id)['etapa'] === 'perdido' && ! collect($l)->contains('id', $antigo->id)));
+
+        $outra = User::factory()->vendedor()->create();
+        $this->actingAs($outra)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->has('atendimentos', 0)->has('vendedores', 0));
+        $this->actingAs($this->gestora)->get('/painel/atendimento?vendedor='.$outra->id)->assertInertia(fn (AssertableInertia $p) => $p->has('atendimentos', 0)->where('filtros.vendedor', $outra->id));
+        $this->actingAs($this->gestora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->has('atendimentos', 3));
+        // O endereço antigo do quadro leva à página única.
+        $this->actingAs($this->gestora)->get('/painel/atendimento/quadro?vendedor='.$outra->id)->assertRedirect('/painel/atendimento?vendedor='.$outra->id);
     }
 
     public function test_vira_pedido_uma_vez_e_a_venda_fica_com_a_carteira(): void

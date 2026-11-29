@@ -12,6 +12,8 @@ import {
 import { ComTema } from '@/tema/ComTema';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
 import { menuDoPainel, paginaAtiva, type ItemMenu, type Pagina } from '@/lib/menu-painel';
+import { BuscaPainel } from '@/Components/painel/BuscaPainel';
+import { ETAPAS } from '@/lib/etapa-pedido';
 
 const ICONES: Record<string, typeof Home> = {
   inicio: Home, caixa: PointOfSale, atendimento: SupportAgent, pedidos: ReceiptLong, clientes: Groups, divulgacao: Campaign,
@@ -23,6 +25,14 @@ const LARGURA = 256;
 const RECOLHIDA = 76;
 
 /** Painel da equipe (D-35): menu lateral com grupos e submenus, recolhível no computador e em gaveta no celular. */
+/** Contador de pedidos novos (docs/31): na cor do "Novo" dos pedidos, com um anel que pulsa para chamar a atenção. */
+const estiloUrgente = {
+  bgcolor: ETAPAS.novo.cor.forte, color: '#fff', boxShadow: `0 0 0 0 ${ETAPAS.novo.cor.forte}`,
+  animation: 'contadorUrgente 1.8s ease-out infinite',
+  '@keyframes contadorUrgente': { '0%': { boxShadow: '0 0 0 0 rgba(47,111,196,.75)' }, '70%': { boxShadow: '0 0 0 7px rgba(47,111,196,0)' }, '100%': { boxShadow: '0 0 0 0 rgba(47,111,196,0)' } },
+  '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
+} as const;
+
 export default function PainelLayout({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNode; children: ReactNode }) {
   return (
     <ComTema area="painel">
@@ -42,7 +52,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
   const [perfil, setPerfil] = useState<HTMLElement | null>(null);
   const [recolhida, setRecolhida] = useState(!!menuRecolhido);
   const gestor = usuario?.papel === 'gestor';
-  const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos });
+  const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0 });
   const ativo = paginaAtiva(menu, caminho);
   // Grupos abertos: o da página aberta sempre abre ao chegar; os outros ficam como a pessoa deixou (no navegador).
   const [abertos, setAbertos] = useState<Set<string>>(() => new Set([...lerGrupos(), ...(ativo?.item.filhos ? [ativo.item.chave] : [])]));
@@ -54,6 +64,18 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
     return novo;
   });
   const [flutuante, setFlutuante] = useState<{ item: ItemMenu; ancora: HTMLElement } | null>(null);
+  const [busca, setBusca] = useState(false);
+  // Atalhos (docs/31, P9), fora de campos de texto: "/" busca, "n" novo pedido.
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      const alvo = e.target as HTMLElement;
+      if (e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test(alvo.tagName) || alvo.isContentEditable || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      if (e.key === '/') { e.preventDefault(); setBusca(true); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); router.visit('/painel/pedidos/novo'); }
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
   const estreita = computador && recolhida;
   const largura = estreita ? RECOLHIDA : LARGURA;
   // Recolher lembra pelo cookie: a próxima página já vem do servidor do jeito certo, sem piscar.
@@ -83,18 +105,18 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
     const Icone = ICONES[i.icone] ?? Home;
     return (
       <ListItemIcon sx={{ minWidth: compacto ? 0 : 38, color: 'inherit' }}>
-        <Badge color="secondary" badgeContent={i.contador} invisible={!mostrarContador || !i.contador} max={99}><Icone fontSize="small" /></Badge>
+        <Badge color="secondary" badgeContent={i.contador} invisible={!mostrarContador || !i.contador} max={99} sx={i.urgente ? { '& .MuiBadge-badge': { ...estiloUrgente, fontWeight: 800 } } : undefined}><Icone fontSize="small" /></Badge>
       </ListItemIcon>
     );
   };
-  const contador = (n?: number) => (n ? <Box component="span" sx={{ ml: 1, minWidth: 22, height: 20, px: 0.75, borderRadius: 99, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: 11, fontWeight: 700, display: 'inline-grid', placeItems: 'center' }}>{n > 99 ? '99+' : n}</Box> : null);
+  const contador = (n?: number, urgente = false) => (n ? <Box component="span" title={urgente ? `${n} ${n === 1 ? 'pedido novo' : 'pedidos novos'}` : undefined} sx={{ ml: 1, minWidth: 22, height: 20, px: 0.75, borderRadius: 99, bgcolor: 'secondary.main', color: 'secondary.contrastText', fontSize: 11, fontWeight: 700, display: 'inline-grid', placeItems: 'center', ...(urgente ? { ...estiloUrgente, fontWeight: 800 } : {}) }}>{n > 99 ? '99+' : n}</Box> : null);
   const linkPagina = (p: Pagina, filho: boolean) => {
     const atual = ativo?.pagina.href === p.href;
     return (
       <ListItemButton key={p.href} href={p.href} selected={atual} aria-current={atual ? 'page' : undefined}
         sx={{ ...corItem, ...(filho ? { pl: 6.25, py: 0.6, minHeight: 36, color: atual ? 'primary.contrastText' : 'rgba(246,242,236,.78)', '&.Mui-selected': { bgcolor: 'rgba(255,255,255,.12)', fontWeight: 600 }, position: 'relative', '&::before': { content: '""', position: 'absolute', left: 30, top: 0, bottom: 0, width: '1px', bgcolor: 'rgba(255,255,255,.14)' }, ...(atual ? { '&::after': { content: '""', position: 'absolute', left: 29, top: 8, bottom: 8, width: 3, borderRadius: 2, bgcolor: 'secondary.light' } } : {}) } : {}) }}>
         <ListItemText primary={p.rotulo} slotProps={{ primary: { sx: { fontSize: filho ? 13.5 : 14, fontWeight: atual ? 600 : 400 } } }} />
-        {contador(p.contador)}
+        {contador(p.contador, p.urgente)}
       </ListItemButton>
     );
   };
@@ -130,7 +152,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
           sx={{ ...corItem, ...(temAtivo && !aberto ? { bgcolor: 'rgba(255,255,255,.08)' } : {}) }}>
           {icone(i, false, false)}
           <ListItemText primary={i.rotulo} slotProps={{ primary: { sx: { fontSize: 14, fontWeight: temAtivo ? 600 : 400 } } }} />
-          {!aberto && contador(i.contador)}
+          {!aberto && contador(i.contador, i.urgente)}
           <ExpandMore sx={{ fontSize: 18, ml: 0.5, opacity: 0.7, transition: 'transform .25s', transform: aberto ? 'rotate(180deg)' : 'none' }} />
         </ListItemButton>
         <Collapse in={aberto} timeout="auto" unmountOnExit>
@@ -203,14 +225,26 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
           <Toolbar sx={{ gap: 1 }}>
             {!computador && <IconButton ref={botaoMenu} edge="start" onClick={() => setAberta(true)} aria-label="Menu"><MenuIcone /></IconButton>}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              {ativo?.item.filhos && <Typography noWrap sx={{ fontSize: 11, fontWeight: 600, letterSpacing: 0.8, textTransform: 'uppercase', color: 'text.secondary', lineHeight: 1.2, display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.25 }}>{ativo.item.rotulo}<ChevronRight sx={{ fontSize: 14 }} />{ativo.pagina.rotulo}</Typography>}
-              <Typography variant="h6" component="div" sx={{ fontSize: 18, lineHeight: 1.25 }} noWrap>{titulo ?? ativo?.pagina.rotulo ?? 'Painel'}</Typography>
+              {/* Cabeçalho único (docs/31, P1): aqui só o caminho; o título grande fica na página. */}
+              <Box component="nav" aria-label="Caminho" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, fontSize: 14, color: 'text.secondary' }}>
+                {ativo?.item.filhos && <><Box component="span" sx={{ whiteSpace: 'nowrap', display: { xs: 'none', sm: 'inline' } }}>{ativo.item.rotulo}</Box><ChevronRight sx={{ fontSize: 16, display: { xs: 'none', sm: 'inline' } }} /></>}
+                <Box component="span" sx={{ color: 'text.primary', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{titulo ?? ativo?.pagina.rotulo ?? 'Painel'}</Box>
+              </Box>
             </Box>
-            <Box component="form" role="search" onSubmit={e => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); router.get('/painel/busca', { q: String(q ?? '') }); }} sx={{ display: { xs: 'none', md: 'block' } }}>
-              <InputBase name="q" placeholder="Buscar cliente, pedido ou peça…" inputProps={{ 'aria-label': 'Buscar' }} startAdornment={<Search fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />}
-                sx={{ width: 300, px: 1.5, py: 0.5, borderRadius: 99, bgcolor: 'background.default', border: 1, borderColor: 'divider', fontSize: 14 }} />
+            <Box component="button" type="button" onClick={() => setBusca(true)} aria-label="Buscar no painel" aria-keyshortcuts="/"
+              sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1, width: 300, height: 38, px: 1.5, borderRadius: 99, border: 1, borderColor: 'divider', bgcolor: 'background.default', color: 'text.secondary', fontFamily: 'inherit', fontSize: 14, cursor: 'text', '&:hover': { borderColor: 'text.secondary' } }}>
+              <Search fontSize="small" /><Box component="span" sx={{ flex: 1, textAlign: 'left' }}>Buscar cliente, pedido ou peça…</Box>
+              <Box component="kbd" sx={{ fontFamily: 'inherit', fontSize: 11, px: 0.75, border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper' }}>/</Box>
             </Box>
-            {!computador && <IconButton href="/painel/busca" aria-label="Buscar"><Search /></IconButton>}
+            {!computador && <IconButton onClick={() => setBusca(true)} aria-label="Buscar no painel"><Search /></IconButton>}
+            {/* Pedidos novos sempre à vista na barra (fora da própria lista de pedidos). */}
+            {!!painel?.pendentes && caminho !== '/painel/pedidos/quadro' && (
+              <Button href="/painel/pedidos/quadro" variant="contained" aria-label={`${painel.pendentes} ${painel.pendentes === 1 ? 'pedido novo' : 'pedidos novos'} para confirmar`}
+                sx={{ flexShrink: 0, height: 36, px: { xs: 1.25, sm: 1.75 }, borderRadius: 99, gap: 1, bgcolor: ETAPAS.novo.cor.forte, color: '#fff', fontWeight: 700, whiteSpace: 'nowrap', boxShadow: 'none', '&:hover': { bgcolor: ETAPAS.novo.cor.texto, boxShadow: 'none' } }}>
+                <Box component="span" aria-hidden sx={{ position: 'relative', width: 9, height: 9, borderRadius: '50%', bgcolor: '#fff', '&::after': { content: '""', position: 'absolute', inset: 0, borderRadius: '50%', bgcolor: '#fff', animation: 'pedidoNovo 1.6s ease-out infinite' }, '@keyframes pedidoNovo': { '0%': { transform: 'scale(1)', opacity: 0.8 }, '100%': { transform: 'scale(2.8)', opacity: 0 } }, '@media (prefers-reduced-motion: reduce)': { '&::after': { animation: 'none' } } }} />
+                {painel.pendentes > 99 ? '99+' : painel.pendentes}<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{painel.pendentes === 1 ? ' pedido novo' : ' pedidos novos'}</Box>
+              </Button>
+            )}
             {acoes}
             <IconButton href="/painel/notificacoes" aria-label="Notificações">
               <Badge color="secondary" badgeContent={painel?.notificacoes} max={99}><Notifications /></Badge>
@@ -229,6 +263,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
             </Popover>
           </Toolbar>
         </AppBar>
+        <BuscaPainel aberta={busca} fechar={() => setBusca(false)} gestor={gestor} />
         <Box component="main" aria-busy={trocando} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
           {!trocando && children}
           {trocando && (

@@ -197,7 +197,7 @@ class Manutencao
     {
         Sugestao::query()->with('cliente:id,nome')->whereIn('status', ['enviada', 'vista', 'respondida'])->whereNotNull('enviadaEm')
             ->where('validaAte', '>', $agora)->where('validaAte', '<=', $agora->addDay())->take(200)->get()
-            ->each(fn ($s) => $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoVencendo, "Sugestão {$s->codigo} de {$s->cliente?->nome} vence nas próximas 24 h",
+            ->each(fn ($s) => $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoVencendo, "Condicional {$s->codigo} de {$s->cliente?->nome} vence nas próximas 24 h",
                 $s->vistaEm ? 'Ela viu e ainda não pediu: vale um lembrete.' : 'Ela ainda não abriu: vale um lembrete ou renovar.', "/painel/sugestoes/{$s->id}", "carrinho-vence:{$s->codigo}"));
     }
 

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Venda;
 use App\Queries\Equipe;
 use App\Queries\Navegacao;
+use App\Queries\Relatorios;
 use App\Services\Config;
 use App\Support\Datas;
 use App\Support\Escopo;
@@ -34,6 +35,8 @@ class InicioController extends Controller
 
         return Inertia::render('Painel/Inicio', [
             'mes' => $mes,
+            // Gráfico do mês: vendido por dia contra o mês anterior (docs/31, P5).
+            'serie' => ['atual' => Relatorios::serieDoMes($mes, $gestor ? null : $u->id), 'anterior' => Relatorios::serieDoMes(Datas::somarMeses($mes, -1), $gestor ? null : $u->id)],
             'ranking' => $vendedores->map(fn (User $v) => [
                 'id' => $v->id, 'nome' => $v->name, 'clientes' => $v->clientes_count, 'meta' => $metas[$v->id] ?? 0, 'valor' => $vendido[$v->id]['valor'] ?? 0, 'n' => $vendido[$v->id]['n'] ?? 0,
                 'numero' => $v->numeroPrincipal && $v->numeroPrincipal->status->value === 'ativo' ? ['apelido' => $v->numeroPrincipal->apelido, 'telefone' => $v->numeroPrincipal->telefone] : null,

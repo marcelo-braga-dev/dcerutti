@@ -7,6 +7,7 @@ import { formatarDataHora } from '@/lib/datas';
 import { ACOES, type Acao } from '@/lib/equipe';
 import { ROTULO_STATUS, situacaoVinculo, type StatusNumero } from '@/lib/numeros';
 import { formatarTelefone } from '@/lib/telefone';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Vinculo = { id: number; nome: string; conexao: string; inicioEm: string; fimEm: string | null; conectadoEm: string | null; desconectadoEm: string | null; motivoFim: string | null; vinculadoPor: string | null; encerradoPor: string | null };
 type Props = {
@@ -18,7 +19,7 @@ type Props = {
 export default function Numero({ numero: n, pedidos, atendendo, vinculos, usos }: Props) {
   const { flash, errors } = usePage().props as unknown as { flash: { sucesso: string | null }; errors: Record<string, string> };
   const abertos = vinculos.filter(v => !v.fimEm).length;
-  const status = (s: StatusNumero, pergunta?: string) => { if (!pergunta || confirm(pergunta)) router.post(`/painel/numeros/${n.id}/status`, { status: s }, { preserveScroll: true }); };
+  const status = async (s: StatusNumero, pergunta?: string) => { if (!pergunta || await pedirConfirmacao({ titulo: pergunta, acao: 'Confirmar' })) router.post(`/painel/numeros/${n.id}/status`, { status: s }, { preserveScroll: true }); };
   return (
     <PainelLayout>
       <Head title={n.apelido} />

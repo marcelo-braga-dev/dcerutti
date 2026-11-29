@@ -24,6 +24,7 @@ class ResultadosController extends Controller
         return Inertia::render('Painel/Resultados', [
             'mes' => $mes, 'atual' => $atual, 'tudo' => $tudo,
             'r' => Relatorios::resultados($periodo), 'cupons' => Relatorios::cupons($periodo),
+            'serie' => $tudo ? null : ['atual' => Relatorios::serieDoMes($mes), 'anterior' => Relatorios::serieDoMes(Datas::somarMeses($mes, -1))],
             'sugestoes' => $sugestoes->conversao($request->user(), $periodo[0] ?? null, $periodo[1] ?? null),
             'atendimento' => $config->get('atendimento.ligado') ? Relatorios::atendimento($periodo) : null,
         ]);

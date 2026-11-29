@@ -16,7 +16,7 @@ function FotoComZoom({ src, alt, primeira }: { src: string; alt: string; primeir
   };
   return (
     <Box onMouseMove={mover} onMouseLeave={() => setOrigem(null)} sx={{ position: 'absolute', inset: 0, overflow: 'hidden', cursor: { lg: 'zoom-in' } }}>
-      <FotoCheia src={src} alt={alt} prioridade={primeira}
+      <FotoCheia src={src} alt={alt} prioridade={primeira} sizes="(min-width: 1200px) 50vw, 100vw"
         sx={{ transition: origem ? 'transform .15s ease-out' : 'transform .45s cubic-bezier(.2,.8,.2,1)', transform: { lg: origem ? 'scale(1.9)' : 'none' }, transformOrigin: origem ?? 'center', ...(primeira ? { viewTransitionName: 'foto-peca' } : {}) }} />
     </Box>
   );
@@ -24,7 +24,7 @@ function FotoComZoom({ src, alt, primeira }: { src: string; alt: string; primeir
 
 const midia = (i: Item, nome: string, inteira: boolean, primeira: boolean) => (i.tipo === 'video'
   ? <Box component="video" src={i.src} poster={i.capa ?? undefined} controls playsInline muted loop sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: inteira ? 'contain' : 'cover', bgcolor: '#000' }} />
-  : inteira ? <FotoCheia src={i.src} alt={nome} sx={{ objectFit: 'contain' }} /> : <FotoComZoom src={i.src} alt={nome} primeira={primeira} />);
+  : inteira ? <FotoCheia src={i.src} alt={nome} sizes="100vw" sx={{ objectFit: 'contain' }} /> : <FotoComZoom src={i.src} alt={nome} primeira={primeira} />);
 
 const seta = { position: 'absolute', top: '50%', transform: 'translateY(-50%)', zIndex: 2, width: 44, height: 44, bgcolor: 'rgba(255,253,249,.9)', backdropFilter: 'blur(8px)', color: 'marca.marrom-950', boxShadow: '0 8px 20px -10px rgba(46,37,32,.5)', '&:hover': { bgcolor: 'background.paper' }, '&.Mui-disabled': { opacity: 0 } } as const;
 
@@ -48,7 +48,7 @@ export function Galeria({ imagens, videos, nome }: { imagens: string[]; videos: 
           {itens.map((i, n) => (
             <Box key={i.src} component="button" type="button" onClick={() => ir(n)} aria-label={`Ver ${i.tipo === 'video' ? 'vídeo' : 'foto'} ${n + 1}`} aria-current={n === atual}
               sx={{ position: 'relative', p: 0, border: 0, cursor: 'pointer', aspectRatio: '3 / 4', borderRadius: 3, overflow: 'hidden', bgcolor: 'marca.bege', flexShrink: 0, opacity: n === atual ? 1 : 0.6, outline: n === atual ? '2px solid' : '2px solid transparent', outlineColor: n === atual ? 'marca.marrom-950' : 'transparent', outlineOffset: 2, transition: 'opacity .25s, outline-color .25s', '&:hover': { opacity: 1 } }}>
-              <FotoCheia src={i.capa} />
+              <FotoCheia src={i.capa} sizes="88px" />
               {i.tipo === 'video' && <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#fff', bgcolor: 'rgba(0,0,0,.25)' }}><PlayArrow /></Box>}
             </Box>
           ))}

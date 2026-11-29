@@ -7,6 +7,7 @@ import { CabecalhoPagina } from '@/Components/ui/Basicos';
 import { formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { postJson } from '@/lib/http';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Regras = Record<string, { marca: string; ignorar: boolean }>;
 type Resumo = {
@@ -112,7 +113,7 @@ function Importador() {
     aplicarResumo(r.resumo);
   };
   const confirmar = async () => {
-    if (!envio || !confirm(`Importar a planilha "${envio.nomeOriginal}"? O estoque, os preços e os produtos do site vão seguir a planilha.`)) return;
+    if (!envio || !(await pedirConfirmacao({ titulo: `Importar a planilha "${envio.nomeOriginal}"?`, texto: 'O estoque, os preços e os produtos do site vão seguir a planilha.', acao: 'Importar' }))) return;
     setErro(null); setPendente(true);
     const r = await postJson<{ ok: true; resumo: Resumo } | { ok: false; erro: string }>('/painel/produtos/importar/confirmar', { id: envio.id, nomeOriginal: envio.nomeOriginal, regras }).catch(() => ({ ok: false as const, erro: 'Sem conexão.' }));
     setPendente(false);

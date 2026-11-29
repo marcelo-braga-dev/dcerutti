@@ -7,6 +7,7 @@ import { formatarCep, formatarTelefone } from '@/lib/telefone';
 import { linkWhatsApp } from '@/lib/whatsapp';
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Props = {
   conta: ResumoConta;
@@ -25,8 +26,8 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
   const campo = (nome: keyof typeof form.data, label: string, extra: object = {}) => (
     <TextField name={String(nome)} label={label} value={form.data[nome] as string} onChange={e => form.setData(nome, e.target.value as never)} error={!!form.errors[nome]} helperText={form.errors[nome]} {...extra} />
   );
-  const excluir = () => {
-    if (!confirm('Excluir sua conta e seus dados pessoais? Não dá para desfazer.')) return;
+  const excluir = async () => {
+    if (!(await pedirConfirmacao({ titulo: 'Excluir sua conta?', texto: 'Sua conta e seus dados pessoais são apagados. Não dá para desfazer.', acao: 'Excluir minha conta', cancelar: 'Manter conta', perigo: true }))) return;
     setExcluindo(true);
     router.delete('/minha-conta', { onFinish: () => setExcluindo(false) });
   };

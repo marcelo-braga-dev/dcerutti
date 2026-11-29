@@ -51,6 +51,31 @@ class PedidoController extends Controller
         ]);
     }
 
+    /**
+     * Quadro (kanban) dos pedidos: todos os em aberto, e os confirmados e cancelados dos últimos 7 dias. A coluna de cada
+     * cartão sai do status, do tipo e da situação do pagamento (resources/js/lib/etapa-pedido.ts).
+     */
+    public function quadro(Request $request, Config $config): Response
+    {
+        /** @var User $u */
+        $u = $request->user();
+        $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
+        $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
+        $base = fn () => Escopo::vendedor(Pedido::query(), $u)->when($vendedor, fn ($x) => $x->where('vendedorId', $vendedor->id))
+            ->with(['vendedor:id,name', 'itens:id,pedidoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom']);
+        $semana = now()->subDays(7);
+        $pedidos = $base()->where('status', 'pendente')->orderBy('criadoEm')->limit(300)->get()
+            ->concat($base()->where('status', 'confirmado')->where('confirmadoEm', '>=', $semana)->orderByDesc('confirmadoEm')->limit(60)->get())
+            ->concat($base()->where('status', 'cancelado')->where('canceladoEm', '>=', $semana)->orderByDesc('canceladoEm')->limit(60)->get());
+
+        return Inertia::render('Painel/Pedidos/Quadro', [
+            'pedidos' => $pedidos->map(fn (Pedido $p) => self::resumo($p))->values()->all(),
+            'vendedores' => $vendedores->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->values()->all(),
+            'filtros' => ['vendedor' => $vendedor?->id],
+            'diasExpiracao' => (int) $config->get('diasExpiracao'),
+        ]);
+    }
+
     private function clienteDoFiltro(User $u, ?string $id): ?Cliente
     {
         if (! $id) {

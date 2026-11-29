@@ -11,6 +11,10 @@ NODE_OPTIONS=--max-old-space-size=1536 npm run build
 php artisan down --retry=15 || true
 php artisan migrate --force
 php artisan optimize        # config, rotas, views e eventos em cache
+# Fotos servidas pelo nginx direto do disco (deploy/nginx.conf): public/arquivos aponta para a pasta de arquivos.
+ARMAZENAMENTO="$(grep '^ARMAZENAMENTO_DIR=' .env | cut -d= -f2-)"
+[ -n "$ARMAZENAMENTO" ] && [ -d "$ARMAZENAMENTO" ] && ln -sfn "$ARMAZENAMENTO" public/arquivos
+php artisan fotos:variantes # tamanhos de 400 e 800 px das fotos novas (rápido quando já existem)
 php artisan up
 php artisan queue:restart   # a fila (PM2) recarrega o código novo depois do job atual
 echo "Deploy concluído: $(git -C .. rev-parse --short HEAD)"

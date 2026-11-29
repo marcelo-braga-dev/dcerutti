@@ -6,7 +6,11 @@
  */
 
 /** Uma página do menu (item direto ou entrada de um submenu). */
-export type Pagina = { href: string; rotulo: string; contador?: number; telaPropria?: boolean };
+export type Pagina = {
+  href: string; rotulo: string; contador?: number; telaPropria?: boolean; urgente?: boolean;
+  /** Outro endereço que conta como esta página (a lista e o detalhe dos pedidos marcam "Pedidos", que abre o quadro). */
+  inclui?: string;
+};
 
 /** Item da coluna: direto (`href`) ou grupo com submenu (`filhos`). */
 export type ItemMenu = {
@@ -17,13 +21,15 @@ export type ItemMenu = {
   href?: string;
   filhos?: Pagina[];
   contador?: number;
+  /** O contador pede atenção já (pedidos novos): cor própria e pulsando. */
+  urgente?: boolean;
   /** Abre uma tela própria, fora do painel (o caixa). */
   telaPropria?: boolean;
 };
 
 export type SecaoMenu = { titulo?: string; itens: ItemMenu[] };
 
-type Opcoes = { atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean };
+type Opcoes = { atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean; avisos?: number };
 
 const direto = (chave: string, href: string, rotulo: string, icone: string, extra: Partial<ItemMenu> = {}): ItemMenu => ({ chave, href, rotulo, icone, ...extra });
 
@@ -31,7 +37,8 @@ const direto = (chave: string, href: string, rotulo: string, icone: string, extr
 function grupo(chave: string, rotulo: string, icone: string, filhos: (Pagina | false | null | undefined)[]): ItemMenu {
   const lista = filhos.filter((f): f is Pagina => !!f);
   const contador = lista.reduce((t, f) => t + (f.contador ?? 0), 0);
-  return { chave, rotulo, icone, filhos: lista, ...(contador ? { contador } : {}) };
+  const urgente = lista.some(f => f.urgente && f.contador);
+  return { chave, rotulo, icone, filhos: lista, ...(contador ? { contador } : {}), ...(urgente ? { urgente } : {}) };
 }
 
 export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {}): SecaoMenu[] {
@@ -48,7 +55,8 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
       titulo: 'Dia a dia',
       itens: [
         grupo('vendas', 'Vendas', 'pedidos', [
-          { href: '/painel/pedidos', rotulo: 'Pedidos', contador: pendentes },
+          // Pedidos: o quadro (kanban) é a entrada; a lista abre por ele. Pedidos novos em destaque (cor do "Novo", pulsando).
+          { href: '/painel/pedidos/quadro', rotulo: 'Pedidos', contador: pendentes, urgente: true, inclui: '/painel/pedidos' },
           { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' },
           { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' },
           gestor && { href: '/painel/resultados', rotulo: 'Resultados e lucro' },
@@ -57,7 +65,8 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         ]),
         // docs/26: a fila do dia, a lista completa e as respostas prontas.
         ...(at ? [grupo('atendimento', 'Atendimento', 'atendimento', [
-          { href: '/painel/atendimento', rotulo: 'Fila de hoje', contador: at.fila },
+          // Quadro único (kanban) com a fila de hoje: o contador é o que pede ação hoje.
+          { href: '/painel/atendimento', rotulo: 'Quadro de atendimento', contador: at.fila, urgente: true },
           { href: '/painel/atendimento/lista', rotulo: 'Todos os atendimentos' },
           { href: '/painel/atendimento/novo', rotulo: 'Novo atendimento' },
           { href: '/painel/atendimento/respostas', rotulo: 'Respostas prontas' },
@@ -67,11 +76,13 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           { href: '/painel/clientes/novo', rotulo: 'Cadastrar cliente' },
           // docs/21: o que as clientes veem e procuram na loja.
           { href: '/painel/interesse', rotulo: 'Interesse na loja' },
+          // docs/31, L4: quem pediu aviso de tamanho esgotado (o contador é de peças que já voltaram).
+          { href: '/painel/avise-me', rotulo: 'Avise-me quando chegar', contador: o.avisos },
         ]),
         // D-27, docs/26: o que a equipe manda para atrair a cliente (sugestões, vitrines, cupons).
         grupo('divulgacao', 'Divulgação', 'divulgacao', [
-          { href: '/painel/sugestoes', rotulo: 'Sugestões' },
-          { href: '/painel/sugestoes/nova', rotulo: 'Nova sugestão' },
+          { href: '/painel/sugestoes', rotulo: 'Condicional' },
+          { href: '/painel/sugestoes/nova', rotulo: 'Novo condicional' },
           o.vitrines && { href: '/painel/vitrines', rotulo: 'Vitrines' },
           { href: '/painel/cupons', rotulo: 'Cupons' },
           gestor && { href: '/painel/cupons/campanhas', rotulo: 'Campanhas' },
@@ -116,13 +127,15 @@ export const casa = (href: string, caminho: string) => (href === '/painel' ? cam
 /**
  * Página do menu que corresponde ao endereço aberto, e o item (grupo ou direto) que a contém. O endereço mais específico
  * ganha: em /painel/pedidos/novo vale "Novo pedido", não "Pedidos"; em /painel/atendimento/equipe vale "Atendimento da
- * equipe" (Equipe), não "Fila de hoje" (Atendimento).
+ * equipe" (Equipe), não "Quadro de atendimento" (Atendimento).
  */
 export function paginaAtiva(menu: SecaoMenu[], caminho: string): { item: ItemMenu; pagina: Pagina } | null {
   let melhor: { item: ItemMenu; pagina: Pagina } | null = null;
+  let melhorHref = '';
   for (const s of menu)
     for (const i of s.itens)
       for (const p of i.filhos ?? (i.href ? [{ href: i.href, rotulo: i.rotulo }] : []))
-        if (casa(p.href, caminho) && (!melhor || p.href.length > melhor.pagina.href.length)) melhor = { item: i, pagina: p };
+        for (const h of [p.href, p.inclui])
+          if (h && casa(h, caminho) && (!melhor || h.length > melhorHref.length)) { melhor = { item: i, pagina: p }; melhorHref = h; }
   return melhor;
 }

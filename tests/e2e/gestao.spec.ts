@@ -4,11 +4,10 @@
  * Cada teste cria o que vai alterar (nomes com carimbo de tempo), então a suíte pode rodar de novo sem recriar o banco.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, SENHA } from './ajuda';
+import { confirmarNaTela, entrar, SENHA } from './ajuda';
 
 const carimbo = () => Date.now().toString(36).slice(-6).toUpperCase();
 const numero = (t: string | null) => Number((t ?? '').replace(/[^\d,-]/g, '').replace(',', '.'));
-const aceitarConfirmacao = (page: Page) => page.once('dialog', d => d.accept());
 /** Marca, categoria e gênero não têm valor padrão no formulário de produto: o gestor sempre escolhe. */
 const formTamanho = (page: Page) => page.locator('form', { has: page.locator('input[name=tamanho]') });
 const formEstoque = (page: Page) => page.locator('form', { has: page.locator('select[name=tipo]') });
@@ -96,7 +95,10 @@ test.describe('produtos (gestor)', () => {
     await page.selectOption('select[name=varianteId]', { index: 1 });
     await page.selectOption('select[name=tipo]', 'ajuste');
     await page.fill('input[name=quantidade]', '3');
+    // O aviso da entrada ainda pode estar na tela: espera a resposta do ajuste antes de recarregar.
+    const salvou = page.waitForResponse(r => /\/painel\/produtos\/\d+\/estoque$/.test(r.url()) && r.request().method() === 'POST');
     await formEstoque(page).getByRole('button', { name: 'Registrar' }).click();
+    await salvou;
     await expect(page.getByText('Estoque atualizado.')).toBeVisible();
     await page.reload();
     const historico = page.locator('section, div').filter({ has: page.getByRole('heading', { name: 'Histórico de estoque' }) }).last();
@@ -123,8 +125,8 @@ test.describe('produtos (gestor)', () => {
     await expect(page.getByText('Tamanho U adicionado.')).toBeVisible();
     expect((await page.request.get(`/produto/${ref}`)).status(), 'antes de excluir existe na loja').toBe(200);
 
-    aceitarConfirmacao(page);
     await page.getByRole('button', { name: 'Excluir produto' }).click();
+    await confirmarNaTela(page);
     await expect(page).toHaveURL(/\/painel\/produtos$/);
     expect((await page.goto(`/produto/${ref}`))?.status()).toBe(404);
     await page.goto(`/painel/produtos?q=${ref}`);
@@ -135,8 +137,8 @@ test.describe('produtos (gestor)', () => {
   test('produto com pedidos não pode ser excluído', async ({ page }) => {
     await page.goto('/painel/produtos?q=FIX-ESTOQUE');
     await page.getByRole('link', { name: /Camiseta Fixa Estoque Farto/ }).first().click();
-    aceitarConfirmacao(page);
     await page.getByRole('button', { name: 'Excluir produto' }).click();
+    await confirmarNaTela(page);
     await expect(page.getByText(/não pode ser excluído/).first()).toBeVisible();
   });
 
@@ -255,8 +257,8 @@ test.describe('vendas manuais e escopo do vendedor', () => {
     await page.goto('/painel/vendas');
     const linha = page.locator('tr, li, div').filter({ hasText: obs }).last();
     await expect(linha).toContainText('87,40');
-    aceitarConfirmacao(page);
     await linha.getByRole('button', { name: 'Excluir' }).click();
+    await confirmarNaTela(page);
     await expect(page.getByText(obs)).toHaveCount(0);
   });
 

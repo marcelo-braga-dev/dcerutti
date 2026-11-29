@@ -3,7 +3,7 @@
  * busca, ordem, promoção, esgotado, inativo), página do produto, sacola (limites, CEP, preço alterado) e Minha conta.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { entrar, SENHA } from './ajuda';
+import { confirmarNaTela, entrar, SENHA } from './ajuda';
 
 /** Só as peças com foto: em qualquer ordem, as sem foto vão para o fim (docs/25). */
 const precos = async (page: Page) =>
@@ -236,8 +236,8 @@ test.describe('minha conta', () => {
   test('com pedido em aberto a conta não pode ser excluída', async ({ page }) => {
     await entrar(page, 'cliente.pendente@dcerutti.local');
     await page.goto('/minha-conta');
-    page.once('dialog', d => d.accept());
     await page.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await confirmarNaTela(page);
     await expect(page.getByText(/em aberto/)).toBeVisible();
     await page.goto('/minha-conta');
     await expect(page).toHaveURL(/\/minha-conta$/);

@@ -3,7 +3,7 @@ import { Button, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, 
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
-import type { LinhaAtendimento } from './Index';
+import type { LinhaAtendimento } from '@/lib/atendimento';
 import { CANAIS } from '@/lib/atendimento';
 
 type Linha = { id: string; nome: string; numero: string | null; abertos: number; novos: number; hoje: number; vencidos: number; conversao: number | null; minutosPrimeiroContato: number | null };

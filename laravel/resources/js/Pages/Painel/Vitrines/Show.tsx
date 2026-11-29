@@ -10,6 +10,7 @@ import { enviarAcao } from '@/lib/acao';
 import { formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { STATUS_VITRINE, TIPOS_VITRINE, type StatusVitrine, type TipoVitrine } from '@/lib/vitrines';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Vitrine = DadosVitrine & { slug: string; status: StatusVitrine; responsavel: string | null; pecas: PecaVitrine[]; avisos: string[] };
 type Resultado = {
@@ -43,7 +44,7 @@ export default function VitrineShow({ vitrine: v, resultado: r, site, vendedoras
   useEffect(() => { QRCode.toString(endereco, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#2e2520', light: '#ffffff' } }).then(setQr, () => setQr('')); }, [endereco]);
 
   const mudar = async (s: StatusVitrine) => {
-    if (CONFIRMAR[s] && !window.confirm(CONFIRMAR[s])) return;
+    if (CONFIRMAR[s] && !(await pedirConfirmacao({ titulo: CONFIRMAR[s], acao: 'Confirmar' }))) return;
     setErro(await enviarAcao(`/painel/vitrines/${v.id}/status`, { status: s }));
   };
   const duplicar = () => router.post(`/painel/vitrines/${v.id}/duplicar`, {}, { onError: e => setErro(e.erro ?? 'Não foi possível duplicar.') });

@@ -90,7 +90,7 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
           <Typography variant="overline" color="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><OrigemIcone fontSize="small" />{p.origem === 'vendedor' ? 'Seleção do vendedor' : p.origem === 'balcao' ? 'Venda na loja' : 'Loja online'}</Typography>
           <Typography variant="h4" component="h1">{p.codigo}</Typography>
           <Stack direction="row" sx={{ mt: 1, gap: 0.75, alignItems: 'center', flexWrap: 'wrap', color: 'text.secondary', fontSize: 14 }}>
-            <EtiquetaTipo tipo={p.tipo} /> <EtiquetaStatus status={p.status} />
+            <EtiquetaTipo tipo={p.tipo} /> <EtiquetaStatus status={p.status} tipo={p.tipo} pagamento={p.pagamentoSituacao} />
             <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}><CalendarMonth sx={{ fontSize: 16 }} />{formatarDataHora(criado)}</Box>
             <span>· {unidades} {unidades === 1 ? 'peça' : 'peças'} · <Box component="strong" sx={{ color: 'text.primary' }}>{brl(v.total)}</Box></span>
             {p.status === 'pendente' && fim && !vencido && <Etiqueta cor={diasAte(fim) <= 2 ? 'vermelho' : 'cinza'}><Schedule sx={{ fontSize: 13, verticalAlign: '-2px' }} /> Responder até {formatarDataHora(fim)}</Etiqueta>}

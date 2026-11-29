@@ -72,7 +72,7 @@ class SugestoesTest extends TestCase
         $this->assertSame([180.0, $v['P'], 2], [(float) $pedido->total, $pedido->itens[0]->varianteId, $pedido->itens[0]->quantidade]);
         $s = Sugestao::query()->find($r['id']);
         $this->assertSame(['convertida', $pedido->id], [$s->status->value, $s->pedidoId]);
-        $this->postJson("/s/{$chave}/responder", ['modo' => 'compra', 'escolhas' => []])->assertJson(['ok' => false, 'erro' => 'Você já respondeu esta sugestão: o pedido foi enviado.']);
+        $this->postJson("/s/{$chave}/responder", ['modo' => 'compra', 'escolhas' => []])->assertJson(['ok' => false, 'erro' => 'Você já respondeu este condicional: o pedido foi enviado.']);
     }
 
     public function test_pensando_vencida_renovar_cancelar_e_mais_para_voce(): void
@@ -86,11 +86,11 @@ class SugestoesTest extends TestCase
 
         ['produto' => $extra] = $this->produtoDeTeste(['G' => 1]);
         $this->postJson("/s/{$chave}/adicionar", ['produtoId' => $extra->id])->assertJson(['ok' => true, 'item' => ['produtoId' => $extra->id, 'escolha' => 'quero']]);
-        $this->postJson("/s/{$chave}/adicionar", ['produtoId' => $extra->id])->assertJson(['ok' => false, 'erro' => 'Esta peça já está na sugestão.']);
+        $this->postJson("/s/{$chave}/adicionar", ['produtoId' => $extra->id])->assertJson(['ok' => false, 'erro' => 'Esta peça já está no condicional.']);
 
         Sugestao::query()->whereKey($r['id'])->update(['validaAte' => now()->subDay()]);
         $this->get("/s/{$chave}")->assertInertia(fn (AssertableInertia $x) => $x->where('s.situacao', 'vencida')->where('s.itens.0.preco', 100));
-        $this->postJson("/s/{$chave}/responder", ['modo' => 'compra', 'escolhas' => []])->assertJson(['ok' => false, 'erro' => 'Esta sugestão venceu. Fale com quem te atende para receber outra.']);
+        $this->postJson("/s/{$chave}/responder", ['modo' => 'compra', 'escolhas' => []])->assertJson(['ok' => false, 'erro' => 'Este condicional venceu. Fale com quem te atende para receber outro.']);
         $this->actingAs($this->vendedora)->post("/painel/sugestoes/{$r['id']}/renovar", ['dias' => 15])->assertSessionHasNoErrors();
         $this->assertTrue(Sugestao::query()->find($r['id'])->validaAte->isFuture());
         $this->actingAs($this->vendedora)->post("/painel/sugestoes/{$r['id']}/cancelar")->assertSessionHasNoErrors();

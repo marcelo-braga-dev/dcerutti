@@ -12,11 +12,12 @@ import { tempoDesde } from '@/lib/atividade';
 import { linkCompartilharWhatsApp, linkWhatsApp, mensagemContato, mensagemConvite } from '@/lib/whatsapp';
 import { nomeDaLoja } from '@/lib/loja';
 import { corDaMeta } from '@/lib/metas';
+import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
 import type { ResumoPedido } from '@/types/pedido';
 
 type Linha = { id: string; nome: string; clientes: number; meta: number; valor: number; n: number; numero: { apelido: string; telefone: string } | null };
 type Props = {
-  mes: string; ranking: Linha[]; totalVendido: number; totalVendas: number; pendentes: number; aResponder: ResumoPedido[];
+  mes: string; serie: { atual: PontoDia[]; anterior: PontoDia[] }; ranking: Linha[]; totalVendido: number; totalVendas: number; pendentes: number; aResponder: ResumoPedido[];
   recentes: { id: string; valor: number; data: string; observacao: string | null; cliente: { id: string; nome: string } | null; vendedor: string }[];
   interessados: { id: string; nome: string; telefone: string; ultimoAcessoEm: string | null; vendedor: string | null; motivos: string[] }[] | null; linkConvite: string | null;
 };
@@ -66,7 +67,7 @@ function Convite({ link, nome }: { link: string; nome: string }) {
 }
 
 /** Início do painel (src/app/(painel)/painel/page.tsx). */
-export default function Inicio({ mes, ranking, totalVendido, totalVendas, pendentes, aResponder, recentes, interessados, linkConvite }: Props) {
+export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas, pendentes, aResponder, recentes, interessados, linkConvite }: Props) {
   const u = usePage().props.usuario!;
   const gestor = u.papel === 'gestor';
   const linhas = ranking.map(r => ({ ...r, pct: r.meta ? (r.valor / r.meta) * 100 : 0 }));
@@ -115,7 +116,7 @@ export default function Inicio({ mes, ranking, totalVendido, totalVendas, penden
       </Box>
 
       <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5 }}>
-        {([['/painel/pedidos/novo', 'Novo pedido', 'Monte para a cliente', <ReceiptLong key="p" />], ['/painel/sugestoes/nova', 'Nova sugestão', 'Separe peças por link', <AutoAwesome key="s" />],
+        {([['/painel/pedidos/novo', 'Novo pedido', 'Monte para a cliente', <ReceiptLong key="p" />], ['/painel/sugestoes/nova', 'Novo condicional', 'Separe peças por link', <AutoAwesome key="s" />],
           ['/painel/clientes/novo', 'Nova cliente', 'Cadastre na carteira', <PersonAdd key="c" />], ['/caixa', 'Venda no caixa', 'Balcão da loja', <PointOfSale key="x" />]] as const).map(([href, t, d, i]) => (
           <Card key={href} sx={{ borderRadius: 4 }}><CardActionArea href={href} sx={{ p: 2, display: 'flex', gap: 1.5, justifyContent: 'flex-start' }}>
             <Avatar variant="rounded" sx={{ bgcolor: 'background.default', color: 'secondary.main', width: 44, height: 44 }}>{i}</Avatar>
@@ -123,6 +124,10 @@ export default function Inicio({ mes, ranking, totalVendido, totalVendas, penden
           </CardActionArea></Card>
         ))}
       </Box>
+
+      <Card sx={{ mt: 3, borderRadius: 4 }}><CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+        <GraficoMes atual={serie.atual} anterior={serie.anterior} meta={gestor ? totalMeta : eu?.meta ?? 0} titulo={gestor ? 'Vendido no mês pela equipe' : 'Minhas vendas no mês'} />
+      </CardContent></Card>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(0,1.4fr) minmax(0,1fr)' }, gap: 3, mt: 4 }}>
         {!gestor ? (
@@ -135,8 +140,8 @@ export default function Inicio({ mes, ranking, totalVendido, totalVendas, penden
               <Box sx={{ bgcolor: 'background.default', borderRadius: 3, p: 3, textAlign: 'center', display: 'grid', gap: 1, justifyItems: 'center' }}>
                 <Avatar sx={{ bgcolor: 'success.main' }}><Check /></Avatar>
                 <Typography sx={{ fontWeight: 600 }}>Tudo respondido!</Typography>
-                <Typography variant="body2" color="text.secondary">Que tal montar uma sugestão para uma cliente da sua carteira?</Typography>
-                <Link href="/painel/sugestoes/nova" variant="body2">Nova sugestão</Link>
+                <Typography variant="body2" color="text.secondary">Que tal montar um condicional para uma cliente da sua carteira?</Typography>
+                <Link href="/painel/sugestoes/nova" variant="body2">Novo condicional</Link>
               </Box>
             ) : (
               <Stack sx={{ gap: 1 }}>{aResponder.map(p => {

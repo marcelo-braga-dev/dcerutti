@@ -1,8 +1,9 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Alert, Box, Button, Card, Chip, InputAdornment, Link, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
-import { Add, ChevronRight, PersonOutlined, Schedule, Search, StorefrontOutlined, PointOfSaleOutlined } from '@mui/icons-material';
+import { ToggleButton, ToggleButtonGroup, Alert, Box, Button, Card, Chip, InputAdornment, Link, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { ViewKanban, ViewList, Add, ChevronRight, PersonOutlined, Schedule, Search, StorefrontOutlined, PointOfSaleOutlined } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
+import { ETAPAS, etapaDoPedido } from '@/lib/etapa-pedido';
 import { BotaoWhatsApp, CabecalhoPagina, Etiqueta, EtiquetaStatus, EtiquetaTipo, Foto, Vazio } from '@/Components/ui/Basicos';
 import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
 import { comFiltros } from '@/lib/url';
@@ -36,7 +37,13 @@ export default function Pedidos({ pedidos, contagens, total, filtros, cliente, v
   return (
     <PainelLayout>
       <Head title="Pedidos" />
-      <CabecalhoPagina sobre="Loja online e seleções" titulo="Pedidos" acoes={<Button variant="contained" startIcon={<Add />} href="/painel/pedidos/novo">Novo pedido</Button>} />
+      <CabecalhoPagina sobre="Loja online e seleções" titulo="Pedidos" acoes={<>
+        <ToggleButtonGroup exclusive size="small" value="lista" aria-label="Modo de ver os pedidos">
+          <ToggleButton value="lista" aria-label="Lista"><ViewList fontSize="small" sx={{ mr: 0.5 }} />Lista</ToggleButton>
+          <ToggleButton value="quadro" onClick={() => router.visit('/painel/pedidos/quadro')} aria-label="Quadro"><ViewKanban fontSize="small" sx={{ mr: 0.5 }} />Quadro</ToggleButton>
+        </ToggleButtonGroup>
+        <Button variant="contained" startIcon={<Add />} href="/painel/pedidos/novo">Novo pedido</Button>
+      </>} />
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, mb: 2, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
         <Tabs value={filtros.status} variant="scrollable" allowScrollButtonsMobile aria-label="Situação dos pedidos">
           {ABAS.map(([s, rotulo]) => (
@@ -81,7 +88,8 @@ export default function Pedidos({ pedidos, contagens, total, filtros, cliente, v
             const vencido = p.status === 'pendente' && prazoVencido({ status: p.status, criadoEm: p.criado }, diasExpiracao);
             const dias = fim ? diasAte(fim) : null;
             const esperando = p.status === 'pendente' && maisDeUmDia(p.criado);
-            const faixa = vencido ? 'error.main' : p.status === 'pendente' ? (esperando ? 'secondary.main' : 'marca.areia') : p.status === 'confirmado' ? 'success.main' : 'marca.borda-forte';
+            // Faixa com a cor da etapa (a mesma do quadro); prazo vencido continua em vermelho forte.
+            const faixa = vencido ? 'error.main' : ETAPAS[etapaDoPedido(p)].cor.forte;
             const Origem = p.origem === 'balcao' ? PointOfSaleOutlined : p.origem === 'vendedor' ? PersonOutlined : StorefrontOutlined;
             const cancelamento = p.status === 'cancelado' ? textoCancelamento(p.motivoCancelamento, false) : null;
             return (
@@ -97,7 +105,7 @@ export default function Pedidos({ pedidos, contagens, total, filtros, cliente, v
                   <Stack direction="row" sx={{ gap: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
                     <Link href={`/painel/pedidos/${p.id}`} underline="none" sx={{ fontWeight: 800, color: 'primary.main', '&::after': { content: '""', position: 'absolute', inset: 0 } }}>{p.codigo}</Link>
                     <EtiquetaTipo tipo={p.tipo} />
-                    {filtros.status === 'todos' && <EtiquetaStatus status={p.status} />}
+                    <EtiquetaStatus status={p.status} tipo={p.tipo} pagamento={p.pagamentoSituacao} />
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                       <Origem sx={{ fontSize: 14 }} />{p.origem === 'vendedor' ? 'Seleção' : p.origem === 'balcao' ? 'Na loja' : 'Online'}
                     </Typography>

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\StatusPedido;
 use App\Models\Atividade;
+use App\Models\AvisoEstoque;
 use App\Models\Cliente;
 use App\Models\Configuracao;
 use App\Models\Cupom;
@@ -137,6 +138,33 @@ class LojaTest extends TestCase
         $re = $this->actingAs($this->conta)->getJson("/minha-conta/pedidos/{$p->id}/recomprar")->json();
         $this->assertSame([[$v['M'], 2]], array_map(fn ($i) => [$i['varianteId'], $i['quantidade']], $re['itens']));
         $this->assertCount(1, $re['indisponiveis']);
+    }
+
+    public function test_avise_me_quando_chegar_vai_para_a_vendedora_quando_a_peca_volta(): void
+    {
+        ['v' => $v, 'ref' => $ref] = $this->produtoDeTeste(['M' => 3, 'G' => 0]);
+        $this->actingAs($this->conta)->postJson("/avise-me/{$v['G']}")->assertJson(['aviso' => true]);
+        $this->actingAs($this->conta)->get('/produto/'.$ref)->assertInertia(fn (AssertableInertia $p) => $p->where('avisos', [$v['G']])->where('cliente', true));
+
+        // Ainda esgotado: aparece na procura, não no "chegou"; o menu não conta.
+        $this->actingAs($this->vendedora)->get('/painel/avise-me')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/AvisosEstoque')->has('prontos', 0)->has('esperando', 1)->where('painel.avisos', 0));
+
+        $this->variante($v['G'])->update(['estoque' => 2]);
+        $this->actingAs($this->vendedora)->get('/painel/avise-me')->assertInertia(fn (AssertableInertia $p) => $p->has('prontos', 1)->where('prontos.0.peca.tamanho', 'G')->where('painel.avisos', 1));
+        $outra = User::factory()->vendedor()->create();
+        $this->actingAs($outra)->get('/painel/avise-me')->assertInertia(fn (AssertableInertia $p) => $p->has('prontos', 0)->has('esperando', 0));
+
+        $id = AvisoEstoque::query()->value('id');
+        $this->actingAs($outra)->post("/painel/avise-me/{$id}/avisado")->assertNotFound();
+        $this->actingAs($this->vendedora)->post("/painel/avise-me/{$id}/avisado")->assertSessionHas('sucesso');
+        $this->actingAs($this->vendedora)->get('/painel/avise-me')->assertInertia(fn (AssertableInertia $p) => $p->has('prontos', 0)->where('painel.avisos', 0));
+
+        // Esgotou de novo: a cliente pode pedir outra vez; desmarcar apaga.
+        $this->actingAs($this->conta)->postJson("/avise-me/{$v['G']}")->assertJson(['aviso' => true]);
+        $this->assertNull(AvisoEstoque::query()->value('avisadoEm'));
+        $this->actingAs($this->conta)->postJson("/avise-me/{$v['G']}")->assertJson(['aviso' => false]);
+        $this->assertSame(0, AvisoEstoque::query()->count());
+        $this->actingAs($this->vendedora)->postJson("/avise-me/{$v['G']}")->assertForbidden();
     }
 
     public function test_cadastro_pelo_convite_da_vendedora(): void

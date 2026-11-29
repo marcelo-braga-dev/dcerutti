@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Arquivos;
 use App\Services\Config;
 use App\Services\ImportacaoEstoque;
 use App\Services\Manutencao;
@@ -85,3 +86,9 @@ Artisan::command('virada:limpar {--confirmar : Apaga de verdade}', function () {
 
     return 0;
 })->purpose('Apaga as tabelas que só o sistema em Next usava (depois da virada)');
+
+Artisan::command('fotos:variantes', function (Arquivos $arquivos) {
+    $n = $arquivos->gerarVariantesQueFaltam(fn () => $this->output->write('.'));
+    $this->newLine();
+    $this->info($n ? "{$n} fotos ganharam os tamanhos menores (400 e 800 px)." : 'Todas as fotos já têm os tamanhos menores.');
+})->purpose('Gera as versões de 400 e 800 px das fotos de produto que ainda não têm (docs/31, L3)');

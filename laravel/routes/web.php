@@ -17,6 +17,7 @@ use App\Http\Controllers\Loja\MinhaContaController;
 use App\Http\Controllers\Loja\ProdutoController as LojaProduto;
 use App\Http\Controllers\Loja\SacolaController;
 use App\Http\Controllers\Painel\AtendimentoController;
+use App\Http\Controllers\Painel\AvisoEstoqueController;
 use App\Http\Controllers\Painel\BuscaController;
 use App\Http\Controllers\Painel\ClienteController;
 use App\Http\Controllers\Painel\CupomController;
@@ -143,6 +144,7 @@ Route::middleware(['auth', 'papel:cliente', 'loja'])->group(function () {
     Route::post('/sacola/cupom', [SacolaController::class, 'previaCupom']);
     Route::post('/sacola/enviar', [SacolaController::class, 'enviar']);
     Route::post('/favoritos/{produtoId}', [MinhaContaController::class, 'alternarFavorito'])->whereNumber('produtoId');
+    Route::post('/avise-me/{varianteId}', [MinhaContaController::class, 'alternarAviso'])->whereNumber('varianteId')->middleware('throttle:30,1');
     Route::get('/minha-conta', [MinhaContaController::class, 'dados'])->name('conta.dados');
     Route::put('/minha-conta', [MinhaContaController::class, 'atualizar']);
     Route::delete('/minha-conta', [MinhaContaController::class, 'excluir']);
@@ -172,12 +174,15 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::get('/painel/busca', BuscaController::class)->name('painel.busca');
     Route::get('/painel/notificacoes', [NotificacaoController::class, 'index'])->name('painel.notificacoes');
     Route::get('/painel/interesse', InteresseController::class)->name('painel.interesse');
+    Route::get('/painel/avise-me', [AvisoEstoqueController::class, 'index'])->name('painel.avisos');
+    Route::post('/painel/avise-me/{id}/avisado', [AvisoEstoqueController::class, 'avisado'])->whereNumber('id');
     Route::post('/painel/notificacoes/lidas', [NotificacaoController::class, 'lidas']);
     Route::post('/painel/notificacoes/preferencias', [NotificacaoController::class, 'salvarPreferencias']);
     Route::get('/painel/tutorial', fn (Config $c) => Inertia::render('Painel/Tutorial', [
         'gestor' => request()->user()->ehGestor(), 'atendimento' => (bool) $c->get('atendimento.ligado'), 'vitrines' => (bool) $c->get('vitrines.ligadas'), 'cupons' => (bool) $c->get('cupons.ligados'),
     ]))->name('painel.tutorial');
     Route::get('/painel/pedidos', [PedidoController::class, 'index'])->name('painel.pedidos');
+    Route::get('/painel/pedidos/quadro', [PedidoController::class, 'quadro'])->name('painel.pedidos.quadro');
     Route::get('/painel/pedidos/novo', [NovoPedidoController::class, 'create'])->name('painel.pedidos.novo');
     Route::post('/painel/pedidos', [NovoPedidoController::class, 'store'])->name('painel.pedidos.store');
     Route::get('/painel/clientes', [ClienteController::class, 'index'])->name('painel.clientes');
@@ -191,6 +196,7 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::get('/painel/cupons', [CupomController::class, 'index'])->name('painel.cupons');
     Route::get('/painel/atendimento', [AtendimentoController::class, 'index'])->name('painel.atendimento');
     Route::get('/painel/atendimento/lista', [AtendimentoController::class, 'lista'])->name('painel.atendimento.lista');
+    Route::get('/painel/atendimento/quadro', [AtendimentoController::class, 'quadro'])->name('painel.atendimento.quadro');
     Route::get('/painel/atendimento/novo', [AtendimentoController::class, 'create'])->name('painel.atendimento.novo');
     Route::get('/painel/atendimento/equipe', [AtendimentoController::class, 'equipe'])->name('painel.atendimento.equipe');
     Route::get('/painel/atendimento/respostas', [AtendimentoController::class, 'respostas'])->name('painel.atendimento.respostas');

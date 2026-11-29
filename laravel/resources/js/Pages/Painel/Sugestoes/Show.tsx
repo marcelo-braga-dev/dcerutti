@@ -10,6 +10,7 @@ import { formatarData, formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { aberta, ATENCAO, ESCOLHAS, mensagemDaSugestao, mensagemLembrete, precoQueVale, SITUACOES, type Escolha } from '@/lib/sugestoes';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type VarianteInfo = { id: number; tamanho: string; produto: { id: number; nome: string; corNome: string | null; imagem: string | null } };
 type Item = { id: number; escolha: Escolha; quantidade: number; nota: string | null; precoOferta: number | null; adicionadoPelaCliente: boolean; produto: { id: number; nome: string; preco: number; imagem: string | null } | null; sugerida: VarianteInfo | null; escolhida: VarianteInfo | null };
@@ -30,9 +31,9 @@ export default function Sugestao({ sugestao: s, link, loja }: Props) {
   const podeLembrar = aberta(s.situacao) && !!s.enviadaEm;
   return (
     <PainelLayout>
-      <Head title={`Sugestão ${s.codigo}`} />
-      <Button href="/painel/sugestoes" size="small" sx={{ mb: 2 }}>← Sugestões enviadas</Button>
-      <CabecalhoPagina sobre={`Sugestão ${s.codigo}`} titulo={s.titulo} acoes={<>
+      <Head title={`Condicional ${s.codigo}`} />
+      <Button href="/painel/sugestoes" size="small" sx={{ mb: 2 }}>← Condicionais enviados</Button>
+      <CabecalhoPagina sobre={`Condicional ${s.codigo}`} titulo={s.titulo} acoes={<>
         {podeLembrar && <BotaoLembrar id={s.id} url={linkWhatsApp(cliente.telefone, lembrete)} lembretes={s.lembretes} />}
         {aberta(s.situacao) && <BotaoEnviarSugestao id={s.id} url={linkWhatsApp(cliente.telefone, texto)} enviada={!!s.enviadaEm} />}
         {s.pedidoId && <Button variant="contained" href={`/painel/pedidos/${s.pedidoId}`}>Ver o pedido</Button>}
@@ -86,9 +87,9 @@ export default function Sugestao({ sugestao: s, link, loja }: Props) {
           </Card>
           <Card variant="outlined" sx={{ p: 2.5, display: 'grid', gap: 1.5, fontSize: 14 }}>
             <Typography variant="h6">Link da cliente</Typography>
-            <TextField size="small" value={link} slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Link da sugestão' } }} />
+            <TextField size="small" value={link} slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Link do condicional' } }} />
             <Box component="a" href={link} target="_blank" rel="noopener" sx={{ color: 'secondary.main' }}>Abrir como a cliente vê</Box>
-            {aberta(s.situacao) && <Box><Button variant="contained" color="error" size="small" onClick={() => { if (confirm('Cancelar esta sugestão? O link deixa de aceitar respostas.')) router.post(`/painel/sugestoes/${s.id}/cancelar`, {}, { preserveScroll: true }); }}>Cancelar a sugestão</Button></Box>}
+            {aberta(s.situacao) && <Box><Button variant="contained" color="error" size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'Cancelar este condicional?', texto: 'O link deixa de aceitar respostas da cliente.', acao: 'Cancelar sugestão', perigo: true })) router.post(`/painel/sugestoes/${s.id}/cancelar`, {}, { preserveScroll: true }); }}>Cancelar o condicional</Button></Box>}
           </Card>
         </Stack>
       </Box>

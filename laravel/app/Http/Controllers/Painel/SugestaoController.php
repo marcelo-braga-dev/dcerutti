@@ -135,7 +135,7 @@ class SugestaoController extends Controller
             'clienteId' => ['required', 'string'], 'titulo' => ['required', 'string', 'max:200'], 'mensagem' => ['nullable', 'string', 'max:2000'], 'dias' => ['nullable', 'integer'],
             'cupom' => ['nullable', 'string', 'max:40'], 'enviar' => ['nullable', 'boolean'], 'itens' => ['required', 'array', 'min:1', 'max:60'],
             'itens.*.produtoId' => ['required', 'integer'], 'itens.*.varianteId' => ['nullable', 'integer'], 'itens.*.precoOferta' => ['nullable', 'numeric'], 'itens.*.nota' => ['nullable', 'string', 'max:400'],
-        ], ['clienteId.required' => 'Escolha a cliente.', 'titulo.required' => 'Dê um título para a sugestão, ex.: "Novidades no seu tamanho".', 'itens.*' => 'Adicione pelo menos uma peça.']);
+        ], ['clienteId.required' => 'Escolha a cliente.', 'titulo.required' => 'Dê um título para o condicional, ex.: "Novidades no seu tamanho".', 'itens.*' => 'Adicione pelo menos uma peça.']);
         try {
             $r = $this->sugestoes->criar($request->user(), [...$d, 'cupom' => trim((string) ($d['cupom'] ?? '')) ?: null, 'enviar' => $d['enviar'] ?? true]);
         } catch (ErroNegocio $e) {
@@ -153,14 +153,14 @@ class SugestaoController extends Controller
     {
         $this->tentar(fn () => $this->sugestoes->cancelar($request->user(), $id));
 
-        return back()->with('sucesso', 'Sugestão cancelada.');
+        return back()->with('sucesso', 'Condicional cancelado.');
     }
 
     public function renovar(Request $request, string $id): RedirectResponse
     {
         $this->tentar(fn () => $this->sugestoes->renovar($request->user(), $id, (int) $request->input('dias')));
 
-        return back()->with('sucesso', 'Sugestão renovada.');
+        return back()->with('sucesso', 'Condicional renovado.');
     }
 
     public function enviada(Request $request, string $id): RedirectResponse

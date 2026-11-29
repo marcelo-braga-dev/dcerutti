@@ -71,3 +71,10 @@ export const RESPOSTAS_DA_LOJA: { titulo: string; texto: string }[] = [
   { titulo: 'Retomar conversa', texto: 'Oi, {nome}! Aqui é {vendedora}, da {loja}. Ficou com alguma dúvida sobre as peças que você viu?' },
   { titulo: 'Pós-venda', texto: 'Oi, {nome}! Aqui é {vendedora}, da {loja}. Suas peças chegaram bem? Conta para mim o que achou!' },
 ];
+
+/** Linha de atendimento como o servidor manda (AtendimentoController::linha). */
+export type LinhaAtendimento = {
+  id: string; codigo: string; canal: Canal; etapa: Etapa; proximoContatoEm: string | null; criadoEm: string; ultimoContatoEm: string | null; primeiroContatoEm: string | null; fechadoEm: string | null;
+  motivoPerda: string | null; responsavelId: string | null; pedidoId: string | null; clienteId: string | null; responsavel: string | null; vitrine: { id: string; titulo: string } | null;
+  nome: string; telefone: string | null; instagram: string | null;
+};

@@ -3,6 +3,7 @@
 namespace App\Queries;
 
 use App\Enums\Papel;
+use App\Models\AvisoEstoque;
 use App\Models\Cliente;
 use App\Models\Favorito;
 use App\Models\User;
@@ -107,6 +108,22 @@ class Loja
         $clienteId = Cliente::query()->where('userId', $u->id)->value('id');
 
         return $clienteId ? Favorito::query()->where('clienteId', $clienteId)->orderByDesc('criadoEm')->pluck('produtoId')->map(fn ($id) => (int) $id)->all() : [];
+    }
+
+    /**
+     * Tamanhos em que a cliente logada pediu "Avise-me quando chegar" (em aberto), entre as variantes dadas.
+     *
+     * @param  list<int>  $varianteIds
+     * @return list<int>
+     */
+    public function avisos(?User $u, array $varianteIds): array
+    {
+        if (! self::ehCliente($u) || ! $varianteIds) {
+            return [];
+        }
+        $clienteId = Cliente::query()->where('userId', $u->id)->value('id');
+
+        return $clienteId ? AvisoEstoque::query()->where('clienteId', $clienteId)->whereNull('avisadoEm')->whereIn('varianteId', $varianteIds)->pluck('varianteId')->map(fn ($id) => (int) $id)->all() : [];
     }
 
     /** Quem atende a cliente logada (nome e WhatsApp), ou null quando é a loja. @return ?array{nome: string, telefone: string} */

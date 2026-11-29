@@ -10,9 +10,10 @@ import { nomeDoMes } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { plural } from '@/lib/pedido';
 import { tempoLegivel } from '@/lib/pos-venda';
+import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
 
 type Grupo = { chave: string; nome: string; n: number; receita: number; custo: number; lucro: number; margem: number | null; imagem?: string | null; extra?: string };
-type Props = {
+type Props = { serie: { atual: PontoDia[]; anterior: PontoDia[] } | null;
   mes: string; atual: string; tudo: boolean;
   r: { receita: number; custo: number; lucro: number; margem: number | null; pecas: number; vendas: number; semCusto: number; manuais: number; porVendedor: Grupo[]; porCategoria: Grupo[]; porProduto: Grupo[] };
   cupons: { pedidos: number; totalPedidos: number; desconto: number; receita: number; fretes: number; porCupom: (Grupo & { origem: string; pedidos: number; desconto: number; fretes: number })[]; proxima: { gerados: number; voltaram: number; receita: number } };
@@ -34,7 +35,7 @@ function Kpi({ rotulo, valor, detalhe, tom }: { rotulo: string; valor: string | 
 }
 
 /** Resultados e lucro (porta de painel/resultados/page.tsx). */
-export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, atendimento: at }: Props) {
+export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, atendimento: at, serie }: Props) {
   const maxCat = Math.max(1, ...r.porCategoria.map(c => c.lucro));
   const grade = { display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(4, 1fr)' }, gap: 1.5 } as const;
   return (
@@ -48,6 +49,12 @@ export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, ate
         <Kpi rotulo="Lucro bruto" valor={brl(r.lucro)} detalhe="Receita menos custo das peças" tom="escuro" />
         <Kpi rotulo="Margem" valor={pct(r.margem)} detalhe="Sobre as vendas com custo" tom="oliva" />
       </Box>
+
+      {serie && (
+        <Card variant="outlined" sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
+          <GraficoMes atual={serie.atual} anterior={serie.anterior} titulo={`Dia a dia · ${nomeDoMes(mes)}`} comLucro />
+        </Card>
+      )}
 
       {at && (
         <Card variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, mt: 3 }}>

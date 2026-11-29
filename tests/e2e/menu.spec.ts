@@ -17,7 +17,7 @@ test.describe('Menu lateral', () => {
     if ((await vendas.getAttribute('aria-expanded')) === 'false') await vendas.click();
     await expect(vendas).toHaveAttribute('aria-expanded', 'true');
     await menu.getByRole('link', { name: /^Pedidos/ }).click();
-    await expect(page).toHaveURL(/\/painel\/pedidos$/);
+    await expect(page).toHaveURL(/\/painel\/pedidos\/quadro$/);
     await expect(menu.getByRole('link', { name: /^Pedidos/ })).toHaveAttribute('aria-current', 'page');
     await menu.getByRole('link', { name: 'Vendas do mês' }).click();
     await expect(page).toHaveURL(/\/painel\/vendas$/);

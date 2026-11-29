@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, Box, Button, Card, IconButton, InputAdornment, Link, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import { Add, Edit, LocalOffer, Paid, Remove } from '@mui/icons-material';
+import { Alert, Box, Button, Card, IconButton, InputAdornment, Link, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Add, DeleteOutlined, Edit, LocalOffer, Paid, Remove } from '@mui/icons-material';
 import { Etiqueta, Foto } from '@/Components/ui/Basicos';
 import { Dialogo, Rodape } from '@/Components/ui/Dialogo';
 import { brl, lerValor } from '@/lib/dinheiro';
@@ -42,7 +42,8 @@ export function PecasDoPedido({ pedidoId, itens, cores, cupom }: { pedidoId: str
   return (
     <Stack sx={{ gap: 2 }}>
       <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
-        {itens.map(i => <CardPeca key={i.id} item={i} editar={() => setEditando(i.id)} />)}
+        {itens.map(i => <CardPeca key={i.id} item={i} editar={() => setEditando(i.id)} sozinha={itens.length === 1}
+          excluir={() => salvar(itens.filter(o => o.id !== i.id).map(linhaDe))} />)}
       </Stack>
       <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
         <Button variant="outlined" size="small" startIcon={<Add />} onClick={() => setEditando('incluir')}>Incluir peça</Button>
@@ -97,9 +98,20 @@ function Preco({ quantidade, preco, tabela }: { quantidade: number; preco: numbe
   );
 }
 
-function CardPeca({ item, editar }: { item: ItemEdicao; editar: () => void }) {
+function CardPeca({ item, editar, excluir, sozinha }: { item: ItemEdicao; editar: () => void; excluir: () => Promise<string | null>; sozinha: boolean }) {
   const tabela = tabelaDe(item);
   const pct = pctDe(item.preco, tabela);
+  // Excluir direto, sem janela: o 1º toque pede a confirmação no próprio botão (some em 4 s), o 2º retira a peça.
+  const [confirmando, setConfirmando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => { if (!confirmando) return; const t = setTimeout(() => setConfirmando(false), 4000); return () => clearTimeout(t); }, [confirmando]);
+  const tocarExcluir = async () => {
+    if (!confirmando) { setConfirmando(true); setErro(null); return; }
+    setEnviando(true);
+    const e = await excluir();
+    setEnviando(false); setConfirmando(false); setErro(e);
+  };
   return (
     <Stack direction="row" sx={{ py: 1.5, gap: 1.5, alignItems: 'flex-start' }}>
       <Foto src={item.imagem} alt={item.nome} largura={48} />
@@ -109,7 +121,17 @@ function CardPeca({ item, editar }: { item: ItemEdicao; editar: () => void }) {
             {item.linkProduto ? <Link href={item.linkProduto} sx={{ fontWeight: 600 }}>{item.nome}</Link> : <Typography sx={{ fontWeight: 600 }}>{item.nome}</Typography>}
             <Typography variant="body2" color="text.secondary">{item.marca} · Ref. {item.referencia}{item.codigoInterno ? ` · Cód. ${item.codigoInterno}` : ''}</Typography>
           </Box>
-          <Button variant="outlined" size="small" startIcon={<Edit />} onClick={editar} aria-label={`Editar ${item.nome}`} sx={{ flexShrink: 0, alignSelf: 'flex-start' }}>Editar</Button>
+          <Stack direction="row" sx={{ gap: 1, flexShrink: 0, alignSelf: 'flex-start' }}>
+            <Button variant="outlined" size="small" startIcon={<Edit />} onClick={editar} aria-label={`Editar ${item.nome}`}>Editar</Button>
+            <Tooltip title={sozinha ? 'É a única peça: para tirar, cancele o pedido.' : ''}>
+              <span>
+                <Button variant={confirmando ? 'contained' : 'outlined'} color="error" size="small" startIcon={<DeleteOutlined />} onClick={tocarExcluir} disabled={sozinha || enviando}
+                  aria-label={confirmando ? `Confirmar exclusão de ${item.nome}` : `Excluir ${item.nome} do pedido`}>
+                  {enviando ? 'Excluindo…' : confirmando ? 'Confirmar exclusão' : 'Excluir'}
+                </Button>
+              </span>
+            </Tooltip>
+          </Stack>
         </Stack>
         <Stack direction="row" sx={{ gap: 2, flexWrap: 'wrap' }}>
           <Info rotulo="Cor">{item.cor ?? '—'}</Info>
@@ -118,6 +140,8 @@ function CardPeca({ item, editar }: { item: ItemEdicao; editar: () => void }) {
           <Info rotulo="Desconto">{pct ? `${pct}%` : '—'}</Info>
         </Stack>
         <Preco quantidade={item.quantidade} preco={item.preco} tabela={tabela} />
+        {confirmando && <Typography variant="caption" color="error.main" role="status">Toque de novo em “Confirmar exclusão” para tirar a peça. A reserva volta ao estoque.</Typography>}
+        {erro && <Alert severity="error" onClose={() => setErro(null)}>{erro}</Alert>}
       </Stack>
     </Stack>
   );

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Foto, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Foto, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { tempoDesde } from '@/lib/atividade';
 import { formatarData } from '@/lib/datas';
@@ -71,7 +71,7 @@ export default function Interesse({ dias, historicoLigado, kpis, produtos, semRe
             <Bloco titulo="Clientes mais ativas">
               <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>{maisAtivas.map(c => (
                 <Stack key={c.id} direction="row" sx={{ py: 1, justifyContent: 'space-between', gap: 1.5, fontSize: 14 }}>
-                  <Box sx={{ minWidth: 0 }}><LinkSimples href={`/painel/clientes/${c.id}/historico`}>{c.nome}</LinkSimples><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{c.ultimoAcessoEm ? tempoDesde(c.ultimoAcessoEm) : '—'}{gestor && c.vendedor ? ` · ${c.vendedor}` : ''}</Typography></Box>
+                  <Box sx={{ minWidth: 0 }}><LinkSimples href={`/painel/clientes/${c.id}/historico`}>{c.nome}</LinkSimples><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{c.ultimoAcessoEm ? tempoDesde(c.ultimoAcessoEm) : '—'}{gestor && c.vendedor && <> · <Pessoa nome={c.vendedor} curto tamanho={16} /></>}</Typography></Box>
                   <Box sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{c.paginas} páginas</Box>
                 </Stack>
               ))}</Stack>

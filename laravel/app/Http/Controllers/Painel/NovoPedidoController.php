@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\User;
 use App\Queries\Cupons;
+use App\Queries\Navegacao;
 use App\Services\Catalogo;
 use App\Services\Config;
 use App\Services\Equipe;
@@ -28,6 +29,22 @@ class NovoPedidoController extends Controller
         $clientes = Escopo::vendedor(Cliente::query(), $u)->where('telefone', '<>', '')->orderBy('nome')->get(['id', 'nome', 'telefone']);
         $cliente = $request->query('cliente');
         $tipo = $request->query('tipo');
+        // "Montar pedido com a sacola": começa com as peças que a cliente deixou na sacola (só o que tem estoque).
+        $linhasIniciais = [];
+        if ($request->query('sacola') === '1' && $clientes->contains('id', $cliente)) {
+            $porId = collect($catalogo->lista())->keyBy('id');
+            foreach (app(Navegacao::class)->sacolaDe($cliente)['linhas'] ?? [] as $l) {
+                $p = $porId->get($l['produto']['id']);
+                $v = $p ? collect($p['variantes'])->firstWhere('id', $l['varianteId']) : null;
+                if ($v && $v['disponivel'] > 0) {
+                    $linhasIniciais[] = [
+                        'produto' => ['id' => $p['id'], 'referencia' => $p['referencia'], 'nome' => $p['nome'], 'marca' => $p['marca'], 'cor' => $p['cor'], 'categoria' => $p['categoria'], 'preco' => $p['preco'], 'imagem' => $p['imagens'][0] ?? null,
+                            'variantes' => array_values(array_filter($p['variantes'], fn ($x) => $x['disponivel'] > 0))],
+                        'variante' => $v, 'quantidade' => min($l['quantidade'], $v['disponivel']),
+                    ];
+                }
+            }
+        }
 
         return Inertia::render('Painel/Pedidos/Novo', [
             'clientes' => $clientes,
@@ -35,6 +52,7 @@ class NovoPedidoController extends Controller
             'clienteInicial' => $clientes->contains('id', $cliente) ? $cliente : '',
             'tipoInicial' => in_array($tipo, ['balcao', 'condicional'], true) ? $tipo : 'compra',
             'buscaInicial' => mb_substr((string) $request->query('busca'), 0, 80),
+            'linhasIniciais' => $linhasIniciais,
             // Fase 3 dos cupons: só com os cupons ligados e a vendedora liberada (o gestor sempre).
             'cupons' => $config->get('cupons.ligados') && ($u->ehGestor() || $config->get('cupons.vendedorAplica'))
                 ? collect($cupons->paraDivulgar($u))->filter(fn ($c) => $c['quemAplica'] !== 'cliente' && $c['situacao'] === 'ativo')

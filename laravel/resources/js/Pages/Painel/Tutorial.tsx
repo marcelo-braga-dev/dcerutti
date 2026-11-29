@@ -21,7 +21,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     atendimento && {
       id: 'atendimento', titulo: 'Atendimento', resumo: 'Aqui você organiza as conversas com as clientes, do primeiro contato até a venda. Cada conversa vira um atendimento, para nenhuma cliente ficar sem resposta ou sem retorno.',
-      onde: [['Menu lateral', 'Atendimento', 'Quadro de atendimento · Todos os atendimentos · Novo atendimento · Respostas prontas']],
+      onde: [['Menu lateral', 'Atendimento', 'Quadro de atendimento · Todos os atendimentos · Respostas prontas']],
       passos: [
         'No “Quadro de atendimento” cada conversa é um cartão na etapa dela; a borda laranja marca quem chamar hoje. No fim do quadro ficam pós-venda, interesse, condicionais e pedidos em aberto.',
         'Crie um atendimento com nome e WhatsApp ou Instagram. Se o contato já tem vendedora, ele vai para ela.',
@@ -32,7 +32,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'clientes', titulo: gestor ? 'Clientes' : 'Meus clientes', resumo: 'É a sua carteira de clientes. Cada uma tem uma ficha com contato, compras e o que ela olhou na loja, para você atender sabendo do que ela gosta.',
-      onde: [['Menu lateral', 'Clientes', `${gestor ? 'Clientes' : 'Meus clientes'} · Cadastrar cliente · Interesse na loja`]],
+      onde: [['Menu lateral', 'Clientes', `${gestor ? 'Clientes' : 'Meus clientes'} · Interesse na loja · Avise-me quando chegar`]],
       passos: [
         'Cadastre com nome e WhatsApp. O resto pode ficar para depois.',
         'Na ficha você vê pedidos, compras, o que ela olhou na loja e o que deixou na sacola.',
@@ -71,7 +71,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
         'Envie o link pelo WhatsApp. Ela abre sem precisar de login e responde em cada peça: quero, talvez ou não.',
         'Você vê quem abriu e quem respondeu. O que ela quiser vira pedido.',
       ],
-      links: [{ href: '/painel/sugestoes', rotulo: 'Condicional' }, { href: '/painel/sugestoes/nova', rotulo: 'Montar condicional' }],
+      links: [{ href: '/painel/condicional', rotulo: 'Condicional' }, { href: '/painel/condicional/nova', rotulo: 'Montar condicional' }],
     },
     {
       id: 'peca', titulo: 'Enviar uma peça', resumo: 'É o jeito mais rápido de mostrar uma peça para uma cliente pelo WhatsApp. O link, as fotos e o texto já vão prontos, e ela pode comprar por ali.',

@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Sugestões no painel (D-27; src/app/(painel)/painel/sugestoes e acoes/sugestoes.ts). */
+/** Sugestões no painel (D-27; src/app/(painel)/painel/condicional e acoes/sugestoes.ts). */
 class SugestaoController extends Controller
 {
     public function __construct(private Sugestoes $sugestoes, private Config $config) {}

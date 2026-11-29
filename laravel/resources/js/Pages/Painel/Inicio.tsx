@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Avatar, Badge, Box, Button, Card, CardActionArea, CardContent, Chip, LinearProgress, Link, Stack, Typography } from '@mui/material';
 import { AutoAwesome, Check, EmojiEvents, Insights, PersonAdd, PointOfSale, ReceiptLong, Timeline } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { BotaoWhatsApp, Foto, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
+import { BotaoWhatsApp, Foto, Vazio, BotaoNovo, Pessoa, AvatarEquipe } from '@/Components/ui/Basicos';
 import { formatarData, nomeDoMes } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { formatarTelefone } from '@/lib/telefone';
@@ -116,7 +116,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
       </Box>
 
       <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5 }}>
-        {([['/painel/pedidos/novo', 'Novo pedido', 'Monte para a cliente', <ReceiptLong key="p" />], ['/painel/sugestoes/nova', 'Novo condicional', 'Separe peças por link', <AutoAwesome key="s" />],
+        {([['/painel/pedidos/novo', 'Novo pedido', 'Monte para a cliente', <ReceiptLong key="p" />], ['/painel/condicional/nova', 'Novo condicional', 'Separe peças por link', <AutoAwesome key="s" />],
           ['/painel/clientes/novo', 'Nova cliente', 'Cadastre na carteira', <PersonAdd key="c" />], ['/caixa', 'Venda no caixa', 'Balcão da loja', <PointOfSale key="x" />]] as const).map(([href, t, d, i]) => (
           <Card key={href} sx={{ borderRadius: 4 }}><CardActionArea href={href} sx={{ p: 2, display: 'flex', gap: 1.5, justifyContent: 'flex-start' }}>
             <Avatar variant="rounded" sx={{ bgcolor: 'background.default', color: 'secondary.main', width: 44, height: 44 }}>{i}</Avatar>
@@ -141,7 +141,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
                 <Avatar sx={{ bgcolor: 'success.main' }}><Check /></Avatar>
                 <Typography sx={{ fontWeight: 600 }}>Tudo respondido!</Typography>
                 <Typography variant="body2" color="text.secondary">Que tal montar um condicional para uma cliente da sua carteira?</Typography>
-                <Link href="/painel/sugestoes/nova" variant="body2">Novo condicional</Link>
+                <Link href="/painel/condicional/nova" variant="body2">Novo condicional</Link>
               </Box>
             ) : (
               <Stack sx={{ gap: 1 }}>{aResponder.map(p => {
@@ -167,7 +167,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
               <Stack sx={{ gap: 2.5 }}>{linhas.map((r, i) => (
                 <Stack key={r.id} direction="row" sx={{ gap: 1.5, alignItems: 'flex-start' }}>
                   <Badge overlap="circular" anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} invisible={!(r.valor > 0 && i < 3)} badgeContent={`${i + 1}º`} sx={{ '& .MuiBadge-badge': { bgcolor: 'background.paper', border: 1, borderColor: 'divider', fontSize: 10 } }}>
-                    <Avatar sx={{ width: 44, height: 44, bgcolor: i === 0 && r.valor > 0 ? 'secondary.main' : 'background.default', color: i === 0 && r.valor > 0 ? 'secondary.contrastText' : 'text.primary', fontWeight: 700 }}>{r.nome[0]}</Avatar>
+                    <AvatarEquipe nome={r.nome} id={r.id} tamanho={44} sx={i === 0 && r.valor > 0 ? { outline: '3px solid', outlineColor: 'secondary.main', outlineOffset: 1 } : undefined} />
                   </Badge>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5, flexWrap: 'wrap' }}>
@@ -203,7 +203,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Link href={`/painel/clientes/${c.id}`} variant="body2" sx={{ fontWeight: 500 }}>{c.nome}</Link>
                       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{c.motivos.join(' · ')}</Typography>
-                      <Typography variant="caption" color="text.secondary">{tempoDesde(c.ultimoAcessoEm)}{gestor && c.vendedor ? ` · ${c.vendedor}` : ''}</Typography>
+                      <Typography variant="caption" color="text.secondary">{tempoDesde(c.ultimoAcessoEm)}{gestor && c.vendedor && <> · <Pessoa nome={c.vendedor} curto tamanho={16} /></>}</Typography>
                     </Box>
                     {c.telefone && <Button size="small" variant="contained" color="whatsapp" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener" sx={{ borderRadius: 99 }}>WhatsApp</Button>}
                   </Stack>
@@ -219,7 +219,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
                   <Avatar sx={{ width: 36, height: 36, bgcolor: 'rgba(94,107,67,.12)', color: 'success.main' }}><Check fontSize="small" /></Avatar>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     {v.cliente ? <Link href={`/painel/clientes/${v.cliente.id}`} variant="body2" sx={{ fontWeight: 500 }}>{v.cliente.nome}</Link> : <Typography variant="body2">—</Typography>}
-                    <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{formatarData(v.data)} · {v.observacao}{gestor ? ` · ${v.vendedor.split(' ')[0]}` : ''}</Typography>
+                    <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{formatarData(v.data)} · {v.observacao}{gestor && <> · <Pessoa nome={v.vendedor} curto tamanho={16} /></>}</Typography>
                   </Box>
                   <Typography sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{brl(v.valor)}</Typography>
                 </Stack>

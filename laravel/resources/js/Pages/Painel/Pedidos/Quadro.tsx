@@ -5,7 +5,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import { AccessTime, DragIndicator, InfoOutlined, MoreVert, ViewKanban, ViewList } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { QuadroRolavel } from '@/Components/painel/QuadroRolavel';
-import { BotaoNovo, CabecalhoPagina, EtiquetaTipo, Foto } from '@/Components/ui/Basicos';
+import { BotaoNovo, CabecalhoPagina, EtiquetaTipo, Foto, Pessoa } from '@/Components/ui/Basicos';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
@@ -83,7 +83,7 @@ function Cartao({ p, gestor, dias, aoMover, sobreposto = false }: { p: PedidoQua
       </Stack>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1, mt: 0.75, color: 'text.secondary', fontSize: 12 }}>
         <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4, color: atrasado ? 'error.main' : undefined, fontWeight: atrasado ? 700 : 400 }}><AccessTime sx={{ fontSize: 14 }} />{atrasado ? `Prazo vencido · ${ha(p.criadoEm)}` : ha(p.criadoEm)}</Box>
-        {gestor && p.vendedor.nome && <Box component="span" sx={{ ml: 'auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.vendedor.nome.split(' ')[0]}</Box>}
+        {gestor && p.vendedor.nome && <Pessoa nome={p.vendedor.nome} id={p.vendedor.id} curto tamanho={20} sx={{ ml: 'auto' }} />}
       </Stack>
     </Box>
   );

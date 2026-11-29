@@ -50,6 +50,10 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => ['sucesso' => $request->session()->get('sucesso'), 'erro' => $request->session()->get('erro'), 'avisarCliente' => (bool) $request->session()->get('avisarCliente')],
             // Menu do painel (D-35): só para a equipe e só nas telas do painel.
+            // Fotos da equipe (avatar ao lado do nome de vendedoras e gestores nas telas do painel).
+            'equipe' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*', 'caixa', 'caixa/*')
+                ? User::query()->where('papel', '<>', 'cliente')->get(['id', 'name', 'image'])->map(fn (User $x) => ['id' => $x->id, 'nome' => $x->name, 'foto' => $x->image])->all()
+                : null,
             'menuRecolhido' => fn () => $request->cookie('menu-recolhido') === '1',
             'painel' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*') ? [
                 'pendentes' => Pedido::query()->where('status', StatusPedido::Pendente)->when(! $u->ehGestor(), fn ($q) => $q->where('vendedorId', $u->id))->count(),

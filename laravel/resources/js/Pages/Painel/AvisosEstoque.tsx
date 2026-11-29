@@ -2,7 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { Box, Button, Card, Chip, Stack, Typography } from '@mui/material';
 import { WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Foto, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Foto, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { tempoDesde } from '@/lib/atividade';
 import { linkWhatsApp } from '@/lib/whatsapp';
 
@@ -24,7 +24,7 @@ function Item({ a, gestor, pronto }: { a: Linha; gestor: boolean; pronto: boolea
         <Typography noWrap sx={{ fontWeight: 700 }}>{a.peca.nome} <Chip size="small" label={`Tam. ${a.peca.tamanho}`} sx={{ ml: 0.5, fontWeight: 700 }} /></Typography>
         <Typography variant="body2" color="text.secondary" noWrap>
           <Box component="a" href={`/painel/clientes/${a.cliente.id}`} sx={{ color: 'inherit' }}>{a.cliente.nome}</Box>
-          {gestor && a.cliente.vendedor ? ` · atende: ${a.cliente.vendedor}` : ''} · pediu {tempoDesde(a.criadoEm)}{pronto ? ` · ${a.disponivel} em estoque` : ''}
+          {gestor && a.cliente.vendedor && <> · atende: <Pessoa nome={a.cliente.vendedor} curto tamanho={16} /></>} · pediu {tempoDesde(a.criadoEm)}{pronto ? ` · ${a.disponivel} em estoque` : ''}
         </Typography>
       </Box>
       {pronto && (

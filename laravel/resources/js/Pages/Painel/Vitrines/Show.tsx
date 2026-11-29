@@ -11,6 +11,7 @@ import { formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { STATUS_VITRINE, TIPOS_VITRINE, type StatusVitrine, type TipoVitrine } from '@/lib/vitrines';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
+import { Pessoa } from '@/Components/ui/Basicos';
 
 type Vitrine = DadosVitrine & { slug: string; status: StatusVitrine; responsavel: string | null; pecas: PecaVitrine[]; avisos: string[] };
 type Resultado = {
@@ -58,7 +59,7 @@ export default function VitrineShow({ vitrine: v, resultado: r, site, vendedoras
           <Box sx={{ minWidth: 0 }}>
             <Typography sx={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'secondary.main' }}>{TIPOS_VITRINE[tipo]}</Typography>
             <Typography component="h1" variant="h4" sx={{ mt: 0.5 }}>{v.titulo}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Pedidos vão para <strong>{v.responsavel}</strong>{v.inicioPrevisto ? ` · live em ${formatarDataHora(v.inicioPrevisto)}` : ''}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Pedidos vão para <strong><Pessoa nome={v.responsavel} tamanho={20} /></strong>{v.inicioPrevisto ? ` · live em ${formatarDataHora(v.inicioPrevisto)}` : ''}</Typography>
           </Box>
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
             {proximos.map(s => <Button key={s} variant={['publicada', 'agendada', 'no_ar'].includes(s) ? 'contained' : 'outlined'} color={['publicada', 'agendada', 'no_ar'].includes(s) ? 'success' : 'primary'} onClick={() => mudar(s)}>{ACAO[s]}</Button>)}

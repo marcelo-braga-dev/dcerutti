@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Box, Button, Card, Link, Stack, TextField, Typography } from '@mui/material';
 
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
 import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
 import { comFiltros } from '@/lib/url';
 import { formatarData, formatarDataHora } from '@/lib/datas';
@@ -11,6 +11,7 @@ import { brl } from '@/lib/dinheiro';
 import { tempoDesde } from '@/lib/atividade';
 import { linkWhatsApp } from '@/lib/whatsapp';
 import { nomeDaLoja } from '@/lib/loja';
+import { BotaoSacola } from '@/Components/painel/cliente/SacolaCliente';
 
 type Cliente = {
   id: string; nome: string; telefone: string; cidade: string | null; temConta: boolean; sacola: boolean; ultimoAcessoEm: string | null; pendentes: number;
@@ -21,7 +22,7 @@ type Props = { clientes: Cliente[]; total: number; pagina: number; agrupar: bool
 
 const COMPRAS = [['nunca', 'Nunca compraram'], ['recente', 'Compraram em 30 dias'], ['parada', 'Sem comprar há 90 dias']] as const;
 const ORDENS = [['nome', 'Nome'], ['total', 'Total comprado'], ['compra', 'Última compra'], ['acesso', 'Último acesso']] as const;
-const COLUNAS = { lg: 'minmax(0,2fr) minmax(0,1fr) 7rem 7rem 7rem 16rem' };
+const COLUNAS = { lg: 'minmax(0,2fr) minmax(0,1fr) 7rem 7rem 7rem 22rem' };
 
 /** Porta de src/app/(painel)/painel/clientes/page.tsx. */
 export default function Clientes({ clientes, total, pagina, agrupar, filtros, vendedores }: Props) {
@@ -84,13 +85,14 @@ export default function Clientes({ clientes, total, pagina, agrupar, filtros, ve
                       {c.pendentes > 0 && <Link href={`/painel/pedidos?cliente=${c.id}`} variant="caption" color="secondary">{c.pendentes} {c.pendentes === 1 ? 'pedido em aberto' : 'pedidos em aberto'}</Link>}
                     </Box>
                     <Box sx={{ minWidth: 0, color: 'text.secondary' }}>
-                      {gestor && <Link href={`/painel/vendedores/${c.vendedor.id}`}>{c.vendedor.nome}</Link>}
+                      {gestor && <Link href={`/painel/vendedores/${c.vendedor.id}`} underline="hover"><Pessoa nome={c.vendedor.nome} id={c.vendedor.id} /></Link>}
                       <Typography variant="caption" sx={{ display: 'block' }}>{c.temConta ? <Box component="span" sx={{ color: 'success.main' }}>Acesso à loja</Box> : 'Sem acesso à loja'}{c.sacola && <Box component="span" sx={{ color: 'secondary.main' }}> · sacola aberta</Box>}</Typography>
                     </Box>
                     <Box sx={{ textAlign: { lg: 'right' }, fontWeight: 700 }}>{c.comprado ? brl(c.comprado) : '—'}</Box>
                     <Box sx={{ color: 'text.secondary' }}>{c.ultimaCompra ? formatarData(c.ultimaCompra) : 'Sem compras'}</Box>
                     <Box sx={{ color: 'text.secondary' }} title={c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : undefined}>{c.temConta ? tempoDesde(c.ultimoAcessoEm) : '—'}</Box>
-                    <Stack direction="row" sx={{ gap: 1, justifyContent: { lg: 'flex-end' } }}>
+                    <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap', justifyContent: { lg: 'flex-end' } }}>
+                      {c.sacola && <BotaoSacola clienteId={c.id} nome={c.nome} />}
                       {c.telefone && <Button size="small" variant="outlined" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
                       <Button size="small" variant="contained" color="success" href={`/painel/pedidos/novo?cliente=${c.id}`}>Montar pedido</Button>
                     </Stack>

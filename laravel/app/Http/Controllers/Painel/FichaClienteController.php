@@ -22,6 +22,7 @@ use App\Support\Escopo;
 use App\Support\Instagram;
 use App\Support\Telefone;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,14 @@ class FichaClienteController extends Controller
     public function create(Request $request): Response
     {
         return Inertia::render('Painel/Clientes/Form', ['cliente' => null, 'vendedores' => $request->user()->ehGestor() ? $this->vendedoresAtivos() : null]);
+    }
+
+    /** Sacola aberta da cliente (lista de clientes → "Ver sacola"), com as peças como estão hoje. */
+    public function sacola(Request $request, string $id, Navegacao $navegacao): JsonResponse
+    {
+        $c = $this->daEquipe($request, $id);
+
+        return response()->json(['cliente' => ['id' => $c->id, 'nome' => $c->nome, 'telefone' => $c->telefone], 'sacola' => $navegacao->sacolaDe($c->id)]);
     }
 
     public function show(Request $request, string $id, Cupons $cupons, Navegacao $navegacao, Config $config): Response

@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Foto } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Foto, Pessoa } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { BotaoEnviarSugestao, BotaoLembrar } from '@/Components/painel/sugestao/Botoes';
 import type { ResumoSugestao } from './Index';
@@ -32,16 +32,16 @@ export default function Sugestao({ sugestao: s, link, loja }: Props) {
   return (
     <PainelLayout>
       <Head title={`Condicional ${s.codigo}`} />
-      <Button href="/painel/sugestoes" size="small" sx={{ mb: 2 }}>← Condicionais enviados</Button>
+      <Button href="/painel/condicional" size="small" sx={{ mb: 2 }}>← Condicionais enviados</Button>
       <CabecalhoPagina sobre={`Condicional ${s.codigo}`} titulo={s.titulo} acoes={<>
         {podeLembrar && <BotaoLembrar id={s.id} url={linkWhatsApp(cliente.telefone, lembrete)} lembretes={s.lembretes} />}
         {aberta(s.situacao) && <BotaoEnviarSugestao id={s.id} url={linkWhatsApp(cliente.telefone, texto)} enviada={!!s.enviadaEm} />}
         {s.pedidoId && <Button variant="contained" href={`/painel/pedidos/${s.pedidoId}`}>Ver o pedido</Button>}
-        <Button variant="outlined" href={`/painel/sugestoes/nova?de=${s.id}`}>Duplicar</Button>
+        <Button variant="outlined" href={`/painel/condicional/nova?de=${s.id}`}>Duplicar</Button>
       </>}>
         <Stack component="span" direction="row" spacing={1} sx={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap' }}>
           <Etiqueta cor={COR[SITUACOES[s.situacao].cor]}>{SITUACOES[s.situacao].rotulo}</Etiqueta>
-          <span>Para <LinkSimples href={`/painel/clientes/${cliente.id}`} sx={{ textDecoration: 'underline' }}>{cliente.nome}</LinkSimples> · por {s.vendedor?.split(' ')[0]} · {formatarData(s.criadaEm)}</span>
+          <span>Para <LinkSimples href={`/painel/clientes/${cliente.id}`} sx={{ textDecoration: 'underline' }}>{cliente.nome}</LinkSimples> · por <Pessoa nome={s.vendedor} curto tamanho={18} /> · {formatarData(s.criadaEm)}</span>
         </Stack>
       </CabecalhoPagina>
       {errors.erro && <Alert severity="error" sx={{ mb: 2 }}>{errors.erro}</Alert>}
@@ -82,14 +82,14 @@ export default function Sugestao({ sugestao: s, link, loja }: Props) {
             {s.respondidaEm && <Box><Box component="span" sx={{ color: 'text.secondary' }}>Respondida:</Box> {formatarDataHora(s.respondidaEm)}</Box>}
             {s.cupomCodigo && <Box><Box component="span" sx={{ color: 'text.secondary' }}>Cupom:</Box> <strong>{s.cupomCodigo}</strong> (aplicado quando ela pedir)</Box>}
             {s.lembretes > 0 && s.lembradoEm && <Box><Box component="span" sx={{ color: 'text.secondary' }}>Lembrada:</Box> {s.lembretes}× · a última {formatarDataHora(s.lembradoEm)}</Box>}
-            {(aberta(s.situacao) || vencida) && <Box><Button variant="outlined" size="small" sx={{ mt: 1 }} onClick={() => router.post(`/painel/sugestoes/${s.id}/renovar`, { dias: 7 }, { preserveScroll: true })}>{vencida ? 'Reabrir por mais 7 dias' : 'Renovar por mais 7 dias'}</Button></Box>}
+            {(aberta(s.situacao) || vencida) && <Box><Button variant="outlined" size="small" sx={{ mt: 1 }} onClick={() => router.post(`/painel/condicional/${s.id}/renovar`, { dias: 7 }, { preserveScroll: true })}>{vencida ? 'Reabrir por mais 7 dias' : 'Renovar por mais 7 dias'}</Button></Box>}
             {s.mensagem && <Box sx={{ mt: 1, bgcolor: 'marca.bege', px: 1.5, py: 1, fontStyle: 'italic' }}>{s.mensagem}</Box>}
           </Card>
           <Card variant="outlined" sx={{ p: 2.5, display: 'grid', gap: 1.5, fontSize: 14 }}>
             <Typography variant="h6">Link da cliente</Typography>
             <TextField size="small" value={link} slotProps={{ htmlInput: { readOnly: true, 'aria-label': 'Link do condicional' } }} />
             <Box component="a" href={link} target="_blank" rel="noopener" sx={{ color: 'secondary.main' }}>Abrir como a cliente vê</Box>
-            {aberta(s.situacao) && <Box><Button variant="contained" color="error" size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'Cancelar este condicional?', texto: 'O link deixa de aceitar respostas da cliente.', acao: 'Cancelar sugestão', perigo: true })) router.post(`/painel/sugestoes/${s.id}/cancelar`, {}, { preserveScroll: true }); }}>Cancelar o condicional</Button></Box>}
+            {aberta(s.situacao) && <Box><Button variant="contained" color="error" size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'Cancelar este condicional?', texto: 'O link deixa de aceitar respostas da cliente.', acao: 'Cancelar sugestão', perigo: true })) router.post(`/painel/condicional/${s.id}/cancelar`, {}, { preserveScroll: true }); }}>Cancelar o condicional</Button></Box>}
           </Card>
         </Stack>
       </Box>

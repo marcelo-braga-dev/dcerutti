@@ -5,7 +5,7 @@ import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, 
 import { DragIndicator, EventOutlined, InfoOutlined, Instagram, MoreVert, ViewList, WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { QuadroRolavel } from '@/Components/painel/QuadroRolavel';
-import { CabecalhoPagina, BotaoNovo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { CANAIS, MOTIVOS_PERDA, ORDEM_SITUACOES, SITUACOES, linkDirect, situacaoDe, type Canal, type Etapa, type Situacao } from '@/lib/atendimento';
@@ -114,7 +114,7 @@ function CartaoAtendimento({ a, gestor, aoMover, sobreposto = false }: { a: Cart
       <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75, mt: 1, fontSize: 12, color: 'text.secondary' }}>
         <EventOutlined sx={{ fontSize: 14 }} />
         <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><Retorno a={a} /></Box>
-        {gestor && a.responsavel && <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{a.responsavel.split(' ')[0]}</Box>}
+        {gestor && a.responsavel && <Pessoa nome={a.responsavel} curto tamanho={20} />}
         {!sobreposto && a.telefone && !a.fechadoEm && <IconButton size="small" href={linkWhatsApp(a.telefone, '')} target="_blank" rel="noopener" aria-label={`WhatsApp · ${a.codigo}`} sx={{ color: 'whatsapp.main', p: 0.5, mr: -0.5 }}><WhatsApp sx={{ fontSize: 18 }} /></IconButton>}
         {!sobreposto && !a.telefone && a.instagram && !a.fechadoEm && <IconButton size="small" href={linkDirect(a.instagram)} target="_blank" rel="noopener" aria-label={`Direct · ${a.codigo}`} sx={{ p: 0.5, mr: -0.5 }}><Instagram sx={{ fontSize: 18 }} /></IconButton>}
       </Stack>
@@ -212,12 +212,12 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
           {ORDEM_SITUACOES.map(e => <Coluna key={e} etapa={e} itens={porEtapa[e]} gestor={gestor} aoMover={mover} alvo={!!arrastando && MANUAIS.includes(e)} />)}
           <ColunaTambem n={tambem}>
             {posVenda.map(c => <CartaoSimples key={`p${c.id}`} tipo="posVenda" titulo={c.cliente.nome} href={`/painel/clientes/${c.cliente.id}`}
-              linha={<>{TIPOS_POS_VENDA[c.tipo]} · {c.pedido} · desde {formatarData(c.venceEm)}{gestor && c.cliente.vendedor ? ` · ${c.cliente.vendedor.split(' ')[0]}` : ''}</>}
+              linha={<>{TIPOS_POS_VENDA[c.tipo]} · {c.pedido} · desde {formatarData(c.venceEm)}{gestor && c.cliente.vendedor && <> · <Pessoa nome={c.cliente.vendedor} curto tamanho={18} /></>}</>}
               acoes={<BotoesPosVenda id={c.id} clienteId={c.cliente.id} oferta={ehOferta(c.tipo)} url={linkWhatsApp(c.cliente.telefone, textoPosVenda(c.tipo, { nome: c.cliente.nome.split(' ')[0], vendedora: (c.cliente.vendedor ?? '').split(' ')[0], loja: identidade.nome }))} />} />)}
             {interessados.map(c => <CartaoSimples key={`i${c.id}`} tipo="interesse" titulo={c.nome} href={`/painel/clientes/${c.id}`}
               linha={<>{c.motivos.join(' · ')}{gestor ? ` · ${nomeVendedor(c.vendedor)}` : ''}</>}
               acoes={<Button component="a" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}!`)} target="_blank" rel="noopener" size="small" variant="contained" color="whatsapp" startIcon={<WhatsApp />}>WhatsApp</Button>} />)}
-            {sugestoes.map(x => <CartaoSimples key={`s${x.id}`} tipo="condicional" titulo={x.cliente} href={`/painel/sugestoes/${x.id}`} linha={<>{x.codigo} · {x.atencao ? ATENCAO[x.atencao] : ''}</>} />)}
+            {sugestoes.map(x => <CartaoSimples key={`s${x.id}`} tipo="condicional" titulo={x.cliente} href={`/painel/condicional/${x.id}`} linha={<>{x.codigo} · {x.atencao ? ATENCAO[x.atencao] : ''}</>} />)}
           </ColunaTambem>
         </QuadroRolavel>
         <DragOverlay>{arrastando && <Box sx={{ width: 264 }}><CartaoAtendimento a={arrastando} gestor={gestor} sobreposto /></Box>}</DragOverlay>

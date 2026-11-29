@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\AtividadeEquipe;
 use App\Models\Cliente;
 use App\Models\Pedido;
+use App\Models\SacolaCliente;
 use App\Models\User;
 use App\Models\Venda;
 use App\Support\Datas;
@@ -74,6 +75,21 @@ class PainelClientesTest extends TestCase
         $this->actingAs($this->gestora)->put("/painel/clientes/{$this->cliente->id}", ['nome' => $this->cliente->nome, 'telefone' => '49998765432', 'vendedorId' => $nova->id])->assertSessionHasNoErrors();
         $this->assertSame($nova->id, Pedido::query()->find($p['id'])->vendedorId);
         $this->actingAs($this->vendedora)->get("/painel/clientes/{$this->cliente->id}")->assertNotFound();
+    }
+
+    public function test_sacola_da_cliente_na_lista_e_pedido_montado_com_ela(): void
+    {
+        ['v' => $v] = $this->produtoDeTeste(['M' => 3, 'G' => 0]);
+        SacolaCliente::query()->create(['clienteId' => $this->cliente->id, 'itens' => [['varianteId' => $v['M'], 'quantidade' => 5], ['varianteId' => $v['G'], 'quantidade' => 1]], 'atualizadoEm' => now()]);
+
+        $this->actingAs($this->vendedora)->get('/painel/clientes?sacola=1')->assertInertia(fn (AssertableInertia $p) => $p->where('clientes.0.sacola', true));
+        $r = $this->actingAs($this->vendedora)->getJson("/painel/clientes/{$this->cliente->id}/sacola")->assertOk()->json();
+        $this->assertCount(2, $r['sacola']['linhas']);
+        $this->actingAs(User::factory()->vendedor()->create())->getJson("/painel/clientes/{$this->cliente->id}/sacola")->assertNotFound();
+
+        // Só o que tem estoque, limitado ao disponível.
+        $this->actingAs($this->vendedora)->get("/painel/pedidos/novo?cliente={$this->cliente->id}&sacola=1")->assertInertia(fn (AssertableInertia $p) => $p
+            ->has('linhasIniciais', 1)->where('linhasIniciais.0.variante.id', $v['M'])->where('linhasIniciais.0.quantidade', 3));
     }
 
     public function test_lista_ficha_historico_e_venda_manual(): void

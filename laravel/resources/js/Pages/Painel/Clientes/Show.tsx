@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Alert, Box, Button, Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
 import { ArrowBack } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, EtiquetaStatus, EtiquetaTipo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, EtiquetaStatus, EtiquetaTipo, Pessoa } from '@/Components/ui/Basicos';
 import { FormCliente, type ClienteForm } from '@/Components/painel/cliente/FormCliente';
 import { InteresseCliente, type Interesse } from '@/Components/painel/cliente/InteresseCliente';
 import { formatarData } from '@/lib/datas';
@@ -47,11 +47,11 @@ export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje
       <Link href="/painel/clientes" variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Clientes</Link>
       <CabecalhoPagina sobre="Ficha do cliente" titulo={c.nome} acoes={<>
         {c.telefone && <Button variant="outlined" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
-        <Button variant="outlined" href={`/painel/sugestoes/nova?cliente=${c.id}`}>Sugerir peças</Button>
+        <Button variant="outlined" href={`/painel/condicional/nova?cliente=${c.id}`}>Sugerir peças</Button>
         <Button variant="contained" color="success" href={`/painel/pedidos/novo?cliente=${c.id}`}>Montar pedido</Button>
       </>}>
         Total comprado: <strong>{brl(totalComprado)}</strong>
-        {gestor && vendedor && <> · Atendida por <Link href={`/painel/vendedores/${vendedor.id}`}>{vendedor.nome}</Link> (<Link href={`/painel/clientes?vendedor=${vendedor.id}`}>outras clientes</Link>)</>}
+        {gestor && vendedor && <> · Atendida por <Link href={`/painel/vendedores/${vendedor.id}`}><Pessoa nome={vendedor.nome} id={vendedor.id} /></Link> (<Link href={`/painel/clientes?vendedor=${vendedor.id}`}>outras clientes</Link>)</>}
         {pedidos.some(p => p.status === 'pendente') && <> · <Link href={`/painel/pedidos?cliente=${c.id}`} color="secondary">pedidos em aberto</Link></>}
       </CabecalhoPagina>
       {flash.sucesso && <Alert severity="success" sx={{ mb: 2 }}>{flash.sucesso}</Alert>}
@@ -73,13 +73,13 @@ export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje
               ))}</Stack>
             </Bloco>
           )}
-          <Bloco titulo="Condicionais" acao={<Link href={`/painel/sugestoes/nova?cliente=${c.id}`} variant="body2">+ Sugerir peças</Link>}>
+          <Bloco titulo="Condicionais" acao={<Link href={`/painel/condicional/nova?cliente=${c.id}`} variant="body2">+ Sugerir peças</Link>}>
             {sugestoes.length === 0 ? <Typography variant="body2" color="text.secondary">Nenhum condicional enviado para ela ainda.</Typography> : (
               <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>{sugestoes.map(s => {
                 const sit = situacaoDe({ status: s.status as never, validaAte: new Date(s.validaAte), enviadaEm: s.enviadaEm ? new Date(s.enviadaEm) : null });
                 return (
                   <Stack key={s.id} direction="row" sx={{ py: 1.25, justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
-                    <Link href={`/painel/sugestoes/${s.id}`} underline="hover" color="inherit" sx={{ minWidth: 0 }}>
+                    <Link href={`/painel/condicional/${s.id}`} underline="hover" color="inherit" sx={{ minWidth: 0 }}>
                       <Typography variant="body2">{s.titulo}</Typography>
                       <Typography variant="caption" color="text.secondary">{s.codigo} · {formatarData(s.criadaEm)} · {s.pecas} {s.pecas === 1 ? 'peça' : 'peças'}{s.quer ? ` · quer ${s.quer}` : ''}</Typography>
                     </Link>

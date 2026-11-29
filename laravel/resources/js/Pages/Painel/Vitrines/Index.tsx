@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Box, Button, Card, Stack, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { FotoCheia } from '@/Components/loja/Vitrine';
 import { BotaoCopiar } from '@/Components/painel/vitrine/PecasVitrine';
@@ -83,7 +83,7 @@ export default function Vitrines({ lista, contagem, emUso, status, site }: Props
                 <Box sx={{ p: 2, display: 'grid', gap: 1.5, flex: 1, alignContent: 'start' }}>
                   <Box sx={{ minWidth: 0 }}>
                     <LinkSimples href={`/painel/vitrines/${v.id}`} sx={{ fontWeight: 600, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.titulo}</LinkSimples>
-                    <Typography variant="caption" color="text.secondary">{quando}{gestor && v.responsavel ? ` · ${v.responsavel.split(' ')[0]}` : ''} · {v.pecas} {v.pecas === 1 ? 'peça' : 'peças'}</Typography>
+                    <Typography variant="caption" color="text.secondary">{quando}{gestor && v.responsavel && <> · <Pessoa nome={v.responsavel} curto tamanho={16} /></>} · {v.pecas} {v.pecas === 1 ? 'peça' : 'peças'}</Typography>
                   </Box>
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, textAlign: 'center' }}>
                     {([['Visitas', v.visitas], ['Atend.', v.atendimentos], ['Pedidos', v.pedidos], ['Vendido', brl(v.vendido).replace(',00', '')]] as const).map(([r, n]) => (

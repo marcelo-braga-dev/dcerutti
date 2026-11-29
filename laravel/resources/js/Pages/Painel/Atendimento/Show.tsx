@@ -3,7 +3,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { EnviarPeca } from '@/Components/painel/EnviarPeca';
-import { CabecalhoPagina, Etiqueta, Foto } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Foto, Pessoa } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { PainelContato } from '@/Components/painel/atendimento/Contato';
 import type { LinhaAtendimento } from '@/lib/atendimento';
@@ -67,7 +67,7 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
             </Stack>
             <Stack spacing={1.5} sx={{ fontSize: 14, borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
               <Box sx={{ color: 'text.secondary' }}>Criado em {formatarDataHora(a.criadoEm)}.</Box>
-              {a.registros.map(r => <Box key={r.id}><strong>{ROTULO_REGISTRO[r.tipo] ?? r.tipo}</strong>{r.usuario ? ` · ${r.usuario}` : ''} <Box component="span" sx={{ color: 'text.secondary' }}>· {formatarDataHora(r.criadoEm)}</Box>{r.texto && <Box sx={{ whiteSpace: 'pre-line' }}>{r.texto}</Box>}</Box>)}
+              {a.registros.map(r => <Box key={r.id}><strong>{ROTULO_REGISTRO[r.tipo] ?? r.tipo}</strong>{r.usuario && <> · <Pessoa nome={r.usuario} curto tamanho={16} /></>} <Box component="span" sx={{ color: 'text.secondary' }}>· {formatarDataHora(r.criadoEm)}</Box>{r.texto && <Box sx={{ whiteSpace: 'pre-line' }}>{r.texto}</Box>}</Box>)}
             </Stack>
           </Card>
         </Stack>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { Box, Button, Card, Chip, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { tempoDesde } from '@/lib/atividade';
@@ -125,7 +125,7 @@ export default function Equipe({ periodo, periodos, ordem, dias, acao, pessoa, p
                     return (
                       <Box key={a.id} sx={{ display: 'grid', gridTemplateColumns: { xs: '3.5rem minmax(0,1fr)', sm: '3.5rem 9rem 10.5rem minmax(0,1fr) auto' }, columnGap: 1.5, rowGap: 0.5, px: 2, py: 1.25, alignItems: 'center', fontSize: 14, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
                         <Box sx={{ color: 'text.secondary' }}>{new Date(a.criadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })}</Box>
-                        <LinkSimples href={url({ pessoa: a.usuario.id }) + hist} sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.usuario.name.split(' ')[0]}{a.usuario.papel === 'gestor' ? ' · gestor' : ''}</LinkSimples>
+                        <LinkSimples href={url({ pessoa: a.usuario.id }) + hist} sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><Pessoa nome={a.usuario.name} id={a.usuario.id} curto />{a.usuario.papel === 'gestor' ? ' · gestor' : ''}</LinkSimples>
                         <Chip size="small" label={info.rotulo} sx={{ justifySelf: 'start', gridColumn: { xs: 2, sm: 'auto' }, fontWeight: 600, borderRadius: 1, ...COR_GRUPO[info.grupo] }} />
                         <Box sx={{ minWidth: 0, gridColumn: { xs: 2, sm: 'auto' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {a.clienteId ? <LinkSimples href={`/painel/clientes/${a.clienteId}`}>{a.descricao ?? 'Ver cliente'}</LinkSimples> : a.descricao}

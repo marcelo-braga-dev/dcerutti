@@ -3,7 +3,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Avatar, Box, Button, Card, InputAdornment, LinearProgress, Link, Stack, TextField, Typography } from '@mui/material';
 import { EmojiEventsOutlined, Inventory2Outlined, ReceiptLongOutlined, Search, SellOutlined, TrackChangesOutlined } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { SeletorMes } from '@/Components/ui/SeletorMes';
 import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
 import { comFiltros } from '@/lib/url';
@@ -138,7 +138,7 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
             const ativo = (vendedor?.id ?? null) === v.id;
             return (
               <Button key={v.id ?? 'todos'} href={url({ vendedor: v.id })} size="small" variant={ativo ? 'contained' : 'outlined'} sx={{ borderRadius: 99, px: 1.75 }}>
-                {v.id ? v.nome.split(' ')[0] : v.nome}{v.id && <Box component="span" sx={{ ml: 0.75, opacity: 0.75, fontWeight: 400 }}>{brl(v.total)}</Box>}
+                {v.id ? <Pessoa nome={v.nome} id={v.id} curto tamanho={20} /> : v.nome}{v.id && <Box component="span" sx={{ ml: 0.75, opacity: 0.75, fontWeight: 400 }}>{brl(v.total)}</Box>}
               </Button>
             );
           })}
@@ -165,7 +165,7 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
           linhas={formas.map((f, k) => ({ chave: f.forma, rotulo: FORMAS[f.forma] ?? f.forma, valor: f.total, n: f.n, cor: ['#16917a', '#2f6fc4', '#d98a0b', '#8250c4', '#a0663f'][k % 5] }))} />
         {gestor && !vendedor ? (
           <Barras titulo="Quem vendeu" vazio="Nenhuma venda no mês."
-            linhas={vendedores.filter(v => v.total > 0).sort((a, b) => b.total - a.total).map((v, k) => ({ chave: v.id, rotulo: <Link href={url({ vendedor: v.id })} color="inherit">{k === 0 ? '🏆 ' : ''}{v.nome}</Link>, valor: v.total, n: v.n, cor: k === 0 ? '#6d402a' : '#b8927a' }))} />
+            linhas={vendedores.filter(v => v.total > 0).sort((a, b) => b.total - a.total).map((v, k) => ({ chave: v.id, rotulo: <Link href={url({ vendedor: v.id })} color="inherit"><Pessoa nome={v.nome} id={v.id} />{k === 0 ? ' 🏆' : ''}</Link>, valor: v.total, n: v.n, cor: k === 0 ? '#6d402a' : '#b8927a' }))} />
         ) : (
           <Card sx={{ p: 2.25 }}>
             <Typography variant="h6" sx={{ fontSize: 16, mb: 1.5, display: 'flex', alignItems: 'center', gap: 0.75 }}><EmojiEventsOutlined fontSize="small" color="secondary" />Melhores clientes</Typography>
@@ -215,7 +215,7 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
                           <Box component="span">{hora(v.data)}</Box>
                           <Box component="span" sx={{ px: 0.75, borderRadius: 1, fontWeight: 700, color: o.cor, bgcolor: `${o.cor}14` }}>{o.rotulo}</Box>
                           {v.pedido ? <Link href={`/painel/pedidos/${v.pedido.id}`}>{v.pedido.codigo}</Link> : v.observacao && <span>{v.observacao}</span>}
-                          {gestor && !vendedor && <span>· <Link href={url({ vendedor: v.vendedor.id })} color="inherit">{v.vendedor.nome.split(' ')[0]}</Link></span>}
+                          {gestor && !vendedor && <span>· <Link href={url({ vendedor: v.vendedor.id })} color="inherit"><Pessoa nome={v.vendedor.nome} id={v.vendedor.id} curto tamanho={18} /></Link></span>}
                         </Typography>
                       </Box>
                       <Typography sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{brl(v.valor)}</Typography>

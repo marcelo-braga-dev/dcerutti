@@ -1,7 +1,8 @@
 import { ETAPAS, etapaDoPedido } from '@/lib/etapa-pedido';
 import { srcSetDe } from '@/Components/loja/Vitrine';
 import type { ReactNode } from 'react';
-import { Alert, Box, Button, Chip, IconButton, Stack, Typography, type ChipProps } from '@mui/material';
+import { usePage } from '@inertiajs/react';
+import { Alert, Avatar, Box, Button, Chip, IconButton, Stack, Typography, type ChipProps } from '@mui/material';
 import { AddCircle, WhatsApp } from '@mui/icons-material';
 
 /** Título da página com rótulo acima e ações à direita (src/components/ui/basicos.tsx). */
@@ -87,5 +88,30 @@ export function BotaoNovo({ href, onClick, children }: { href?: string; onClick?
       sx={{ height: 44, px: 2.75, fontSize: 15, fontWeight: 800, borderRadius: 99, whiteSpace: 'nowrap', boxShadow: '0 10px 24px -10px rgba(109,64,42,.7)', '&:hover': { boxShadow: '0 12px 28px -10px rgba(109,64,42,.85)' }, '& .MuiButton-startIcon > svg': { fontSize: 22 } }}>
       {children}
     </Button>
+  );
+}
+
+/** Cores das iniciais (quem não tem foto): sempre a mesma cor para a mesma pessoa. */
+const CORES_PESSOA = ['#6d402a', '#2f6fc4', '#16917a', '#8250c4', '#c4432c', '#d98a0b', '#1f86a8', '#5e8a35'];
+const corDe = (t: string) => CORES_PESSOA[[...t].reduce((a, c) => a + c.charCodeAt(0), 0) % CORES_PESSOA.length];
+
+/** Avatar de alguém da equipe: a foto do perfil ou as iniciais. Acha a pessoa pelo id ou pelo nome. */
+export function AvatarEquipe({ nome, id, tamanho = 22, sx }: { nome: string; id?: string | null; tamanho?: number; sx?: object }) {
+  const equipe = usePage().props.equipe ?? [];
+  const pessoa = (id && equipe.find(p => p.id === id)) || equipe.find(p => p.nome === nome) || (() => { const l = equipe.filter(p => p.nome.split(' ')[0] === nome.split(' ')[0]); return l.length === 1 ? l[0] : undefined; })();
+  const iniciais = nome.trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase()).join('');
+  return (
+    <Avatar src={pessoa?.foto ?? undefined} alt="" aria-hidden sx={{ width: tamanho, height: tamanho, fontSize: Math.round(tamanho * 0.42), fontWeight: 700, bgcolor: corDe(nome), flexShrink: 0, ...sx }}><span aria-hidden>{iniciais}</span></Avatar>
+  );
+}
+
+/** Nome de alguém da equipe com o avatar na frente. `curto` mostra só o primeiro nome. */
+export function Pessoa({ nome, id, curto = false, tamanho = 22, sx }: { nome: string | null | undefined; id?: string | null; curto?: boolean; tamanho?: number; sx?: object }) {
+  if (!nome) return null;
+  return (
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, minWidth: 0, verticalAlign: 'middle', ...sx }}>
+      <AvatarEquipe nome={nome} id={id} tamanho={tamanho} />
+      <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{curto ? nome.split(' ')[0] : nome}</Box>
+    </Box>
   );
 }

@@ -47,14 +47,14 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
   useEffect(() => {
     if (!busca) { setAchados(iniciais); return; }
     let atual = true;
-    const t = setTimeout(() => getJson<Peca[]>(`/painel/sugestoes/pecas?q=${encodeURIComponent(busca)}`).then(r => { if (atual) setAchados(r); }).catch(() => {}), 250);
+    const t = setTimeout(() => getJson<Peca[]>(`/painel/condicional/pecas?q=${encodeURIComponent(busca)}`).then(r => { if (atual) setAchados(r); }).catch(() => {}), 250);
     return () => { atual = false; clearTimeout(t); };
   }, [busca, iniciais]);
   useEffect(() => {
     setHistorico(null);
     if (!clienteId) return;
     let atual = true;
-    getJson<Historico | null>(`/painel/sugestoes/historico/${clienteId}`).then(r => { if (atual) setHistorico(r); }).catch(() => {});
+    getJson<Historico | null>(`/painel/condicional/historico/${clienteId}`).then(r => { if (atual) setHistorico(r); }).catch(() => {});
     return () => { atual = false; };
   }, [clienteId]);
 
@@ -69,7 +69,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
   const sugerir = async () => {
     setSugerindo(true); setErro(null);
     try {
-      const r = await getJson<{ peca: Peca; varianteId: number | null }[]>(`/painel/sugestoes/automatica/${clienteId}`);
+      const r = await getJson<{ peca: Peca; varianteId: number | null }[]>(`/painel/condicional/automatica/${clienteId}`);
       if (!r.length) setErro('Ainda não há histórico suficiente desta cliente para sugerir. Busque as peças abaixo.');
       setItens(x => [...x, ...r.filter(n => !x.some(i => i.peca.id === n.peca.id)).slice(0, maxItens - x.length).map(n => ({ peca: n.peca, varianteId: n.varianteId, pct: '', nota: '' }))]);
     } finally { setSugerindo(false); }
@@ -85,7 +85,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
     const aba = enviar ? window.open('about:blank', '_blank') : null;
     setPendente(true);
     type R = { ok: true; id: string; codigo: string; link: string; telefone: string; nomeCliente: string; titulo: string; mensagem: string | null; pecas: number; validaAte: string; temOferta: boolean; cupom: string | null } | { ok: false; erro: string };
-    const r = await postJson<R>('/painel/sugestoes', {
+    const r = await postJson<R>('/painel/condicional', {
       clienteId, titulo: titulo.trim() || 'Separei para você', mensagem: mensagem.trim() || undefined, dias, cupom: cupom.trim() || undefined, enviar,
       itens: itens.map(i => ({ produtoId: i.peca.id, varianteId: i.varianteId, precoOferta: preco(i), nota: i.nota.trim() || null })),
     });
@@ -96,13 +96,13 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
       const url = linkWhatsApp(r.telefone, texto);
       if (aba) aba.location.href = url; else window.open(url, '_blank');
     }
-    router.visit(`/painel/sugestoes/${r.id}`);
+    router.visit(`/painel/condicional/${r.id}`);
   };
 
   return (
     <PainelLayout>
       <Head title="Montar condicional" />
-      <Button href="/painel/sugestoes" size="small" sx={{ mb: 2 }}>← Condicionais enviados</Button>
+      <Button href="/painel/condicional" size="small" sx={{ mb: 2 }}>← Condicionais enviados</Button>
       <CabecalhoPagina sobre="Condicionais" titulo="Montar condicional">Escolha a cliente e as peças. Ela recebe um link no WhatsApp, marca o que gostou e devolve como pedido.</CabecalhoPagina>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xl: '1.25fr 1fr' }, gap: 3, alignItems: 'start' }}>
         <Stack spacing={2} sx={{ minWidth: 0 }}>

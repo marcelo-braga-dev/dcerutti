@@ -17,7 +17,7 @@ type Produto = { id: number; referencia: string; nome: string; marca: string; co
 type Linha = { variante: Variante; produto: Produto; quantidade: number };
 type Tipo = 'compra' | 'condicional' | 'balcao';
 type Cupom = { codigo: string; regra: string; clientes: string[] | null };
-type Props = { clientes: { id: string; nome: string; telefone: string }[]; iniciais: Produto[]; clienteInicial: string; tipoInicial: Tipo; buscaInicial: string; cupons: Cupom[] | null };
+type Props = { clientes: { id: string; nome: string; telefone: string }[]; iniciais: Produto[]; clienteInicial: string; tipoInicial: Tipo; buscaInicial: string; cupons: Cupom[] | null; linhasIniciais?: Linha[] };
 type Resposta = { ok: true; pedidoId: string; codigo: string; tipo: 'compra' | 'condicional'; telefone: string; nomeCliente: string; itens: ItemMensagem[]; cupom: { codigo: string; desconto: number; freteGratis: boolean } | null } | { ok: false; erro: string };
 
 function Secao({ id, icone, titulo, extra, children, sx }: { id: string; icone: ReactNode; titulo: string; extra?: ReactNode; children: ReactNode; sx?: object }) {
@@ -36,12 +36,12 @@ const TIPOS: { valor: Tipo; rotulo: string; legenda: string; icone: ReactNode }[
 ];
 
 /** Porta de src/components/painel/montador.tsx: cliente, peças e envio pelo WhatsApp com a imagem da seleção. */
-export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoInicial, buscaInicial, cupons }: Props) {
+export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoInicial, buscaInicial, cupons, linhasIniciais = [] }: Props) {
   const vendedor = usePage().props.usuario?.nome ?? '';
   const [clienteId, setClienteId] = useState(clienteInicial);
   const [busca, setBusca] = useState(buscaInicial);
   const [tipo, setTipo] = useState<Tipo>(tipoInicial);
-  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [linhas, setLinhas] = useState<Linha[]>(linhasIniciais);
   const [erro, setErro] = useState<string | null>(null);
   const [cupom, setCupom] = useState('');
   const [etapa, setEtapa] = useState<string | null>(null);

@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { Box, Button, Card, CardContent, LinearProgress, Link, Stack, Typography } from '@mui/material';
 
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
 import { formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { tempoDesde } from '@/lib/atividade';
@@ -25,7 +25,7 @@ export default function Vendedores({ vendedores }: { vendedores: Vendedor[] }) {
               <Card key={v.id} sx={{ opacity: v.ativo ? 1 : 0.6 }}><CardContent sx={{ display: 'grid', gap: 1.5 }}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5 }}>
                   <Box>
-                    <Link href={`/painel/vendedores/${v.id}`} sx={{ fontWeight: 600 }}>{v.nome}</Link> {!v.ativo && <Etiqueta cor="cinza">Inativo</Etiqueta>}
+                    <Link href={`/painel/vendedores/${v.id}`} sx={{ fontWeight: 600 }}><Pessoa nome={v.nome} id={v.id} tamanho={28} /></Link> {!v.ativo && <Etiqueta cor="cinza">Inativo</Etiqueta>}
                     <Typography variant="body2" color="text.secondary">{v.email}</Typography>
                     <Typography variant="body2" sx={{ mt: 0.5 }}>
                       {v.online ? <Box component="span" sx={{ color: 'success.main', fontWeight: 600 }}>● Online agora</Box>

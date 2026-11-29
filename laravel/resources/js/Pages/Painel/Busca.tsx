@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Box, Button, Card, Link, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { EnviarPeca } from '@/Components/painel/EnviarPeca';
-import { CabecalhoPagina, EtiquetaStatus, EtiquetaTipo, Foto, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, EtiquetaStatus, EtiquetaTipo, Foto, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { formatarData } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 
@@ -41,7 +41,7 @@ export default function Busca({ q, resultados: r }: Props) {
       {!r ? <Vazio>Digite pelo menos 2 letras.</Vazio> : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xl: 'repeat(3, 1fr)' }, gap: 3, alignItems: 'start' }}>
           <Bloco titulo={`Clientes (${r.totalClientes})`} mais={r.totalClientes ? `/painel/clientes?q=${encodeURIComponent(q)}` : null} vazio={!r.clientes.length}>
-            {r.clientes.map(c => <Link key={c.id} href={`/painel/clientes/${c.id}`} underline="none" color="inherit" sx={linha}><Typography variant="body2" sx={{ fontWeight: 600 }}>{c.nome}</Typography><Typography variant="caption" color="text.secondary">{c.telefone}{gestor && c.vendedor ? ` · ${c.vendedor.split(' ')[0]}` : ''}</Typography></Link>)}
+            {r.clientes.map(c => <Link key={c.id} href={`/painel/clientes/${c.id}`} underline="none" color="inherit" sx={linha}><Typography variant="body2" sx={{ fontWeight: 600 }}>{c.nome}</Typography><Typography variant="caption" color="text.secondary">{c.telefone}{gestor && c.vendedor && <> · <Pessoa nome={c.vendedor} curto tamanho={16} /></>}</Typography></Link>)}
           </Bloco>
           <Bloco titulo={`Pedidos (${r.totalPedidos})`} mais={r.totalPedidos ? `/painel/pedidos?status=todos&q=${encodeURIComponent(q)}` : null} vazio={!r.pedidos.length}>
             {r.pedidos.map(p => (

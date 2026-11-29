@@ -265,7 +265,7 @@ class Sugestoes
             return;
         }
         if (! $s->vistaEm) {
-            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoVisto, "{$s->cliente->nome} abriu o condicional {$codigo}", 'Bom momento para chamar no WhatsApp.', "/painel/sugestoes/{$s->id}", "visto:{$codigo}");
+            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoVisto, "{$s->cliente->nome} abriu o condicional {$codigo}", 'Bom momento para chamar no WhatsApp.', "/painel/condicional/{$s->id}", "visto:{$codigo}");
         }
         $s->update(['vezesVista' => $s->vezesVista + 1, 'vistaEm' => $s->vistaEm ?? now(), 'status' => $s->status->value === 'enviada' ? 'vista' : $s->status, 'enviadaEm' => $s->enviadaEm ?? now()]);
     }
@@ -334,7 +334,7 @@ class Sugestoes
         if ($modo === 'pensando') {
             $s->update(['status' => 'respondida', 'respondidaEm' => now()]);
             $marcadas = SugestaoItem::query()->where('sugestaoId', $s->id)->whereIn('escolha', ['quero', 'talvez'])->count();
-            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoRespondido, "{$s->cliente->nome} respondeu o condicional {$codigo}", "Marcou {$marcadas} ".($marcadas === 1 ? 'peça' : 'peças').' e ainda está pensando.', "/painel/sugestoes/{$s->id}");
+            $this->notificacoes->notificar(Notificacoes::responsaveis($s->vendedorId), TipoNotificacao::CarrinhoRespondido, "{$s->cliente->nome} respondeu o condicional {$codigo}", "Marcou {$marcadas} ".($marcadas === 1 ? 'peça' : 'peças').' e ainda está pensando.', "/painel/condicional/{$s->id}");
 
             return ['pedido' => null, 'sugestao' => $s];
         }

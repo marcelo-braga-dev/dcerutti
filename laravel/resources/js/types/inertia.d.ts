@@ -10,6 +10,8 @@ export type IdentidadePublica = { nome: string; slogan: string | null; cores: Pa
 /** Props que toda página recebe (app/Http/Middleware/HandleInertiaRequests.php). */
 export type PropsCompartilhadas = {
   usuario: UsuarioLogado | null;
+  /** Equipe (id, nome e foto) nas telas do painel: avatar ao lado do nome. */
+  equipe?: { id: string; nome: string; foto: string | null }[] | null;
   identidade: IdentidadePublica;
   flash: { sucesso: string | null; erro: string | null; avisarCliente?: boolean };
   /** Só para a equipe, nas telas do painel: contadores e áreas ligadas do menu (D-35). */

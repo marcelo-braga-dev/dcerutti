@@ -57,6 +57,7 @@ use App\Services\Config;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -72,6 +73,8 @@ $sinaisSemSessao = [StartSession::class, ShareErrorsFromSession::class, PreventR
 // ---------- Arquivos públicos (fotos e vídeos) ----------
 // Fotos e vídeos são públicos e não usam sessão: se usassem, cada foto da página consumiria a mensagem de erro que só
 // vale para a próxima requisição (em produção o nginx serve a pasta direto).
+// Endereço antigo do Condicional (antes "Sugestões"): leva para o novo, com o resto do caminho e a busca.
+Route::get('/painel/sugestoes/{resto?}', fn (Request $r, ?string $resto = null) => redirect('/painel/condicional'.($resto ? "/{$resto}" : '').($r->getQueryString() ? '?'.$r->getQueryString() : ''), 301))->where('resto', '.*');
 Route::get('/arquivos/{caminho}', ArquivoController::class)->where('caminho', '.*')->name('arquivos')
     ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, ContaAtiva::class, HandleInertiaRequests::class]);
 
@@ -197,6 +200,7 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::put('/painel/clientes/{id}', [FichaClienteController::class, 'update']);
     Route::post('/painel/clientes/{id}/vendas', [FichaClienteController::class, 'vendaManual']);
     Route::get('/painel/clientes/{id}/historico', [FichaClienteController::class, 'historico'])->name('painel.clientes.historico');
+    Route::get('/painel/clientes/{id}/sacola', [FichaClienteController::class, 'sacola']);
     Route::get('/painel/vendas', [VendaController::class, 'index'])->name('painel.vendas');
     Route::get('/painel/cupons', [CupomController::class, 'index'])->name('painel.cupons');
     Route::get('/painel/atendimento', [AtendimentoController::class, 'index'])->name('painel.atendimento');
@@ -222,17 +226,17 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::post('/painel/pos-venda/{id}/concluir', [PosVendaController::class, 'concluirContato'])->whereNumber('id');
     Route::post('/painel/pos-venda/{id}/atendimento', [PosVendaController::class, 'viraAtendimento'])->whereNumber('id');
     Route::post('/painel/clientes/{clienteId}/sem-ofertas', [PosVendaController::class, 'descadastrar']);
-    Route::get('/painel/sugestoes', [SugestaoController::class, 'index'])->name('painel.sugestoes');
-    Route::get('/painel/sugestoes/nova', [SugestaoController::class, 'create'])->name('painel.sugestoes.nova');
-    Route::get('/painel/sugestoes/pecas', [SugestaoController::class, 'pecas']);
-    Route::get('/painel/sugestoes/historico/{clienteId}', [SugestaoController::class, 'historico']);
-    Route::get('/painel/sugestoes/automatica/{clienteId}', [SugestaoController::class, 'automatica']);
-    Route::post('/painel/sugestoes', [SugestaoController::class, 'store']);
-    Route::get('/painel/sugestoes/{id}', [SugestaoController::class, 'show'])->name('painel.sugestoes.show');
-    Route::post('/painel/sugestoes/{id}/cancelar', [SugestaoController::class, 'cancelar']);
-    Route::post('/painel/sugestoes/{id}/renovar', [SugestaoController::class, 'renovar']);
-    Route::post('/painel/sugestoes/{id}/enviada', [SugestaoController::class, 'enviada']);
-    Route::post('/painel/sugestoes/{id}/lembrar', [SugestaoController::class, 'lembrar']);
+    Route::get('/painel/condicional', [SugestaoController::class, 'index'])->name('painel.sugestoes');
+    Route::get('/painel/condicional/nova', [SugestaoController::class, 'create'])->name('painel.sugestoes.nova');
+    Route::get('/painel/condicional/pecas', [SugestaoController::class, 'pecas']);
+    Route::get('/painel/condicional/historico/{clienteId}', [SugestaoController::class, 'historico']);
+    Route::get('/painel/condicional/automatica/{clienteId}', [SugestaoController::class, 'automatica']);
+    Route::post('/painel/condicional', [SugestaoController::class, 'store']);
+    Route::get('/painel/condicional/{id}', [SugestaoController::class, 'show'])->name('painel.sugestoes.show');
+    Route::post('/painel/condicional/{id}/cancelar', [SugestaoController::class, 'cancelar']);
+    Route::post('/painel/condicional/{id}/renovar', [SugestaoController::class, 'renovar']);
+    Route::post('/painel/condicional/{id}/enviada', [SugestaoController::class, 'enviada']);
+    Route::post('/painel/condicional/{id}/lembrar', [SugestaoController::class, 'lembrar']);
     Route::get('/painel/vitrines', [VitrineController::class, 'index'])->name('painel.vitrines');
     Route::get('/painel/vitrines/nova', [VitrineController::class, 'create'])->name('painel.vitrines.nova');
     Route::get('/painel/vitrines/pecas', [VitrineController::class, 'pecas']);

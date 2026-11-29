@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Alert, Box, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
 import { SeletorMes } from '@/Components/ui/SeletorMes';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
@@ -60,7 +60,7 @@ export default function Pagamentos({ lista, total, resumo, mes, atual, status, p
               {lista.map(c => (
                 <TableRow key={c.id}>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatarDataHora(c.criadaEm)}</TableCell>
-                  <TableCell><LinkSimples href={`/painel/pedidos/${c.pedido.id}`} sx={{ textDecoration: 'underline' }}>{c.pedido.codigo}</LinkSimples><Box sx={{ color: 'text.secondary' }}>{c.pedido.nomeCliente}{c.pedido.vendedor ? ` · ${c.pedido.vendedor.split(' ')[0]}` : ''}</Box></TableCell>
+                  <TableCell><LinkSimples href={`/painel/pedidos/${c.pedido.id}`} sx={{ textDecoration: 'underline' }}>{c.pedido.codigo}</LinkSimples><Box sx={{ color: 'text.secondary' }}>{c.pedido.nomeCliente}{c.pedido.vendedor && <> · <Pessoa nome={c.pedido.vendedor} curto tamanho={16} /></>}</Box></TableCell>
                   <TableCell>{c.paga || c.status === 'estornada' ? descreverMeio(c) : ROTULO_METODO[c.metodo]}</TableCell>
                   <TableCell>
                     <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 0.5 }}><Etiqueta cor={COR[COR_STATUS[c.status]]}>{ROTULO_STATUS[c.status]}</Etiqueta>{c.semEstoque && <Etiqueta cor="vermelho">Peça esgotada</Etiqueta>}</Stack>

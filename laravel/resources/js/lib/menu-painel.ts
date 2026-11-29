@@ -58,7 +58,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           // Pedidos: o quadro (kanban) é a entrada; a lista abre por ele. Pedidos novos em destaque (cor do "Novo", pulsando).
           { href: '/painel/pedidos/quadro', rotulo: 'Pedidos', contador: pendentes, urgente: true, inclui: '/painel/pedidos' },
           // Condicional (antigas sugestões): seleção de peças por link para a cliente escolher.
-          { href: '/painel/sugestoes', rotulo: 'Condicional' },
+          { href: '/painel/condicional', rotulo: 'Condicional' },
           { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' },
           gestor && { href: '/painel/resultados', rotulo: 'Resultados e lucro' },
           // docs/27: conferência do que entrou pelo Mercado Pago.
@@ -69,12 +69,10 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           // Quadro único (kanban) com a fila de hoje: o contador é o que pede ação hoje.
           { href: '/painel/atendimento', rotulo: 'Quadro de atendimento', contador: at.fila, urgente: true },
           { href: '/painel/atendimento/lista', rotulo: 'Todos os atendimentos' },
-          { href: '/painel/atendimento/novo', rotulo: 'Novo atendimento' },
           { href: '/painel/atendimento/respostas', rotulo: 'Respostas prontas' },
         ])] : []),
         grupo('clientes', 'Clientes', 'clientes', [
           { href: '/painel/clientes', rotulo: gestor ? 'Clientes' : 'Meus clientes' },
-          { href: '/painel/clientes/novo', rotulo: 'Cadastrar cliente' },
           // docs/21: o que as clientes veem e procuram na loja.
           { href: '/painel/interesse', rotulo: 'Interesse na loja' },
           // docs/31, L4: quem pediu aviso de tamanho esgotado (o contador é de peças que já voltaram).

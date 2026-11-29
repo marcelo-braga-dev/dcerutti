@@ -1,7 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { Button, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, Box } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Vazio, Pessoa } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import type { LinhaAtendimento } from '@/lib/atendimento';
 import { CANAIS } from '@/lib/atendimento';
@@ -29,7 +29,7 @@ export default function VisaoDaEquipe({ linhas, semResponsavel }: { linhas: Linh
               <TableBody>
                 {linhas.map(l => (
                   <TableRow key={l.id}>
-                    <TableCell><LinkSimples href={`/painel/atendimento/lista?vendedor=${l.id}`} sx={{ fontWeight: 600 }}>{l.nome}</LinkSimples></TableCell>
+                    <TableCell><LinkSimples href={`/painel/atendimento/lista?vendedor=${l.id}`} sx={{ fontWeight: 600 }}><Pessoa nome={l.nome} id={l.id} /></LinkSimples></TableCell>
                     <TableCell sx={{ color: l.numero ? undefined : 'error.main' }}>{l.numero ?? 'Sem número'}</TableCell>
                     <TableCell align="right">{l.abertos}</TableCell><TableCell align="right">{l.novos}</TableCell><TableCell align="right">{l.hoje}</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 600, color: l.vencidos ? 'error.main' : undefined }}>{l.vencidos}</TableCell>

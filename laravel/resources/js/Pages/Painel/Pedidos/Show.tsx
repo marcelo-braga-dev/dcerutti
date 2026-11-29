@@ -6,7 +6,7 @@ import {
   PersonOutlined, Schedule, ShoppingBag, StorefrontOutlined, Undo, WarningAmber, WhatsApp,
 } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { Etiqueta, EtiquetaStatus, EtiquetaTipo, Foto } from '@/Components/ui/Basicos';
+import { Etiqueta, EtiquetaStatus, EtiquetaTipo, Foto, Pessoa } from '@/Components/ui/Basicos';
 import { HistoricoPedido, type RegistroHistorico } from '@/Components/painel/pedido/HistoricoPedido';
 import { CancelarVenda, FecharPedido } from '@/Components/painel/pedido/FecharPedido';
 import { PecasDoPedido, type CorDoModelo, type CupomDoPedido } from '@/Components/painel/pedido/PecasDoPedido';
@@ -215,7 +215,7 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
                 {p.telefoneCliente && <Box sx={{ display: 'inline-flex', gap: 0.75, alignItems: 'center', color: 'text.secondary' }}><Phone sx={{ fontSize: 15 }} /><Box component="span" sx={{ color: 'text.primary' }}>{p.telefoneCliente}</Box></Box>}
                 {(p.cliente.endereco || p.cliente.cidade) && <Box sx={{ display: 'inline-flex', gap: 0.75, color: 'text.secondary' }}><Place sx={{ fontSize: 15, mt: '2px' }} />{[p.cliente.endereco, p.cliente.cidade].filter(Boolean).join(' · ')}</Box>}
                 {p.cep && <Box sx={{ color: 'text.secondary' }}>CEP de entrega: <Box component="strong" sx={{ color: 'text.primary' }}>{p.cep}</Box></Box>}
-                <Typography variant="caption" color="text.secondary">Vendedor: {p.vendedor.nome}</Typography>
+                <Typography variant="caption" color="text.secondary" component="div" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>Vendedor: <Pessoa nome={p.vendedor.nome} id={p.vendedor.id} /></Typography>
               </Stack>
             </Stack>
           </Secao>
@@ -250,7 +250,7 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
               <CancelarVenda pedidoId={p.id} codigo={p.codigo} condicional={cond} />
             </Secao>
           )}
-          {gestor && <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>Pedido de {p.vendedor.nome}</Typography>}
+          {gestor && <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>Pedido de <Pessoa nome={p.vendedor.nome} id={p.vendedor.id} /></Typography>}
         </Stack>
       </Box>
     </PainelLayout>

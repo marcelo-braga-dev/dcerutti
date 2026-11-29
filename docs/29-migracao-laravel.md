@@ -312,6 +312,7 @@ Desvios do plano: PHPUnit no lugar do Pest (padrão do Laravel 13); testes de co
 
 ### Roteiro da virada (na VPS, com confirmação do responsável)
 
+1. **Backup comprovado**: `deploy/backup-mysql.sh` e depois `bash laravel/deploy/testar-backup.sh` (restaura num banco à parte e compara).
 1. **Ensaio** com uma cópia do banco de produção num banco à parte: `php artisan migrate --force` (a migration inicial respeita as tabelas existentes), entrar com uma conta de cada papel, abrir pedidos, caixa, pagamento simulado e a planilha de estoque.
 2. **Servidor**: PHP 8.4-FPM (mínimo 8.3; os arquivos de `deploy/` usam 8.4) com Imagick (cartões `cartao.jpg`); pool de `laravel/deploy/php-fpm-dcerutti.conf`; site do nginx de `laravel/deploy/nginx.conf` (raiz em `laravel/public`, `armazenamento/` servido direto).
 3. **`.env` do Laravel**: `APP_KEY`, `APP_URL`, banco (o mesmo do Next), `ARMAZENAMENTO_DIR` (a mesma pasta de arquivos), SMTP, Mercado Pago (`PAGAMENTO_GATEWAY=mercadopago`, token, `MP_WEBHOOK_SECRET`), `NODE_BINARY` se o build precisar.

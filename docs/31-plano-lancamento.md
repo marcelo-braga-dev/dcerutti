@@ -196,3 +196,9 @@ O que já está bem:
 | 5 Crescer | contínuo | — |
 
 Sugestão: **Ondas 1 e 2 antes do lançamento**, com o item 1 da Onda 4 (fotos em tamanhos) junto, porque é o que mais pesa para a cliente no celular.
+
+## 7. Andamento
+
+| Onda | Situação | O que foi feito |
+|---|---|---|
+| 1 Pronto para lançar | ✅ (falta o ensaio na VPS) | Configurações → **Empresa e políticas** (razão social, CNPJ, endereço, e-mail, horário; textos de Trocas e Termos com modelo editável); páginas públicas `/trocas` e `/termos`; rodapé legal na loja, nas políticas e na privacidade (sem o CNPJ fixo no código); links no cadastro e na sacola; "Como usar" com o menu novo; páginas de erro 403, 419, 429, 500 e 503 em português (Blade puro, servem até com o front quebrado) e sessão expirada nas ações voltando à tela com aviso; job do Laravel no CI (Pint, tipos, PHPUnit no MariaDB 10.11 do servidor, build) e testes independentes do build (`withoutVite`); log diário com rotação; `.env.example` comentado para produção; cabeçalhos de segurança no nginx (Referrer-Policy, Permissions-Policy, HSTS); `deploy/testar-backup.sh` (restaura o último backup num banco à parte e compara as contagens, testado: 9 s); `verificar.sh` confere SMTP, log e build; ícone do caixa vazio |

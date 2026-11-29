@@ -44,6 +44,8 @@ class HandleInertiaRequests extends Middleware
                 'cores' => (object) ($identidade['cores'] ?? []),
                 'logo' => $identidade['logo'] ?? ['url' => '/logo-dcerutti.png', 'largura' => 620, 'altura' => 285],
                 'logoClara' => $identidade['logoClara'] ?? ['url' => '/logo-dcerutti-claro.png', 'largura' => 620, 'altura' => 285],
+                // Decreto 7.962/2013: rodapé da loja e das páginas públicas.
+                'empresa' => $config->get('empresa'),
             ],
             'flash' => ['sucesso' => $request->session()->get('sucesso'), 'erro' => $request->session()->get('erro'), 'avisarCliente' => (bool) $request->session()->get('avisarCliente')],
             // Menu do painel (D-35): só para a equipe e só nas telas do painel.

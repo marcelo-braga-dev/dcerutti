@@ -59,7 +59,7 @@ export default function Cadastro({ convite, vendedores, volta }: Props) {
           <FormControlLabel control={<Checkbox name="aceitaOfertas" checked={form.data.aceitaOfertas} onChange={e => form.setData('aceitaOfertas', e.target.checked)} />} label="Quero receber ofertas e novidades pelo WhatsApp (opcional)" />
           <Box>
             <FormControlLabel control={<Checkbox name="aceite" checked={form.data.aceite} onChange={e => form.setData('aceite', e.target.checked)} />} label="Li e aceito a política de privacidade" />
-            <FormHelperText error={!!erros.aceite}>{erros.aceite ?? <>Veja como usamos seus dados na <Link href="/privacidade" target="_blank">política de privacidade</Link>.</>}</FormHelperText>
+            <FormHelperText error={!!erros.aceite}>{erros.aceite ?? <>Veja como usamos seus dados na <Link href="/privacidade" target="_blank">política de privacidade</Link>. Ao criar a conta, você concorda com os <Link href="/termos" target="_blank">termos de uso</Link>.</>}</FormHelperText>
           </Box>
           <Button type="submit" variant="contained" size="large" fullWidth loading={form.processing} loadingPosition="start">{form.processing ? 'Criando conta…' : 'Criar conta'}</Button>
         </Stack>

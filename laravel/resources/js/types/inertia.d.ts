@@ -3,7 +3,9 @@ import type { Token } from '@/tema/cores';
 export type Papel = 'cliente' | 'vendedor' | 'gestor';
 export type UsuarioLogado = { id: string; nome: string; email: string; papel: Papel };
 export type Imagem = { url: string; largura: number; altura: number };
-export type IdentidadePublica = { nome: string; slogan: string | null; cores: Partial<Record<Token, string>>; logo: Imagem; logoClara: Imagem };
+/** Dados legais da empresa (Decreto 7.962/2013), no rodapé da loja e das páginas públicas. */
+export type DadosEmpresa = { razaoSocial: string; cnpj: string; endereco: string; email: string; horario: string };
+export type IdentidadePublica = { nome: string; slogan: string | null; cores: Partial<Record<Token, string>>; logo: Imagem; logoClara: Imagem; empresa: DadosEmpresa };
 
 /** Props que toda página recebe (app/Http/Middleware/HandleInertiaRequests.php). */
 export type PropsCompartilhadas = {

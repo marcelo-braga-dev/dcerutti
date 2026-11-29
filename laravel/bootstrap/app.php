@@ -31,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
         );
         // 404 com a cara do site: "Não encontrado" no painel, "Página não encontrada" na loja.
         $exceptions->respond(function ($resposta, Throwable $e, Request $request) {
+            // Sessão expirada numa ação da tela (Inertia): volta para a mesma página com o aviso, sem janela de erro.
+            if ($resposta->getStatusCode() === 419 && $request->header('X-Inertia')) {
+                return back()->withErrors(['erro' => 'Sua sessão expirou. Faça de novo; se pedir, entre na sua conta outra vez.']);
+            }
             if ($resposta->getStatusCode() !== 404 || $request->is('api/*') || $request->expectsJson() || str_ends_with($request->path(), '.jpg')) {
                 return $resposta;
             }

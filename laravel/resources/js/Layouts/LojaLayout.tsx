@@ -14,6 +14,7 @@ import { useFavoritos } from '@/Components/loja/Favoritos';
 import { MovimentoLoja, SUAVE } from '@/Components/loja/Movimento';
 import { BuscaInstantanea } from '@/Components/loja/BuscaInstantanea';
 import { BarraFreteGratis } from '@/Components/loja/BarraFreteGratis';
+import { RodapeLegal } from '@/Components/loja/RodapeLegal';
 import { brl } from '@/lib/dinheiro';
 import { plural } from '@/lib/pedido';
 import { useSacola } from '@/lib/sacola';
@@ -335,11 +336,14 @@ function Rodape() {
             <Typography sx={titulo}>Atendimento</Typography>
             {loja && <Box component="a" href={linkWhatsApp(loja.whatsapp, mensagemLoja(identidade.nome))} target="_blank" rel="noopener" sx={{ ...link, display: 'flex', gap: 1, alignItems: 'center' }}><WhatsApp sx={{ fontSize: 18 }} />WhatsApp da loja</Box>}
             {loja?.instagram && <Box component="a" href={`https://instagram.com/${loja.instagram}`} target="_blank" rel="noopener" sx={{ ...link, display: 'flex', gap: 1, alignItems: 'center' }}><Instagram sx={{ fontSize: 18 }} />@{loja.instagram}</Box>}
-            <LinkSimples href="/privacidade" sx={link}>Política de privacidade</LinkSimples>
+            <LinkSimples href="/trocas" sx={link}>Trocas e devoluções</LinkSimples>
           </Stack>
         </Box>
       </Box>
-      <Box sx={{ borderTop: 1, borderColor: 'rgba(246,242,236,.12)', py: 3, textAlign: 'center', fontSize: 12 }}>© {new Date().getFullYear()} {identidade.nome} · {cidade} (SC)</Box>
+      <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: { xs: 2, sm: 4 }, pb: 4 }}>
+        <RodapeLegal escuro />
+        <Typography sx={{ mt: 1.5, fontSize: 12, color: 'marca.areia' }}>© {new Date().getFullYear()} {identidade.nome} · {cidade} (SC)</Typography>
+      </Box>
     </Box>
   );
 }

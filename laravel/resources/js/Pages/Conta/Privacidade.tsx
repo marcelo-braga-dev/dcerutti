@@ -3,6 +3,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { Box, Button, Container, Link, Stack, Typography } from '@mui/material';
 import { ComTema } from '@/tema/ComTema';
 import { FONTE_TITULO } from '@/tema/tema';
+import { RodapeLegal } from '@/Components/loja/RodapeLegal';
 
 /**
  * Política de privacidade (porta de src/app/privacidade/page.tsx). Pública; a cliente que ainda não aceitou vê o aceite.
@@ -12,6 +13,7 @@ export default function Privacidade({ pendente, whatsapp, volta }: { pendente: b
   const { identidade } = usePage().props;
   const form = useForm({ volta: volta ?? '' });
   const loja = identidade.nome;
+  const empresa = identidade.empresa;
   return (
     <ComTema area="loja">
       <Head title="Política de privacidade" />
@@ -33,7 +35,7 @@ export default function Privacidade({ pendente, whatsapp, volta }: { pendente: b
             </Stack>
           )}
           <Secao titulo="Quem cuida dos seus dados">
-            A {loja} (CNPJ 42.388.147/0001-40), loja em Maravilha (SC), é a controladora dos dados pessoais tratados neste catálogo. Contato para assuntos de privacidade: WhatsApp {whatsapp}.
+            A {empresa?.razaoSocial || loja}{empresa?.cnpj ? ` (CNPJ ${empresa.cnpj})` : ''}, loja em Maravilha (SC), é a controladora dos dados pessoais tratados neste catálogo. Contato para assuntos de privacidade: WhatsApp {whatsapp}{empresa?.email ? ` ou e-mail ${empresa.email}` : ''}.
           </Secao>
           <Secao titulo="Quais dados coletamos">
             Nome, WhatsApp, e-mail, endereço, cidade e CEP informados no cadastro; os pedidos e condicionais que você envia; as preferências que você ou seu vendedor anotam (como tamanhos); as anotações do atendimento (o que você procura, as peças de interesse e quando combinamos de falar de novo); seu usuário do Instagram, se você falar com a loja por lá; nome e WhatsApp que você informa nas páginas abertas de peças e vitrines; como você usa o catálogo (páginas e peças que abre, buscas, tamanhos escolhidos, o que põe na sacola, data e hora do acesso e o tipo de aparelho); e dados técnicos de acesso (endereço IP e navegador) usados para manter sua sessão e proteger o login.
@@ -53,6 +55,7 @@ export default function Privacidade({ pendente, whatsapp, volta }: { pendente: b
           <Secao titulo="Cookies">
             Usamos apenas um cookie de sessão, necessário para manter você conectado. A sacola fica guardada no seu próprio navegador e, enquanto você está conectado, uma cópia dela fica com a loja para seu vendedor poder ajudar.
           </Secao>
+          <RodapeLegal />
         </Container>
       </Box>
     </ComTema>

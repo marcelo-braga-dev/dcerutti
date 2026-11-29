@@ -1,7 +1,7 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Box, Button, IconButton, InputAdornment, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
-import { ArrowBack, Close, Fullscreen, Search } from '@mui/icons-material';
+import { ShoppingBagOutlined, ArrowBack, Close, Fullscreen, Search } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
 import { CardCaixa, FiltrosDoCaixa } from '@/Components/caixa/Produtos';
@@ -202,7 +202,7 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
             </Stack>
             <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
               {linhas.length === 0 ? (
-                <Stack spacing={1} sx={{ px: 3, py: 7, textAlign: 'center', color: 'text.secondary' }}><Box sx={{ fontSize: 36 }} aria-hidden>🛍️</Box><span>Toque no tamanho de uma peça, ou digite o código da etiqueta e aperte Enter.</span></Stack>
+                <Stack spacing={1} sx={{ px: 3, py: 7, textAlign: 'center', color: 'text.secondary' }}><Box aria-hidden sx={{ mx: 'auto', width: 64, height: 64, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'background.default', color: 'secondary.main' }}><ShoppingBagOutlined sx={{ fontSize: 30 }} /></Box><span>Toque no tamanho de uma peça, ou digite o código da etiqueta e aperte Enter.</span></Stack>
               ) : linhas.map(i => <LinhaVenda key={i.varianteId} item={i} info={porVariante.get(i.varianteId)!} precoFinal={calc.precos.get(i.varianteId) ?? 0} alterar={alterar} definirPreco={definirPreco} />)}
               <Stack spacing={2} sx={{ px: 2.5, py: 2, borderTop: 1, borderColor: 'divider' }}>
                 <BlocoCliente cliente={cliente} escolher={c => { setCliente(c); setCupom(null); }} gestor={gestor} vendedorId={vendedorId} />

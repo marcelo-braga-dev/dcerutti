@@ -177,7 +177,12 @@ class RetaguardaTest extends TestCase
 
         AtividadeEquipe::query()->create(['usuarioId' => $this->vendedora->id, 'tipo' => 'cliente_cadastrado', 'criadoEm' => now()]);
         $this->actingAs($this->gestora)->get('/painel/equipe')->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Equipe')
-            ->where('linhas.0.resumo.clientes', 1)->where('linhas.0.vendido', 200)->where('total', 1));
+            ->where('linhas', function ($linhas) {
+                // A ordem entre quem empata depende dos nomes (aleatórios): procura a linha da vendedora.
+                $l = collect($linhas)->firstWhere('id', $this->vendedora->id);
+
+                return $l && $l['resumo']['clientes'] === 1 && (float) $l['vendido'] === 200.0;
+            })->where('total', 1));
         $this->actingAs($this->vendedora)->get('/painel/equipe')->assertRedirect('/painel');
     }
 

@@ -101,6 +101,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           { href: '/painel/configuracoes', rotulo: 'Geral' },
           { href: '/painel/configuracoes/pagamento', rotulo: 'Pagamento online' },
           { href: '/painel/identidade', rotulo: 'Identidade visual' },
+          { href: '/painel/configuracoes/empresa', rotulo: 'Empresa e políticas' },
         ]),
       ],
     });

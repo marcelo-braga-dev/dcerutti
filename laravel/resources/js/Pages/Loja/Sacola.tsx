@@ -282,6 +282,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, cuponsLigad
                 </Button>
                 <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', lineHeight: 1.6 }}>
                   {destino?.nome ? <>Vai direto para <strong>{nomeDestino}</strong>, que atende você.</> : 'Vai direto para o WhatsApp da loja.'} O pedido fica registrado e a conversa abre pronta: é só tocar em enviar.
+                  {' '}Veja as <LinkSimples href="/trocas" sx={{ color: 'inherit', textDecoration: 'underline' }}>trocas e devoluções</LinkSimples>.
                 </Typography>
                 {cliente && (
                   <Accordion disableGutters elevation={0} sx={{ borderRadius: '16px !important', overflow: 'hidden', '&:before': { display: 'none' } }}>

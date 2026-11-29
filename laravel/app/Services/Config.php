@@ -32,6 +32,10 @@ class Config
         'identidade' => ['cores' => [], 'logo' => null, 'logoClara' => null, 'favicon' => null],
         'inicio' => ['textos' => [], 'imagens' => [], 'links' => [], 'ocultas' => []],
         'fornecedores' => [],
+        // Decreto 7.962/2013: quem vende pela internet mostra razão social, CNPJ, endereço e contato.
+        'empresa' => ['razaoSocial' => '', 'cnpj' => '42.388.147/0001-40', 'endereco' => '', 'email' => '', 'horario' => ''],
+        // Textos de Trocas e devoluções e Termos de uso; vazio = o modelo de App\Support\Politicas.
+        'politicas' => ['trocas' => '', 'termos' => ''],
         'pagamentoOnline' => [
             'ligado' => false, 'pix' => true, 'cartao' => true, 'pagarNaSacola' => false, 'confirmarAoPagar' => true,
             'minutosPix' => 30, 'minutosCheckout' => 60, 'parcelasMax' => 6, 'parcelasSemJuros' => 1, 'quemEstorna' => 'gestor',

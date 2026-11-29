@@ -3,7 +3,7 @@ import { Box, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/ma
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta } from '@/Components/ui/Basicos';
 
-/** `onde`: caminhos até a página, cada um como trilha (Menu lateral › Seção › Item › aba). */
+/** `onde`: caminhos até a página, cada um como trilha (Menu lateral › Grupo › páginas do submenu). */
 type Topico = { id: string; titulo: string; resumo: string; onde: string[][]; passos: string[]; links?: { href: string; rotulo: string }[]; soGestor?: boolean };
 
 /** Tutorial da equipe (src/app/(painel)/painel/tutorial/page.tsx): o essencial de cada área, com o atalho para a página. */
@@ -21,7 +21,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     atendimento && {
       id: 'atendimento', titulo: 'Atendimento', resumo: 'Aqui você organiza as conversas com as clientes, do primeiro contato até a venda. Cada conversa vira um atendimento, para nenhuma cliente ficar sem resposta ou sem retorno.',
-      onde: [['Menu lateral', 'Vendas', 'Atendimento', 'abas Hoje · Todos · Respostas prontas']],
+      onde: [['Menu lateral', 'Atendimento', 'Fila de hoje · Todos os atendimentos · Novo atendimento · Respostas prontas']],
       passos: [
         'Em “Hoje” fica a fila do dia, em ordem de urgência.',
         'Crie um atendimento com nome e WhatsApp ou Instagram. Se o contato já tem vendedora, ele vai para ela.',
@@ -32,7 +32,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'clientes', titulo: gestor ? 'Clientes' : 'Meus clientes', resumo: 'É a sua carteira de clientes. Cada uma tem uma ficha com contato, compras e o que ela olhou na loja, para você atender sabendo do que ela gosta.',
-      onde: [['Menu lateral', 'Clientes', gestor ? 'Clientes' : 'Meus clientes', `abas ${gestor ? 'Clientes' : 'Meus clientes'} · Interesse`]],
+      onde: [['Menu lateral', 'Clientes', `${gestor ? 'Clientes' : 'Meus clientes'} · Cadastrar cliente · Interesse na loja`]],
       passos: [
         'Cadastre com nome e WhatsApp. O resto pode ficar para depois.',
         'Na ficha você vê pedidos, compras, o que ela olhou na loja e o que deixou na sacola.',
@@ -43,7 +43,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'pedidos', titulo: 'Pedidos', resumo: 'Reúne os pedidos que chegam pela loja online e os que você cria. É onde você confirma, cancela e acompanha cada pedido até virar venda.',
-      onde: [['Menu lateral', 'Vendas', 'Pedidos', `abas Pedidos · ${gestor ? 'Vendas do mês' : 'Minhas vendas'}`]],
+      onde: [['Menu lateral', 'Vendas', `Pedidos · Novo pedido · ${gestor ? 'Vendas do mês' : 'Minhas vendas'}`]],
       passos: [
         'Compra: a cliente leva e paga. Condicional: ela prova em casa e paga só o que ficar.',
         'Pedido pendente tem prazo. Confirme ou cancele antes de vencer.',
@@ -65,7 +65,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     {
       id: 'sugestoes', titulo: 'Sugestões', resumo: 'Serve para mandar uma seleção de peças escolhidas por você para uma cliente. Ela recebe um link, responde do celular e o que ela quiser vira pedido.',
-      onde: [['Menu lateral', 'Vendas', 'Sugestões']],
+      onde: [['Menu lateral', 'Divulgação', 'Sugestões · Nova sugestão']],
       passos: [
         'Escolha a cliente, as peças e, se quiser, um preço especial ou uma nota.',
         'Envie o link pelo WhatsApp. Ela abre sem precisar de login e responde em cada peça: quero, talvez ou não.',
@@ -85,7 +85,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     vitrines && {
       id: 'vitrines', titulo: 'Vitrines', resumo: 'Cria uma página com as peças de uma live, post, reels ou story. Você coloca o link no Instagram e acompanha quem visitou e o que vendeu.',
-      onde: [['Menu lateral', 'Vendas', 'Vitrines']],
+      onde: [['Menu lateral', 'Divulgação', 'Vitrines']],
       passos: [
         'Crie a vitrine, escolha as peças e, se quiser, um preço de oferta com prazo.',
         'Coloque o link no Instagram. Os pedidos e atendimentos que chegarem por ali já ficam marcados.',
@@ -95,7 +95,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     cupons && {
       id: 'cupons', titulo: 'Cupons', resumo: gestor ? 'Aqui você cria os descontos da loja e as campanhas que mandam cupons sozinhas. Ajuda a trazer clientes novas e a fazer quem já comprou voltar.' : 'Mostra os cupons de desconto ativos na loja. Use para incentivar a cliente a fechar a compra.',
-      onde: [['Menu lateral', 'Clientes', 'Cupons', ...(gestor ? ['abas Cupons · Campanhas'] : [])]],
+      onde: [['Menu lateral', 'Divulgação', gestor ? 'Cupons · Campanhas' : 'Cupons']],
       passos: gestor
         ? ['Crie cupons de porcentagem, de valor ou de frete grátis, com prazo e limite de uso.', 'Em “Campanhas”, ligue o cupom de primeira compra e o de próxima compra, que são enviados sozinhos.', 'Veja quantas vezes cada cupom foi usado e quanto de desconto ele deu.']
         : ['Veja os cupons ativos e copie o código para mandar à cliente.', 'A cliente usa o código na sacola. Você também pode aplicá-lo no pedido.'],
@@ -103,7 +103,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'produtos', titulo: 'Produtos e estoque', resumo: 'É o catálogo da loja: as peças, os preços, as fotos e o estoque de cada tamanho. O que estiver aqui e ativo aparece para as clientes.', soGestor: true,
-      onde: [['Menu lateral', 'Gestão', 'Produtos', 'abas Produtos e estoque · Importar estoque']],
+      onde: [['Menu lateral', 'Catálogo', 'Produtos e estoque · Cadastrar produto · Importar planilha · Editar página inicial']],
       passos: [
         'Cadastre ou edite peças: fotos, vídeos, preço, tamanhos e estoque.',
         'Em “Importar estoque”, envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
@@ -113,13 +113,13 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'resultados', titulo: 'Resultados', resumo: 'Mostra o desempenho da loja no período: quanto vendeu, o ticket médio e o resultado de cada vendedora, para você acompanhar e decidir.', soGestor: true,
-      onde: [['Menu lateral', 'Gestão', 'Resultados', 'abas Resultados · Pagamentos online']],
+      onde: [['Menu lateral', 'Vendas', 'Resultados e lucro · Pagamentos online']],
       passos: ['Vendas, ticket médio e desempenho de cada vendedora no período.', 'Se o pagamento online estiver ligado, confira em “Pagamentos online” o que entrou, as taxas e o valor líquido.'],
       links: [{ href: '/painel/resultados', rotulo: 'Resultados' }],
     },
     gestor && {
       id: 'equipe', titulo: 'Equipe', resumo: 'Aqui você cuida da equipe: cadastra vendedoras, define as metas, acompanha o que cada uma fez e organiza os números de WhatsApp da loja.', soGestor: true,
-      onde: [['Menu lateral', 'Gestão', 'Equipe', 'abas Vendedores · Acompanhamento · Atendimento da equipe · Números de WhatsApp']],
+      onde: [['Menu lateral', 'Equipe', 'Vendedores · Novo vendedor · Acompanhamento · Atendimento da equipe · Números de WhatsApp']],
       passos: [
         'Cadastre vendedoras e defina a meta do mês de cada uma.',
         'Em “Acompanhamento”, veja o que cada uma fez: logins, pedidos, contatos.',
@@ -129,7 +129,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'configuracoes', titulo: 'Configurações', resumo: 'Reúne as regras e a aparência da loja: frete, prazos, pagamento online, cores, logo e os textos da página inicial. Mexa só quando precisar mudar algo da loja toda.', soGestor: true,
-      onde: [['Menu lateral', 'Gestão', 'Configurações', 'abas Geral · Pagamento online · Identidade visual · Página inicial']],
+      onde: [['Menu lateral', 'Configurações', 'Geral · Pagamento online · Identidade visual · Empresa e políticas']],
       passos: ['Frete, prazos, condicional, atendimento e vitrines.', 'Pagamento online (Mercado Pago), cores e logo da loja, e textos da página inicial.'],
       links: [{ href: '/painel/configuracoes', rotulo: 'Configurações' }],
     },
@@ -156,8 +156,9 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
         <Card sx={{ mb: 3 }}><CardContent>
           <Typography variant="overline" color="secondary">Como achar as coisas</Typography>
           <Stack component="ul" sx={{ m: 0, pl: 2.5, gap: 1, fontSize: 14 }}>
-            <li><strong>Menu lateral:</strong> à esquerda, em seções. No celular, toque no ícone de menu no canto superior esquerdo.</li>
-            <li><strong>Abas:</strong> quando uma área tem mais de uma página, elas aparecem como abas no topo.</li>
+            <li><strong>Menu lateral:</strong> à esquerda, em grupos (Vendas, Atendimento, Clientes, Divulgação{gestor ? ', Catálogo, Equipe e Configurações' : ''}). Toque no grupo para abrir as páginas dele; o grupo da página aberta já vem aberto. No celular, toque no ícone de menu no canto superior esquerdo.</li>
+            <li><strong>Menu recolhido:</strong> a seta no topo do menu deixa só os ícones; tocando no ícone de um grupo, as páginas dele abrem ao lado.</li>
+            <li><strong>Onde você está:</strong> acima do título de cada página aparece o caminho, por exemplo "Vendas › Pedidos".</li>
             <li><strong>Este tutorial:</strong> Menu lateral › Ajuda › Como usar.</li>
           </Stack>
         </CardContent></Card>

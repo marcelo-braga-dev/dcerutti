@@ -1,41 +1,49 @@
-/** Menu lateral do painel (D-35): áreas diretas, abas no topo, recolher sem perder a escolha e gaveta do celular. */
+/** Menu lateral do painel (D-35, refeito em 29/11/2026): grupos com submenus, recolher com submenu flutuante e gaveta do celular. */
 import { expect, test } from '@playwright/test';
 import { entrar } from './ajuda';
 
 test.describe('Menu lateral', () => {
-  test('computador: um clique por área, abas no topo e a área marcada; recolhe e lembra', async ({ page, isMobile }) => {
+  test('computador: grupos abrem os submenus, a página marcada, recolhe com submenu flutuante e lembra', async ({ page, isMobile }) => {
     test.skip(isMobile, 'A coluna é só do computador.');
     await page.setViewportSize({ width: 1440, height: 900 });
     await entrar(page, 'gestor@dcerutti.local');
     await page.goto('/painel');
     const menu = page.getByRole('navigation', { name: 'Painel' }).first();
-    // Sem submenus: nenhum botão de abrir e fechar grupo na coluna.
-    expect(await menu.getByRole('button', { expanded: false }).count()).toBe(0);
-    expect(await menu.getByRole('button', { expanded: true }).count()).toBe(0);
-    for (const nome of ['Início', 'Pedidos', 'Clientes', 'Cupons', 'Produtos', 'Resultados', 'Equipe', 'Configurações'])
-      await expect(menu.getByRole('link', { name: new RegExp(`^${nome}`) })).toBeVisible();
+    await expect(menu.getByRole('link', { name: /^Início/ })).toHaveAttribute('aria-current', 'page');
+    for (const nome of ['Vendas', 'Clientes', 'Divulgação', 'Catálogo', 'Equipe', 'Configurações'])
+      await expect(menu.getByRole('button', { name: new RegExp(`^${nome}`) })).toBeVisible();
 
+    const vendas = menu.getByRole('button', { name: /^Vendas/ });
+    if ((await vendas.getAttribute('aria-expanded')) === 'false') await vendas.click();
+    await expect(vendas).toHaveAttribute('aria-expanded', 'true');
     await menu.getByRole('link', { name: /^Pedidos/ }).click();
     await expect(page).toHaveURL(/\/painel\/pedidos$/);
     await expect(menu.getByRole('link', { name: /^Pedidos/ })).toHaveAttribute('aria-current', 'page');
-    const abas = page.getByRole('navigation', { name: 'Páginas de Pedidos' });
-    await abas.getByRole('link', { name: 'Vendas do mês' }).click();
+    await menu.getByRole('link', { name: 'Vendas do mês' }).click();
     await expect(page).toHaveURL(/\/painel\/vendas$/);
-    // A página irmã continua marcando a mesma área na coluna.
-    await expect(menu.getByRole('link', { name: /^Pedidos/ })).toHaveAttribute('aria-current', 'page');
-    await expect(abas.getByRole('link', { name: 'Vendas do mês' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('link', { name: 'Vendas do mês' })).toHaveAttribute('aria-current', 'page');
+    // O grupo fecha e abre de novo; ao entrar numa página dele, abre sozinho.
+    await vendas.click();
+    await expect(vendas).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu.getByRole('link', { name: 'Vendas do mês' })).toHaveCount(0);
 
-    // Configurações reúne geral, pagamento online, identidade visual e página inicial.
-    await menu.getByRole('link', { name: 'Configurações' }).click();
-    await page.getByRole('navigation', { name: 'Páginas de Configurações' }).getByRole('link', { name: 'Pagamento online' }).click();
+    // Configurações reúne geral, pagamento online e identidade visual.
+    await menu.getByRole('button', { name: /^Configurações/ }).click();
+    await menu.getByRole('link', { name: 'Pagamento online', exact: true }).click();
     await expect(page).toHaveURL(/\/painel\/configuracoes\/pagamento$/);
-    await expect(menu.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('button', { name: /^Configurações/ })).toHaveAttribute('aria-expanded', 'true');
+    await expect(menu.getByRole('link', { name: 'Pagamento online', exact: true })).toHaveAttribute('aria-current', 'page');
 
     await page.getByRole('button', { name: 'Recolher o menu' }).click();
     await expect(page.getByRole('button', { name: 'Expandir o menu' })).toBeVisible();
     const largura = async () => (await page.locator('aside').boundingBox())!.width;
     await expect.poll(largura).toBe(76);
-    await expect(menu.getByRole('link', { name: 'Resultados' })).toBeVisible();
+    // Recolhido: o ícone do grupo abre o submenu flutuante.
+    await menu.getByRole('button', { name: 'Vendas' }).click();
+    const flutuante = page.getByRole('navigation', { name: 'Submenu de Vendas' });
+    await flutuante.getByRole('link', { name: 'Resultados e lucro' }).click();
+    await expect(page).toHaveURL(/\/painel\/resultados$/);
+    await expect(flutuante).toBeHidden();
 
     // Lembra sem piscar: já vem recolhido do servidor.
     const html = await (await page.request.get('/painel/pedidos')).text();
@@ -46,15 +54,16 @@ test.describe('Menu lateral', () => {
     await expect.poll(largura).toBe(256);
   });
 
-  test('vendedora vê só o dia a dia; páginas da gestão não aparecem', async ({ page, isMobile }) => {
+  test('vendedora vê só o dia a dia; grupos da gestão não aparecem', async ({ page, isMobile }) => {
     test.skip(isMobile, 'A coluna é só do computador.');
     await page.setViewportSize({ width: 1440, height: 900 });
     await entrar(page, 'ana@dcerutti.local');
     await page.goto('/painel/clientes');
     const menu = page.getByRole('navigation', { name: 'Painel' }).first();
     await expect(menu.getByRole('link', { name: /^Meus clientes/ })).toHaveAttribute('aria-current', 'page');
-    for (const nome of ['Produtos', 'Resultados', 'Equipe', 'Configurações']) expect(await menu.getByRole('link', { name: nome }).count()).toBe(0);
-    await page.getByRole('navigation', { name: 'Páginas de Meus clientes' }).getByRole('link', { name: 'Interesse' }).click();
+    for (const nome of ['Catálogo', 'Equipe', 'Configurações']) expect(await menu.getByRole('button', { name: new RegExp(`^${nome}`) }).count()).toBe(0);
+    expect(await menu.getByRole('link', { name: 'Resultados e lucro' }).count()).toBe(0);
+    await menu.getByRole('link', { name: 'Interesse na loja' }).click();
     await expect(page).toHaveURL(/\/painel\/interesse$/);
   });
 
@@ -81,6 +90,8 @@ test.describe('Menu lateral', () => {
     await expect(gaveta).toBeHidden();
     await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
     await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    const vendas = gaveta.getByRole('button', { name: /^Vendas/ });
+    if ((await vendas.getAttribute('aria-expanded')) === 'false') await vendas.click();
     await gaveta.getByRole('link', { name: /^Pedidos/ }).click();
     await expect(page).toHaveURL(/\/painel\/pedidos/);
     await expect(gaveta).toBeHidden();

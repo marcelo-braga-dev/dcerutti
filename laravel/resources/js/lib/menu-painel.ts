@@ -1,21 +1,22 @@
 /**
- * Menu do painel (D-35). Um clique para cada área de trabalho: a coluna lateral tem só itens diretos, em poucas seções,
- * e as páginas irmãs de uma área (ex.: Pedidos e Vendas) viram ABAS no topo da página, não submenus que abrem e fecham.
- * O mesmo desenho alimenta a coluna, a faixa recolhida, a gaveta do celular e as abas.
+ * Menu do painel (D-35, refeito em 29/11/2026). Agrupado por tarefa: poucos itens diretos (Início, Caixa, Como usar) e
+ * grupos com submenus que abrem e fecham (Vendas, Atendimento, Clientes, Divulgação e, para o gestor, Catálogo, Equipe e
+ * Configurações). O grupo da página aberta abre sozinho; os outros lembram se a pessoa deixou abertos. O mesmo desenho
+ * alimenta a coluna, a faixa recolhida (submenu flutuante) e a gaveta do celular.
  */
-export const COOKIE_RECOLHIDO = 'dcerutti-menu-recolhido';
 
-/** Uma página dentro de uma área (vira aba no topo). */
-export type Aba = { href: string; rotulo: string; contador?: number };
+/** Uma página do menu (item direto ou entrada de um submenu). */
+export type Pagina = { href: string; rotulo: string; contador?: number; telaPropria?: boolean };
 
-/** Uma área do menu: o item da coluna. `abas` = as páginas da área (a primeira é a principal, o próprio `href`). */
+/** Item da coluna: direto (`href`) ou grupo com submenu (`filhos`). */
 export type ItemMenu = {
-  href: string;
+  chave: string;
   rotulo: string;
   /** Chave do ícone (Layouts/PainelLayout.tsx). */
   icone: string;
+  href?: string;
+  filhos?: Pagina[];
   contador?: number;
-  abas?: Aba[];
   /** Abre uma tela própria, fora do painel (o caixa). */
   telaPropria?: boolean;
 };
@@ -24,11 +25,13 @@ export type SecaoMenu = { titulo?: string; itens: ItemMenu[] };
 
 type Opcoes = { atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean };
 
-/** Uma área só ganha abas quando tem mais de uma página; a primeira aba é a página principal. */
-function area(href: string, rotulo: string, icone: string, abas: (Aba | false | null | undefined)[] = [], extra: Partial<ItemMenu> = {}): ItemMenu {
-  const lista = abas.filter((a): a is Aba => !!a);
-  const contador = lista.reduce((t, a) => t + (a.contador ?? 0), 0) || extra.contador;
-  return { href, rotulo, icone, ...(lista.length > 1 ? { abas: lista } : {}), ...extra, ...(contador ? { contador } : {}) };
+const direto = (chave: string, href: string, rotulo: string, icone: string, extra: Partial<ItemMenu> = {}): ItemMenu => ({ chave, href, rotulo, icone, ...extra });
+
+/** Grupo: o contador soma os dos filhos (aparece no grupo fechado e na faixa recolhida). */
+function grupo(chave: string, rotulo: string, icone: string, filhos: (Pagina | false | null | undefined)[]): ItemMenu {
+  const lista = filhos.filter((f): f is Pagina => !!f);
+  const contador = lista.reduce((t, f) => t + (f.contador ?? 0), 0);
+  return { chave, rotulo, icone, filhos: lista, ...(contador ? { contador } : {}) };
 }
 
 export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {}): SecaoMenu[] {
@@ -36,38 +39,40 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
   const secoes: SecaoMenu[] = [
     {
       itens: [
-        area('/painel', gestor ? 'Início' : 'Meu painel', 'inicio'),
+        direto('inicio', '/painel', gestor ? 'Início' : 'Meu painel', 'inicio'),
         // D-23: o caixa da loja física é uma tela cheia, à parte do painel.
-        area('/caixa', 'Caixa da loja', 'caixa', [], { telaPropria: true }),
+        direto('caixa', '/caixa', 'Caixa da loja', 'caixa', { telaPropria: true }),
       ],
     },
     {
-      titulo: 'Vendas',
+      titulo: 'Dia a dia',
       itens: [
-        // docs/26: a fila do dia é a página principal; a lista e as respostas prontas são abas.
-        ...(at ? [area('/painel/atendimento', 'Atendimento', 'atendimento', [
-          { href: '/painel/atendimento', rotulo: 'Hoje', contador: at.fila },
-          { href: '/painel/atendimento/lista', rotulo: 'Todos' },
+        grupo('vendas', 'Vendas', 'pedidos', [
+          { href: '/painel/pedidos', rotulo: 'Pedidos', contador: pendentes },
+          { href: '/painel/pedidos/novo', rotulo: 'Novo pedido' },
+          { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' },
+          gestor && { href: '/painel/resultados', rotulo: 'Resultados e lucro' },
+          // docs/27: conferência do que entrou pelo Mercado Pago.
+          gestor && o.pagamentos && { href: '/painel/pagamentos', rotulo: 'Pagamentos online' },
+        ]),
+        // docs/26: a fila do dia, a lista completa e as respostas prontas.
+        ...(at ? [grupo('atendimento', 'Atendimento', 'atendimento', [
+          { href: '/painel/atendimento', rotulo: 'Fila de hoje', contador: at.fila },
+          { href: '/painel/atendimento/lista', rotulo: 'Todos os atendimentos' },
+          { href: '/painel/atendimento/novo', rotulo: 'Novo atendimento' },
           { href: '/painel/atendimento/respostas', rotulo: 'Respostas prontas' },
         ])] : []),
-        area('/painel/pedidos', 'Pedidos', 'pedidos', [
-          { href: '/painel/pedidos', rotulo: 'Pedidos', contador: pendentes },
-          { href: '/painel/vendas', rotulo: gestor ? 'Vendas do mês' : 'Minhas vendas' },
-        ]),
-        // D-27: peças que a vendedora sugere e a cliente responde pelo link.
-        area('/painel/sugestoes', 'Sugestões', 'sugestoes'),
-        ...(o.vitrines ? [area('/painel/vitrines', 'Vitrines', 'vitrines')] : []),
-      ],
-    },
-    {
-      titulo: 'Clientes',
-      itens: [
-        area('/painel/clientes', gestor ? 'Clientes' : 'Meus clientes', 'clientes', [
+        grupo('clientes', 'Clientes', 'clientes', [
           { href: '/painel/clientes', rotulo: gestor ? 'Clientes' : 'Meus clientes' },
+          { href: '/painel/clientes/novo', rotulo: 'Cadastrar cliente' },
           // docs/21: o que as clientes veem e procuram na loja.
-          { href: '/painel/interesse', rotulo: 'Interesse' },
+          { href: '/painel/interesse', rotulo: 'Interesse na loja' },
         ]),
-        area('/painel/cupons', 'Cupons', 'cupons', [
+        // D-27, docs/26: o que a equipe manda para atrair a cliente (sugestões, vitrines, cupons).
+        grupo('divulgacao', 'Divulgação', 'divulgacao', [
+          { href: '/painel/sugestoes', rotulo: 'Sugestões' },
+          { href: '/painel/sugestoes/nova', rotulo: 'Nova sugestão' },
+          o.vitrines && { href: '/painel/vitrines', rotulo: 'Vitrines' },
           { href: '/painel/cupons', rotulo: 'Cupons' },
           gestor && { href: '/painel/cupons/campanhas', rotulo: 'Campanhas' },
         ]),
@@ -75,62 +80,48 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
     },
   ];
   if (gestor)
-    secoes.push(
-      {
-        titulo: 'Gestão',
-        itens: [
-          area('/painel/produtos', 'Produtos', 'produtos', [
-            { href: '/painel/produtos', rotulo: 'Produtos e estoque' },
-            { href: '/painel/produtos/importar', rotulo: 'Importar estoque' },
-          ]),
-          area('/painel/resultados', 'Resultados', 'resultados', [
-            { href: '/painel/resultados', rotulo: 'Resultados' },
-            // docs/27: conferência do que entrou pelo Mercado Pago.
-            o.pagamentos && { href: '/painel/pagamentos', rotulo: 'Pagamentos online' },
-          ]),
-          area('/painel/vendedores', 'Equipe', 'equipe', [
-            { href: '/painel/vendedores', rotulo: 'Vendedores' },
-            // D-26: o que a equipe fez; e a carteira de atendimento de cada uma.
-            { href: '/painel/equipe', rotulo: 'Acompanhamento' },
-            at && { href: '/painel/atendimento/equipe', rotulo: 'Atendimento da equipe' },
-            { href: '/painel/numeros', rotulo: 'Números de WhatsApp' },
-          ]),
-          area('/painel/configuracoes', 'Configurações', 'configuracoes', [
-            { href: '/painel/configuracoes', rotulo: 'Geral' },
-            { href: '/painel/configuracoes/pagamento', rotulo: 'Pagamento online' },
-            { href: '/painel/identidade', rotulo: 'Identidade visual' },
-            { href: '/editar/inicio', rotulo: 'Página inicial' },
-          ]),
-        ],
-      },
-    );
+    secoes.push({
+      titulo: 'Gestão',
+      itens: [
+        grupo('catalogo', 'Catálogo', 'produtos', [
+          { href: '/painel/produtos', rotulo: 'Produtos e estoque' },
+          { href: '/painel/produtos/novo', rotulo: 'Cadastrar produto' },
+          { href: '/painel/produtos/importar', rotulo: 'Importar planilha' },
+          { href: '/editar/inicio', rotulo: 'Editar página inicial' },
+        ]),
+        grupo('equipe', 'Equipe', 'equipe', [
+          { href: '/painel/vendedores', rotulo: 'Vendedores' },
+          { href: '/painel/vendedores/novo', rotulo: 'Novo vendedor' },
+          // D-26: o que a equipe fez; e a carteira de atendimento de cada uma.
+          { href: '/painel/equipe', rotulo: 'Acompanhamento' },
+          at && { href: '/painel/atendimento/equipe', rotulo: 'Atendimento da equipe' },
+          { href: '/painel/numeros', rotulo: 'Números de WhatsApp' },
+        ]),
+        grupo('configuracoes', 'Configurações', 'configuracoes', [
+          { href: '/painel/configuracoes', rotulo: 'Geral' },
+          { href: '/painel/configuracoes/pagamento', rotulo: 'Pagamento online' },
+          { href: '/painel/identidade', rotulo: 'Identidade visual' },
+        ]),
+      ],
+    });
   // Tutorial da equipe: o essencial de cada área, com atalhos.
-  secoes.push({ titulo: 'Ajuda', itens: [area('/painel/tutorial', 'Como usar', 'tutorial')] });
+  secoes.push({ titulo: 'Ajuda', itens: [direto('tutorial', '/painel/tutorial', 'Como usar', 'tutorial')] });
   return secoes;
 }
 
-/** O endereço é a página aberta ou uma página dentro dela (a ficha dentro de Clientes)? */
-export const itemAtivo = (href: string, caminho: string) => (href === '/painel' ? caminho === href : caminho === href || caminho.startsWith(`${href}/`));
-
-const rotasDo = (i: ItemMenu) => [i.href, ...(i.abas ?? []).map(a => a.href)];
+/** O endereço é a página ou uma página dentro dela (a ficha dentro de Clientes)? */
+export const casa = (href: string, caminho: string) => (href === '/painel' ? caminho === href : caminho === href || caminho.startsWith(`${href}/`));
 
 /**
- * Área da página aberta. O endereço mais específico ganha: em /painel/atendimento/equipe, a gestora está em Equipe
- * (aba "Atendimento da equipe"), não em Atendimento.
+ * Página do menu que corresponde ao endereço aberto, e o item (grupo ou direto) que a contém. O endereço mais específico
+ * ganha: em /painel/pedidos/novo vale "Novo pedido", não "Pedidos"; em /painel/atendimento/equipe vale "Atendimento da
+ * equipe" (Equipe), não "Fila de hoje" (Atendimento).
  */
-export function areaAtiva(menu: SecaoMenu[], caminho: string): ItemMenu | null {
-  let melhor: { item: ItemMenu; tamanho: number } | null = null;
+export function paginaAtiva(menu: SecaoMenu[], caminho: string): { item: ItemMenu; pagina: Pagina } | null {
+  let melhor: { item: ItemMenu; pagina: Pagina } | null = null;
   for (const s of menu)
     for (const i of s.itens)
-      for (const r of rotasDo(i))
-        if (itemAtivo(r, caminho) && (!melhor || r.length > melhor.tamanho)) melhor = { item: i, tamanho: r.length };
-  return melhor?.item ?? null;
-}
-
-/** Abas para mostrar no topo: só na página principal de cada aba (não nas fichas e detalhes). */
-export function abasDaPagina(menu: SecaoMenu[], caminho: string): { area: ItemMenu; abas: Aba[]; ativa: string } | null {
-  for (const s of menu)
-    for (const i of s.itens)
-      if (i.abas?.some(a => a.href === caminho)) return { area: i, abas: i.abas, ativa: caminho };
-  return null;
+      for (const p of i.filhos ?? (i.href ? [{ href: i.href, rotulo: i.rotulo }] : []))
+        if (casa(p.href, caminho) && (!melhor || p.href.length > melhor.pagina.href.length)) melhor = { item: i, pagina: p };
+  return melhor;
 }

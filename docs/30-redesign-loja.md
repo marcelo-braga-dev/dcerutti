@@ -99,3 +99,22 @@ As cores continuam vindo da identidade (o gestor muda em Identidade); o redesenh
 Ajustes pedidos no caminho: raios menores (unidade de 4 px na loja, teto de 20 px nos blocos, botões com 10 px) e fotos genéricas repetidas nos produtos de teste (`armazenamento/produtos/SEED`, só no ambiente de desenvolvimento).
 
 Corrigido junto: fotos servidas pelo Laravel sem sessão (cada foto consumia a mensagem de erro da página) e o sinal da equipe sem envio ao trocar de página (disputava a sessão com o formulário).
+
+## 8. Menu do painel (29/11/2026)
+
+Pedido: menu lateral com submenus, mais prático. Substitui a decisão D-35 (itens diretos e abas no topo): agora grupos por tarefa, que abrem e fecham, e o grupo da página aberta abre sozinho (os outros lembram como a pessoa deixou). Recolhido, o ícone do grupo abre o submenu flutuante. As abas do topo saíram; no lugar, o caminho "Grupo › Página" acima do título.
+
+| Menu | Submenus |
+|---|---|
+| Início, Caixa da loja | diretos |
+| Vendas | Pedidos, Novo pedido, Vendas do mês (Minhas vendas), Resultados e lucro*, Pagamentos online* |
+| Atendimento | Fila de hoje, Todos os atendimentos, Novo atendimento, Respostas prontas |
+| Clientes | Clientes (Meus clientes), Cadastrar cliente, Interesse na loja |
+| Divulgação | Sugestões, Nova sugestão, Vitrines, Cupons, Campanhas* |
+| Catálogo* | Produtos e estoque, Cadastrar produto, Importar planilha, Editar página inicial |
+| Equipe* | Vendedores, Novo vendedor, Acompanhamento, Atendimento da equipe, Números de WhatsApp |
+| Configurações* | Geral, Pagamento online, Identidade visual |
+| Como usar | direto |
+
+\* só o gestor. Definição em `resources/js/lib/menu-painel.ts`; teste em `tests/e2e/menu.spec.ts`.
+

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Checkbox, FormControlLabel, FormHelperText, Stack, TextField, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
+import { TutorialMercadoPago } from '@/Components/painel/pagamento/TutorialMercadoPago';
 import { CabecalhoPagina, Etiqueta } from '@/Components/ui/Basicos';
 import { formatarDataHora } from '@/lib/datas';
 import { postJson } from '@/lib/http';
@@ -52,15 +53,6 @@ export default function ConfigPagamento({ cfg, saude: s, pronto }: { cfg: Cfg; s
     : !cfg.ligado ? { cor: 'cinza' as const, texto: 'Desligado', detalhe: 'A conexão está pronta. Ligue em "Como a loja recebe" para a equipe gerar links de pagamento.' }
     : s.modo === 'simulado' ? { cor: 'caramelo' as const, texto: 'Ligado em modo simulado', detalhe: 'Ambiente de teste: nada é cobrado de verdade; a página de pagamento mostra "Simular pagamento aprovado".' }
     : { cor: 'oliva' as const, texto: s.ambiente === 'teste' ? 'Ligado (credenciais de teste)' : 'Ligado e cobrando', detalhe: s.ambiente === 'teste' ? 'Pagamentos de teste do Mercado Pago: nada cai na conta.' : 'As clientes pagam pelo link com Pix ou cartão.' };
-  const passos = [
-    { feito: pronto && s.modo !== 'simulado', titulo: 'Conta e aplicação no Mercado Pago', texto: 'Conta PJ no CNPJ da loja → Suas integrações → criar a aplicação (pagamentos online, API Orders).' },
-    { feito: !!s.credenciais.token && !!s.credenciais.segredo, titulo: 'Credenciais no servidor', texto: 'MP_ACCESS_TOKEN e MP_WEBHOOK_SECRET no .env (quem cuida do servidor faz; nunca por mensagem ou e-mail). Depois, recarregar o app.' },
-    { feito: !!s.ultimoAviso, titulo: 'Aviso de pagamento cadastrado', texto: 'No Mercado Pago: Webhooks → Configurar notificações → evento "Order", com o endereço ao lado. Fica marcado quando o primeiro aviso chega.' },
-    { feito: !!s.ambiente, titulo: 'Ambiente definido', texto: 'MP_AMBIENTE=teste com as credenciais de teste; MP_AMBIENTE=producao com as de produção.' },
-    { feito: s.ultimaConciliacao ? !conciliacaoParada(s.ultimaConciliacao) : null, titulo: 'Conferência automática', texto: 'O agendador do Laravel (PM2: dcerutti-agenda) roda pagamentos:conciliar a cada 10 minutos. Fica marcado enquanto estiver rodando.' },
-    { feito: cfg.ligado, titulo: 'Ligar o pagamento online', texto: 'Em "Como a loja recebe".' },
-    { feito: s.totalCobrancas > 0 && s.modo === 'mercadopago', titulo: 'Primeiro pagamento real', texto: 'Um pedido de R$ 1 pago com Pix e estornado, do link ao painel, antes de mandar para as clientes.' },
-  ];
   const marcar = (k: keyof Cfg, rotulo: string, ajuda: string) => (
     <Box sx={{ gridColumn: k === 'pix' || k === 'cartao' ? undefined : { sm: 'span 2' } }}>
       <FormControlLabel control={<Checkbox name={String(k)} checked={d[k] as boolean} onChange={x => form.setData(k, x.target.checked as never)} />} label={rotulo} />
@@ -147,17 +139,8 @@ export default function ConfigPagamento({ cfg, saude: s, pronto }: { cfg: Cfg; s
           </Card>
         </Stack>
 
-        <Card variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, display: 'grid', gap: 2 }}>
-          <Typography component="h2" variant="h6">Passo a passo para ligar</Typography>
-          <Stack component="ol" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none' }}>
-            {passos.map((x, i) => (
-              <Box component="li" key={x.titulo} sx={{ display: 'grid', gridTemplateColumns: '2rem 1fr', gap: 1.5, alignItems: 'start' }}>
-                <Box aria-hidden sx={{ width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, bgcolor: x.feito ? 'marca.oliva' : 'marca.bege', color: x.feito ? 'marca.creme' : 'secondary.main' }}>{x.feito ? '✓' : i + 1}</Box>
-                <Box><Box sx={{ fontWeight: 600 }}>{x.titulo}</Box><Typography variant="body2" color="text.secondary">{x.texto}</Typography></Box>
-              </Box>
-            ))}
-          </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ borderTop: 1, borderColor: 'divider', pt: 1.5 }}>Taxas, prazo de recebimento e dados bancários são definidos na conta do Mercado Pago, não aqui.</Typography>
+        <Card variant="outlined" sx={{ p: { xs: 2, sm: 3 } }}>
+          <TutorialMercadoPago s={s} ligado={cfg.ligado} pronto={pronto} />
         </Card>
       </Box>
     </PainelLayout>

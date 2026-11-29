@@ -306,6 +306,8 @@ Depois de `enviarPedido` (compra, frete definido, chave ligada), a tela "Pedido 
 
 Ambiente de teste sem credenciais: com `PAGAMENTO_GATEWAY=falso`, a página `/pagar` mostra "Simular pagamento aprovado" e o fluxo inteiro funciona com um Mercado Pago em memória (as cobranças simuladas somem ao reiniciar o app; a conciliação fecha as que ficaram abertas).
 
+> **Atualização (29/11/2026):** o passo a passo completo, com os links do Mercado Pago, os valores para copiar (endereço do aviso e linhas do `.env`) e a marcação do que o servidor já confirma, fica na própria página **Configurações → Pagamento online** do painel (`Components/painel/pagamento/TutorialMercadoPago.tsx`).
+
 ## 14. Implementação (23/11/2026)
 
 | Parte | Onde |

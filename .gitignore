@@ -18,3 +18,5 @@
 /.htaccess
 /.user.ini
 /.well-known/
+# desafio do Let's Encrypt gravado pelo aaPanel (laravel/public/.well-known aponta para cá)
+/public/

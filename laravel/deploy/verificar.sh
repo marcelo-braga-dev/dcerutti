@@ -7,7 +7,7 @@ ok() { echo "  ✓ $1"; }
 erro() { echo "  ✗ $1"; falhou=1; }
 echo "PHP"
 php -r 'exit(version_compare(PHP_VERSION, "8.3", ">=") ? 0 : 1);' && ok "PHP $(php -r 'echo PHP_VERSION;')" || erro "PHP 8.3 ou mais novo"
-for e in pdo_mysql mbstring intl zip xml simplexml xmlreader imagick bcmath curl; do php -m | grep -qi "^$e$" && ok "$e" || erro "extensão $e"; done
+for e in pdo_mysql mbstring intl zip xml simplexml xmlreader imagick bcmath curl; do php -m 2>/dev/null | grep -i "^$e$" >/dev/null && ok "$e" || erro "extensão $e"; done
 php -r 'exit(in_array("WEBP", Imagick::queryFormats()) ? 0 : 1);' 2>/dev/null && ok "Imagick com WEBP" || erro "Imagick sem WEBP"
 echo "Aplicação"
 [ -f .env ] && ok ".env" || erro ".env ausente (copie .env.example)"

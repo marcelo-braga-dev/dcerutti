@@ -30,3 +30,4 @@ Thumbs.db
 # testes ponta a ponta
 /test-results/
 /playwright-report/
+/public/.well-known

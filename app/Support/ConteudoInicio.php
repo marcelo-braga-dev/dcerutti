@@ -9,15 +9,18 @@ namespace App\Support;
 class ConteudoInicio
 {
     public const TEXTOS = [
-        'banner.selo' => 'Estoque pronto em {cidade} (SC)',
-        'banner.titulo' => 'O básico',
-        'banner.destaque' => 'aconchego',
-        'banner.texto' => 'Peças Hering e John John para o dia a dia. Monte sua sacola, envie pelo WhatsApp e, em {cidade}, prove em casa antes de pagar.',
+        'banner.selo' => 'Nova estação · {modelos} modelos prontos',
+        'banner.titulo' => 'O básico,',
+        'banner.destaque' => 'com aconchego.',
+        'banner.texto' => 'Hering e John John originais. Escolha aqui, finalize no WhatsApp e, em {cidade}, prove em casa antes de pagar.',
         'banner.botao1' => 'Ver novidades',
-        'banner.botao2' => 'Promoções',
+        'banner.botao2' => 'Ofertas',
         'banner.feminino' => 'Feminino',
         'banner.masculino' => 'Masculino',
         'banner.novidades' => 'Novidades',
+        'banner.feminino.sobre' => 'Para ela',
+        'banner.masculino.sobre' => 'Para ele',
+        'banner.novidades.sobre' => 'Acabou de chegar',
         'confianca.1.titulo' => 'Prove em casa',
         'confianca.1.texto' => 'Condicional em {cidade}: pague só o que ficar.',
         'confianca.2.titulo' => 'Atendimento humano',
@@ -30,6 +33,8 @@ class ConteudoInicio
         'categorias.titulo' => 'Compre por categoria',
         'novidades.sobre' => 'Acabou de chegar',
         'novidades.titulo' => 'Novidades',
+        'maisPedidos.sobre' => 'As queridinhas',
+        'maisPedidos.titulo' => 'Mais pedidos',
         'ofertas.imperdivel.sobre' => 'Preço de ocasião',
         'ofertas.imperdivel.titulo' => 'Imperdível',
         'ofertas.imperdivel.texto' => 'Peças selecionadas com o menor preço da loja. Quando acabam, não voltam.',
@@ -44,6 +49,7 @@ class ConteudoInicio
         'condicional.destaque' => 'pague só o que ficar',
         'condicional.texto' => 'Escolha as peças, receba em casa e devolva o que não servir. Sem pressa e sem custo para provar.',
         'condicional.botao' => 'Montar minha sacola',
+        'condicional.ajuda' => 'Tirar dúvida no WhatsApp',
         'condicional.1.titulo' => 'Monte sua sacola',
         'condicional.1.texto' => 'Escolha as peças e os tamanhos no catálogo.',
         'condicional.2.titulo' => 'Envie pelo WhatsApp',
@@ -58,6 +64,12 @@ class ConteudoInicio
         'precos.titulo' => 'Compre por preço',
         'marcas.sobre' => 'Originais',
         'marcas.titulo' => 'Marcas da loja',
+        'contato.sobre' => 'De pessoa para pessoa',
+        'contato.titulo' => 'Ficou com dúvida?',
+        'contato.destaque' => 'A gente te ajuda.',
+        'contato.texto' => 'Tamanho, cor, entrega ou condicional: uma pessoa da loja responde você pelo WhatsApp.',
+        'contato.botao' => 'Chamar no WhatsApp',
+        'contato.instagram' => 'Seguir no Instagram',
     ];
 
     public const IMAGENS = [
@@ -82,7 +94,10 @@ class ConteudoInicio
         'ofertas.promocoes' => '/catalogo?promo=1&ordem=desconto',
         'imperdivel.link' => '/catalogo?imperdivel=1',
         'condicional.botao' => '/catalogo',
+        'condicional.ajuda' => '',
         'promocoes.link' => '/catalogo?promo=1&ordem=desconto',
+        'contato.botao' => '',
+        'contato.instagram' => '',
     ];
 
     public const SECOES = [
@@ -90,11 +105,13 @@ class ConteudoInicio
         1 => 'categorias',
         2 => 'novidades',
         3 => 'ofertas',
-        4 => 'imperdivel',
-        5 => 'condicional',
+        4 => 'maisPedidos',
+        5 => 'imperdivel',
         6 => 'promocoes',
-        7 => 'precos',
-        8 => 'marcas',
+        7 => 'condicional',
+        8 => 'precos',
+        9 => 'marcas',
+        10 => 'contato',
     ];
 
     public const LIMITE_TEXTO = 300;

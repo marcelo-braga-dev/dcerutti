@@ -87,7 +87,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos }: { d
           <Button href="/painel" startIcon={<ArrowBack />} sx={{ ...claro, bgcolor: 'rgba(246,242,236,.1)' }}>Painel</Button>
           <Box sx={{ minWidth: 0, mr: 'auto' }}>
             <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Editando a página inicial</Typography>
-            <Typography sx={{ fontSize: 12, color: 'marca.areia', display: { xs: 'none', xl: 'block' } }}>Clique nos textos marcados para editar · Link muda o destino · {'{cidade}'}, {'{frete}'} e {'{parcelas}'} viram os dados da loja</Typography>
+            <Typography sx={{ fontSize: 12, color: 'marca.areia', display: { xs: 'none', xl: 'block' } }}>Clique nos textos marcados para editar · Link muda o destino · {'{cidade}'}, {'{frete}'}, {'{parcelas}'} e {'{modelos}'} viram os dados da loja</Typography>
           </Box>
           {aviso && <Typography role={aviso.ok ? 'status' : 'alert'} sx={{ fontSize: 14, fontWeight: 500, color: aviso.ok ? '#86efac' : '#fca5a5', display: 'flex', gap: 0.5, alignItems: 'center' }}>{aviso.ok && <Check fontSize="small" />}{aviso.texto}</Typography>}
           {mudou && !aviso && <Typography sx={{ fontSize: 12, color: 'marca.areia' }}>Alterações não salvas</Typography>}

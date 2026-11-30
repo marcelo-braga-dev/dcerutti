@@ -41,7 +41,7 @@ export default function LojaLayout({ children, estatico = false }: { children: R
   return (
     <ComTema area="loja">
       <MovimentoLoja>
-        <Box sx={{ bgcolor: 'background.paper', minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ bgcolor: 'background.paper', minHeight: '100dvh', display: 'flex', flexDirection: 'column', overflowX: 'clip' }}>
           {loja?.rastrear && <Rastreador />}
           <Avisos />
           <Cabecalho estatico={estatico} />

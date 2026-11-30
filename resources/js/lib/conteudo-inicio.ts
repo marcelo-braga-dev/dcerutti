@@ -2,7 +2,8 @@
  * Conteúdo editável da página inicial (editor visual, /editar/inicio). Só os textos, as fotos e os links que o gestor
  * mudou ficam gravados (chave `inicio` da tabela `configuracao`); o resto segue o padrão abaixo.
  *
- * Nos textos, {cidade} vira a cidade do condicional, {frete} a regra de frete e {parcelas} o número de parcelas.
+ * Nos textos, {cidade} vira a cidade do condicional, {frete} a regra de frete, {parcelas} o número de parcelas e
+ * {modelos} quantos modelos estão com estoque.
  */
 export type ConteudoInicio = {
   textos: Record<string, string>;
@@ -17,15 +18,18 @@ export type ConteudoInicio = {
 export const CONTEUDO_INICIO_VAZIO: ConteudoInicio = { textos: {}, imagens: {}, links: {}, ocultas: [] };
 
 export const TEXTOS_INICIO = {
-  'banner.selo': 'Estoque pronto em {cidade} (SC)',
-  'banner.titulo': 'O básico',
-  'banner.destaque': 'aconchego',
-  'banner.texto': 'Peças Hering e John John para o dia a dia. Monte sua sacola, envie pelo WhatsApp e, em {cidade}, prove em casa antes de pagar.',
+  'banner.selo': 'Nova estação · {modelos} modelos prontos',
+  'banner.titulo': 'O básico,',
+  'banner.destaque': 'com aconchego.',
+  'banner.texto': 'Hering e John John originais. Escolha aqui, finalize no WhatsApp e, em {cidade}, prove em casa antes de pagar.',
   'banner.botao1': 'Ver novidades',
-  'banner.botao2': 'Promoções',
+  'banner.botao2': 'Ofertas',
   'banner.feminino': 'Feminino',
   'banner.masculino': 'Masculino',
   'banner.novidades': 'Novidades',
+  'banner.feminino.sobre': 'Para ela',
+  'banner.masculino.sobre': 'Para ele',
+  'banner.novidades.sobre': 'Acabou de chegar',
   'confianca.1.titulo': 'Prove em casa',
   'confianca.1.texto': 'Condicional em {cidade}: pague só o que ficar.',
   'confianca.2.titulo': 'Atendimento humano',
@@ -38,6 +42,8 @@ export const TEXTOS_INICIO = {
   'categorias.titulo': 'Compre por categoria',
   'novidades.sobre': 'Acabou de chegar',
   'novidades.titulo': 'Novidades',
+  'maisPedidos.sobre': 'As queridinhas',
+  'maisPedidos.titulo': 'Mais pedidos',
   'ofertas.imperdivel.sobre': 'Preço de ocasião',
   'ofertas.imperdivel.titulo': 'Imperdível',
   'ofertas.imperdivel.texto': 'Peças selecionadas com o menor preço da loja. Quando acabam, não voltam.',
@@ -52,6 +58,7 @@ export const TEXTOS_INICIO = {
   'condicional.destaque': 'pague só o que ficar',
   'condicional.texto': 'Escolha as peças, receba em casa e devolva o que não servir. Sem pressa e sem custo para provar.',
   'condicional.botao': 'Montar minha sacola',
+  'condicional.ajuda': 'Tirar dúvida no WhatsApp',
   'condicional.1.titulo': 'Monte sua sacola',
   'condicional.1.texto': 'Escolha as peças e os tamanhos no catálogo.',
   'condicional.2.titulo': 'Envie pelo WhatsApp',
@@ -66,6 +73,12 @@ export const TEXTOS_INICIO = {
   'precos.titulo': 'Compre por preço',
   'marcas.sobre': 'Originais',
   'marcas.titulo': 'Marcas da loja',
+  'contato.sobre': 'De pessoa para pessoa',
+  'contato.titulo': 'Ficou com dúvida?',
+  'contato.destaque': 'A gente te ajuda.',
+  'contato.texto': 'Tamanho, cor, entrega ou condicional: uma pessoa da loja responde você pelo WhatsApp.',
+  'contato.botao': 'Chamar no WhatsApp',
+  'contato.instagram': 'Seguir no Instagram',
 } as const;
 
 export type CampoTexto = keyof typeof TEXTOS_INICIO;
@@ -79,7 +92,10 @@ export const IMAGENS_INICIO = {
 
 export type CampoImagem = keyof typeof IMAGENS_INICIO;
 
-/** Destino de fábrica de cada botão e card fixo da página. Vazio: não é link até o gestor escolher um destino. */
+/**
+ * Destino de fábrica de cada botão e card fixo da página. Vazio: não é link até o gestor escolher um destino (os botões
+ * de WhatsApp e Instagram, vazios, levam ao WhatsApp e ao Instagram da loja).
+ */
 export const LINKS_INICIO: Record<string, string> = {
   'banner.botao1': '/catalogo?ordem=novidades',
   'banner.botao2': '/catalogo?promo=1',
@@ -96,7 +112,10 @@ export const LINKS_INICIO: Record<string, string> = {
   'ofertas.promocoes': '/catalogo?promo=1&ordem=desconto',
   'imperdivel.link': '/catalogo?imperdivel=1',
   'condicional.botao': '/catalogo',
+  'condicional.ajuda': '',
   'promocoes.link': '/catalogo?promo=1&ordem=desconto',
+  'contato.botao': '',
+  'contato.instagram': '',
 };
 
 /** Seções que podem ser escondidas, na ordem da página. */
@@ -105,11 +124,13 @@ export const SECOES_INICIO = {
   categorias: 'Compre por categoria',
   novidades: 'Novidades',
   ofertas: 'Faixas de ofertas',
+  maisPedidos: 'Mais pedidos',
   imperdivel: 'Imperdível',
-  condicional: 'Prove em casa',
   promocoes: 'Promoções',
+  condicional: 'Prove em casa',
   precos: 'Compre por preço',
   marcas: 'Marcas da loja',
+  contato: 'Fale com a gente',
 } as const;
 
 export type Secao = keyof typeof SECOES_INICIO;

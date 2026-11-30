@@ -2,9 +2,12 @@
 
 namespace App\Services\Loja;
 
+use App\Enums\StatusPedido;
+use App\Models\PedidoItem;
 use App\Queries\Loja;
 use App\Services\Catalogo;
 use App\Support\FiltroCatalogo as F;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Dados da página inicial (src/components/loja/pagina-inicial.tsx): vitrines, categorias, marcas, faixas de preço e
@@ -12,7 +15,33 @@ use App\Support\FiltroCatalogo as F;
  */
 class PaginaInicial
 {
+    /** Janela dos "Mais pedidos" e o mínimo de modelos para a seção aparecer (com menos, a lista não diz nada). */
+    private const DIAS_MAIS_PEDIDOS = 60;
+
+    private const MINIMO_MAIS_PEDIDOS = 4;
+
     public function __construct(private Catalogo $catalogo) {}
+
+    /**
+     * Peças mais pedidas nos últimos 60 dias (pedidos não cancelados), da mais pedida para a menos: só ids, para
+     * cruzar com o catálogo em estoque. Fica 10 minutos em cache.
+     *
+     * @return list<int>
+     */
+    private function maisPedidos(): array
+    {
+        return Cache::remember('loja:mais-pedidos', 600, fn () => PedidoItem::query()
+            ->join('pedido', 'pedido.id', '=', 'pedido_item.pedidoId')
+            ->where('pedido.status', '!=', StatusPedido::Cancelado->value)
+            ->where('pedido.criadoEm', '>=', now()->subDays(self::DIAS_MAIS_PEDIDOS))
+            ->whereNotNull('pedido_item.produtoId')
+            ->groupBy('pedido_item.produtoId')
+            ->orderByRaw('SUM(pedido_item.quantidade) DESC')
+            ->limit(60)
+            ->pluck('pedido_item.produtoId')
+            ->map(fn ($id) => (int) $id)
+            ->all());
+    }
 
     /** @return array<string, mixed> */
     public function dados(): array
@@ -74,24 +103,32 @@ class PaginaInicial
             }
         }
         $cartoes = fn (array $l) => array_map(Loja::cartao(...), $l);
+        $porId = array_column($prontas, null, 'id');
+        $maisPedidos = F::umPorModelo(array_values(array_filter(array_map(fn (int $id) => $porId[$id] ?? null, $this->maisPedidos()))));
 
         return [
             'novidades' => $cartoes($novidades),
             'imperdiveis' => $cartoes($foraDaVitrine($todasImperdiveis)),
             'promocoes' => $cartoes($foraDaVitrine($todasPromocoes)),
+            'maisPedidos' => count($maisPedidos) >= self::MINIMO_MAIS_PEDIDOS ? $cartoes(array_slice($maisPedidos, 0, 8)) : [],
             'ofertas' => [
                 'imperdivel' => ['n' => count($todasImperdiveis), 'desconto' => $maiorDesconto($todasImperdiveis), 'fotos' => array_map(fn ($p) => $p['imagens'][0], array_slice($todasImperdiveis, 0, 2))],
                 'promocoes' => ['n' => count($todasPromocoes), 'desconto' => $maiorDesconto($todasPromocoes), 'fotos' => array_map(fn ($p) => $p['imagens'][0], array_slice($todasPromocoes, 0, 2))],
                 'maiorDesconto' => $maiorDesconto([...$todasImperdiveis, ...$todasPromocoes]),
             ],
             'modelos' => count($modelos),
+            'generos' => [
+                'feminino' => count(array_filter($modelos, fn ($p) => $p['genero'] === 'feminino')),
+                'masculino' => count(array_filter($modelos, fn ($p) => $p['genero'] === 'masculino')),
+            ],
             'categorias' => $categorias,
             'marcas' => $marcas,
             'faixas' => $faixas,
             'fotos' => [
                 'banner.feminino' => $fotoDe(fn ($p) => $p['genero'] === 'feminino'),
                 'banner.masculino' => $fotoDe(fn ($p) => $p['genero'] === 'masculino'),
-                'banner.novidades' => $novidades[0]['imagens'][0] ?? null,
+                // A segunda foto costuma ser a da peça vestida: dá vida ao banner (a primeira é a peça sozinha).
+                'banner.novidades' => $novidades[0]['imagens'][1] ?? $novidades[0]['imagens'][0] ?? null,
             ],
         ];
     }

@@ -11,6 +11,7 @@ use App\Models\Cupom;
 use App\Models\Favorito;
 use App\Models\Notificacao;
 use App\Models\Pedido;
+use App\Models\ProdutoImagem;
 use App\Models\SacolaCliente;
 use App\Models\User;
 use App\Models\Verification;
@@ -249,12 +250,32 @@ class LojaTest extends TestCase
         $this->actingAs($this->conta)->call('POST', '/api/atividade', [], [], [], ['CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'https://outro.site'], json_encode($lote))->assertForbidden();
     }
 
+    public function test_inicio_mostra_os_mais_pedidos_dos_ultimos_60_dias_sem_cancelados(): void
+    {
+        $this->configurar(['catalogoPublico' => true]);
+        $pecas = [];
+        foreach (range(1, 5) as $i) {
+            $pecas[$i] = $this->produtoDeTeste(['M' => 30]);
+            ProdutoImagem::query()->create(['produtoId' => $pecas[$i]['produto']->id, 'url' => "/arquivos/produtos/T/{$i}.webp", 'ordem' => 0]);
+        }
+        app(Catalogo::class)->invalidar();
+        $pedir = fn (int $i, int $quantidade) => $this->criarPedido([['varianteId' => $pecas[$i]['v']['M'], 'quantidade' => $quantidade]]);
+        foreach ([1 => 4, 2 => 3, 3 => 2, 4 => 1] as $i => $q) {
+            $pedir($i, $q);
+        }
+        Pedido::query()->whereKey($pedir(4, 9)['id'])->update(['criadoEm' => now()->subDays(90)]);
+        Pedido::query()->whereKey($pedir(5, 10)['id'])->update(['status' => StatusPedido::Cancelado->value]);
+
+        $this->get('/')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/Inicio')
+            ->where('dados.maisPedidos', fn ($lista) => collect($lista)->pluck('id')->all() === array_map(fn ($i) => $pecas[$i]['produto']->id, [1, 2, 3, 4])));
+    }
+
     public function test_editor_da_pagina_inicial_guarda_so_o_que_mudou(): void
     {
         $this->actingAs($this->vendedora)->get('/editar/inicio')->assertRedirect('/painel');
         $this->actingAs($this->gestora)->get('/editar/inicio')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/EditarInicio')->has('destinos', 5));
         $conteudo = [
-            'textos' => ['banner.titulo' => '  Nova   coleção ', 'banner.destaque' => 'aconchego', 'inexistente' => 'x'],
+            'textos' => ['banner.titulo' => '  Nova   coleção ', 'banner.destaque' => 'com aconchego.', 'inexistente' => 'x'],
             'imagens' => [], 'links' => ['banner.botao1' => '/catalogo?promo=1', 'categoria.camisetas' => '/catalogo?categoria=camisetas'], 'ocultas' => ['marcas', 'qualquer'],
         ];
         $this->actingAs($this->gestora)->put('/editar/inicio', $conteudo)->assertSessionHasNoErrors();

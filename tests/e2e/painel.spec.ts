@@ -21,6 +21,7 @@ async function primeiroDetalhe(page: Page, lista: string, prefixo: string) {
 }
 
 test('gestor abre todas as páginas do painel (camada consultas/)', async ({ browser }) => {
+  test.slow(); // abre mais de 20 páginas
   const gestor = await (await browser.newContext()).newPage();
   await entrar(gestor, 'gestor@dcerutti.local');
   await abrir(gestor, '/painel', /Resumo da equipe/);
@@ -121,7 +122,9 @@ test('desativar vendedor leva os pedidos em aberto para quem recebe os clientes 
   await gestor.goto('/painel/clientes/novo');
   await gestor.fill('input[name=nome]', `Cliente do Temporário ${marca}`);
   await gestor.fill('input[name=telefone]', '49990002222');
-  await gestor.selectOption('select[name=vendedorId]', { label: `Vendedor Temporário ${marca}` });
+  // Seletor da equipe com avatar (MUI): abre a lista e escolhe pelo nome.
+  await gestor.getByRole('combobox', { name: 'Vendedor que atende' }).click();
+  await gestor.getByRole('option', { name: `Vendedor Temporário ${marca}` }).click();
   await gestor.getByRole('button', { name: 'Cadastrar cliente' }).click();
   await gestor.waitForURL(/\/painel\/clientes\/c/);
 

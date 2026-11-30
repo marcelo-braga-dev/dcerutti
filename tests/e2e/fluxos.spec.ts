@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { adicionarPeca, entrar, enviarDaSacola, estoqueNaLoja, SENHA } from './ajuda';
+import { adicionarPeca, entrar, enviarDaSacola, estoqueNaLoja, SENHA, preencherEntrega } from './ajuda';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -36,12 +36,12 @@ test('condicional: reserva ao enviar e devolve ao estoque o que voltou (RN-08)',
   await cliente.goto('/sacola');
   await cliente.getByRole('tab', { name: 'Condicional' }).click();
 
-  await cliente.fill('input[placeholder="89874-000"]', '88000-000');
+  await preencherEntrega(cliente, '88000-000');
   await cliente.getByRole('button', { name: /Enviar condicional/ }).click();
   await expect(cliente.getByText('Ainda não chegamos aí')).toBeVisible();
   await cliente.getByRole('button', { name: 'Voltar' }).click();
 
-  await cliente.fill('input[placeholder="89874-000"]', '89874000');
+  await preencherEntrega(cliente, '89874-000');
   const codigo = await enviarDaSacola(cliente, /Enviar condicional/);
   expect(codigo).toMatch(/^COND-\d{6}$/);
   expect(await estoqueNaLoja(cliente, peca.referencia, peca.tamanho)).toBe(peca.estoque - 1);
@@ -70,7 +70,7 @@ test('cancelar condicional libera a reserva (RN-09)', async ({ browser }) => {
   const peca = await adicionarPeca(cliente, 'calcas');
   await cliente.goto('/sacola');
   await cliente.getByRole('tab', { name: 'Condicional' }).click();
-  await cliente.fill('input[placeholder="89874-000"]', '89874-000');
+  await preencherEntrega(cliente, '89874-000');
   const codigo = await enviarDaSacola(cliente, /Enviar condicional/);
 
   const gestor = await (await browser.newContext()).newPage();

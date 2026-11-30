@@ -226,3 +226,15 @@ Para evitar venda confirmada sem dinheiro e pedido esquecido depois da venda, o 
 - Proteções: pago pelo Mercado Pago não volta para aguardando (é estorno); venda confirmada não perde o "Pago"; com link de pagamento ativo não volta para "a combinar". Cada mudança de pagamento entra no histórico do pedido.
 - No quadro, só as colunas permitidas acendem ao arrastar; fora delas aparece o motivo ("Primeiro marque como Pago…"). Na página do pedido, o "Próximo passo" mostra as três etapas (combinar, receber, confirmar) e só oferece "Confirmar venda" depois de pago.
 - A cliente vê: Pendente, Confirmado, Enviado, Entregue ou Cancelado.
+
+### 7.2 Cadastro mínimo, checkout e rodízio de clientes (29/11/2026)
+
+**Cadastro da cliente:** só nome, WhatsApp, e-mail e senha (mais o aceite da privacidade, exigido pela LGPD). Endereço, CPF e ofertas ela completa depois em Minha conta, ou na hora em que precisa. No painel, o cadastro pela equipe também pede só nome e WhatsApp; o resto fica em "Mais dados (opcional)".
+
+**Checkout (sacola):** "Retirar na loja" ou "Receber em casa". Em casa: o CEP preenche rua, bairro e cidade pelo ViaCEP (só o CEP sai do navegador); ela completa número e complemento. O endereço fica no pedido (`pedido.formaEntrega`, `pedido.enderecoEntrega`) e no cadastro, e vem pronto na próxima compra. No condicional a entrega é obrigatória e o CEP é conferido antes do resto. O CPF é pedido só no Pix, só para quem ainda não tem (o Mercado Pago usa na identificação do pagador); no cartão, o próprio Mercado Pago pede.
+
+**Rodízio de clientes** (`/painel/rodizio`, menu Equipe):
+- Quem chega sozinha (cadastro na loja, link da peça, vitrine) e não tem dona vai para a vendedora **que está há mais tempo sem receber**; quem recebeu vai para o fim da fila. Vendedora nova entra na próxima vez. A escolha trava a fila (`lockForUpdate`), então duas clientes ao mesmo tempo não caem na mesma pessoa.
+- Antes do rodízio continuam valendo: telefone já conhecido (a dona da ficha), convite da vendedora e link da peça dela. Sem ninguém no rodízio (ou desligado), vale a vendedora padrão.
+- O gestor liga/desliga, tira uma vendedora da fila, pausa até uma data (férias) e "passa a vez".
+- Cada encaminhamento fica em `rodizio_encaminhamento` (vendedora, cliente ou atendimento, origem e motivo). A página mostra, por período: clientes novas, contatadas, sem contato há mais de 24 h, com pedido, compraram, conversão e valor vendido; por vendedora, o tempo mediano até o primeiro contato; e a lista de cada cliente encaminhada com a situação.

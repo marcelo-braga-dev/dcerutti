@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Avatar, Box, Button, Card, InputAdornment, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Button, Card, InputAdornment, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, MenuItem } from '@mui/material';
 import { CheckCircle, ChatBubbleOutlined, Inventory2Outlined, NotificationsActiveOutlined, Search, SendOutlined, ViewKanban, ViewList, VisibilityOutlined, WarningAmberRounded } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
@@ -143,9 +143,9 @@ export default function Condicionais({ lista, total, contagem, atencao, totalAte
           <Button type="submit" variant="contained">Buscar</Button>
         </Box>
         {gestor && vendedores.length > 0 && (
-          <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.visit(url({ vendedor: e.target.value || null }))} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} sx={{ width: { xs: '100%', md: 220 } }}>
-            <option value="">Toda a equipe</option>
-            {vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.visit(url({ vendedor: e.target.value || null }))} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ width: { xs: '100%', md: 220 } }}>
+            <MenuItem value="">Toda a equipe</MenuItem>
+            {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
           </TextField>
         )}
       </Stack>

@@ -8,6 +8,7 @@ use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
 use App\Services\Config;
+use App\Support\Canal;
 use App\Support\Escopo;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,7 +32,8 @@ class PedidoController extends Controller
         $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
         $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
 
-        $filtros = fn () => Escopo::vendedor(Pedido::query(), $u)
+        $canal = Canal::doRequest($request);
+        $filtros = fn () => Canal::pedidos(Escopo::vendedor(Pedido::query(), $u), $canal)
             ->when($vendedor, fn ($x) => $x->where('vendedorId', $vendedor->id))
             ->when($cliente, fn ($x) => $x->where('clienteId', $cliente->id))
             ->when($q !== '', fn ($x) => $x->where(fn ($y) => $y->where('codigo', 'like', "%{$q}%")->orWhere('nomeCliente', 'like', "%{$q}%")));
@@ -46,7 +48,7 @@ class PedidoController extends Controller
             'pedidos' => $pedidos->map(fn (Pedido $p) => self::resumo($p))->all(),
             'contagens' => ['pendente' => (int) ($contagens['pendente'] ?? 0), 'confirmado' => (int) ($contagens['confirmado'] ?? 0), 'cancelado' => (int) ($contagens['cancelado'] ?? 0)],
             'total' => $total,
-            'filtros' => ['status' => $status, 'q' => $q ?: null, 'vendedor' => $vendedor?->id, 'cliente' => $cliente?->id, 'pagina' => $pagina],
+            'filtros' => ['status' => $status, 'q' => $q ?: null, 'vendedor' => $vendedor?->id, 'cliente' => $cliente?->id, 'pagina' => $pagina, 'canal' => $canal],
             'cliente' => $cliente ? ['id' => $cliente->id, 'nome' => $cliente->nome] : null,
             'vendedores' => $vendedores->where('ativo', true)->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->values()->all(),
             'diasExpiracao' => (int) $config->get('diasExpiracao'),

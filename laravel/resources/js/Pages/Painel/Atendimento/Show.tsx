@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { EnviarPeca } from '@/Components/painel/EnviarPeca';
 import { CabecalhoPagina, Etiqueta, Foto, Pessoa } from '@/Components/ui/Basicos';
@@ -98,8 +98,8 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
               <Typography variant="h6">Gestão</Typography>
               {aberto && vendedores && (
                 <Stack component="form" spacing={1.5} onSubmit={(e: React.FormEvent) => { e.preventDefault(); passar.post(`/painel/atendimento/${a.id}/transferir`, { preserveScroll: true }); }}>
-                  <TextField name="para" select label="Passar para" value={passar.data.para} onChange={e => passar.setData('para', e.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} error={!!passar.errors.para} helperText={passar.errors.para ?? 'A carteira não muda: para isso, edite a ficha.'}>
-                    <option value="">Escolha…</option>{vendedores.filter(v => v.id !== a.responsavelId).map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  <TextField name="para" select label="Passar para" value={passar.data.para} onChange={e => passar.setData('para', e.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} error={!!passar.errors.para} helperText={passar.errors.para ?? 'A carteira não muda: para isso, edite a ficha.'}>
+                    <MenuItem value="">Escolha…</MenuItem>{vendedores.filter(v => v.id !== a.responsavelId).map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
                   </TextField>
                   <Box><Button type="submit" variant="outlined">Passar</Button></Box>
                 </Stack>

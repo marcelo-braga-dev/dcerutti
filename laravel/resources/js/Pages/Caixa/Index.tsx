@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Box, Button, IconButton, InputAdornment, Paper, Snackbar, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, IconButton, InputAdornment, Paper, Snackbar, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import { ShoppingBagOutlined, ArrowBack, Close, Fullscreen, Search } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
@@ -14,6 +14,7 @@ import { brl, lerValor } from '@/lib/dinheiro';
 import { getJson, postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
+import { Pessoa } from '@/Components/ui/Basicos';
 
 type Item = { varianteId: number; quantidade: number; precoCombinado: number | null };
 type ClienteCaixa = { id: string; nome: string; telefone: string; vendedor: string };
@@ -218,9 +219,9 @@ export default function Caixa({ produtos, vendedores, limiteDesconto, parcelasMa
               <Stack spacing={2} sx={{ px: 2.5, py: 2, borderTop: 1, borderColor: 'divider' }}>
                 <BlocoCliente cliente={cliente} escolher={c => { setCliente(c); setCupom(null); }} gestor={gestor} vendedorId={vendedorId} />
                 {gestor && vendedores && (
-                  <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} select size="small" label="Vendido por" value={vendedorId} onChange={e => setVendedorId(e.target.value)} color={precisaVendedor ? 'warning' : undefined} focused={precisaVendedor && linhas.length > 0 ? true : undefined}>
-                    <option value="">{cliente ? 'Quem atende a cliente' : 'Escolha a vendedora'}</option>
-                    {vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                  <TextField slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} select size="small" label="Vendido por" value={vendedorId} onChange={e => setVendedorId(e.target.value)} color={precisaVendedor ? 'warning' : undefined} focused={precisaVendedor && linhas.length > 0 ? true : undefined}>
+                    <MenuItem value="">{cliente ? 'Quem atende a cliente' : 'Escolha a vendedora'}</MenuItem>
+                    {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
                   </TextField>
                 )}
                 <Box sx={{ display: 'grid', gridTemplateColumns: cupons ? '1fr 1fr' : '1fr', gap: 1.5 }}>

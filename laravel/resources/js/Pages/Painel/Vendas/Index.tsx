@@ -9,6 +9,7 @@ import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
 import { comFiltros } from '@/lib/url';
 import { brl } from '@/lib/dinheiro';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
+import { SeletorCanal, type Canal } from '@/Components/ui/SeletorCanal';
 
 type Venda = {
   id: string; data: string; valor: number; observacao: string | null; pedidoId: string | null; cliente: { id: string; nome: string } | null;
@@ -16,7 +17,7 @@ type Venda = {
 };
 type Props = {
   mes: string; atual: string; vendas: Venda[]; vendedores: { id: string; nome: string; total: number; n: number }[]; vendedor: { id: string; nome: string } | null;
-  serie: { atual: PontoDia[]; anterior: PontoDia[] } | null; meta: number; pecas: number; formas: { forma: string; total: number; n: number }[]; periodo: Periodo;
+  serie: { atual: PontoDia[]; anterior: PontoDia[] } | null; meta: number; pecas: number; formas: { forma: string; total: number; n: number }[]; periodo: Periodo; canal: Canal;
 };
 
 /** De onde veio a venda (cores fixas, para reconhecer de relance). */
@@ -89,13 +90,13 @@ function Barras({ titulo, linhas, vazio }: { titulo: string; linhas: { chave: st
  * Vendas do mês (docs/31): indicadores, gráfico contra o mês passado e a meta, de onde vieram as vendas, como foram
  * pagas, quem vendeu (gestor) ou as melhores clientes, e a lista por dia com busca. Sem custo nem lucro (a vendedora vê).
  */
-export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie, meta, pecas, formas, periodo }: Props) {
+export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie, meta, pecas, formas, periodo, canal }: Props) {
   const gestor = usePage().props.usuario?.papel === 'gestor';
   const [busca, setBusca] = useState('');
   const total = vendas.reduce((a, v) => a + v.valor, 0);
   const ticket = vendas.length ? total / vendas.length : 0;
   const filtroPeriodo = { periodo: periodo.tipo === 'mes' ? null : periodo.tipo, mes: periodo.tipo === 'mes' && mes !== atual ? mes : null, data: periodo.data, ano: periodo.ano, de: periodo.de, ate: periodo.ate };
-  const url = (mudar: Record<string, string | null>) => comFiltros('/painel/vendas', { ...filtroPeriodo, vendedor: vendedor?.id ?? null }, mudar);
+  const url = (mudar: Record<string, string | null>) => comFiltros('/painel/vendas', { ...filtroPeriodo, vendedor: vendedor?.id ?? null, canal }, mudar);
   const excluir = async (id: string) => { if (await pedirConfirmacao({ titulo: 'Excluir esta venda manual?', texto: 'Ela sai das vendas do mês e da meta.', acao: 'Excluir venda', perigo: true })) router.delete(`/painel/vendas/${id}`, { preserveScroll: true }); };
   const pctMeta = meta > 0 ? total / meta : null;
   const diasNoMes = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
@@ -131,7 +132,8 @@ export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie
     <PainelLayout>
       <Head title="Histórico de vendas" />
       <CabecalhoPagina sobre={`${vendedor ? `Vendas de ${vendedor.nome}` : gestor ? 'Toda a equipe' : 'Minhas vendas'} · ${periodo.rotulo}`} titulo="Histórico de vendas"
-        acoes={<SeletorPeriodo base="/painel/vendas" p={periodo} extra={{ vendedor: vendedor?.id }} />} />
+        acoes={<SeletorPeriodo base="/painel/vendas" p={periodo} extra={{ vendedor: vendedor?.id, canal }} />} />
+      <Box sx={{ mb: 2 }}><SeletorCanal valor={canal} href={c => url({ canal: c })} /></Box>
 
       {gestor && (
         <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, mb: 2.5 }} aria-label="Filtrar por vendedor">

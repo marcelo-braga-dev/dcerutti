@@ -32,6 +32,9 @@ export function EntregaCheckout({ condicional, valor, mudar, salvo, cidadeCondic
   const [buscando, setBuscando] = useState(false);
   const [avisoCep, setAvisoCep] = useState<string | null>(null);
   const numero = useRef<HTMLInputElement>(null);
+  // O ViaCEP responde depois: usa sempre o valor mais recente (não apaga o número que ela já digitou).
+  const atual = useRef(valor);
+  atual.current = valor;
   const temSalvo = !!(salvo?.endereco && salvo.cidade && salvo.cep);
   const forma = condicional ? 'entrega' : valor.forma;
   const d = valor.endereco;
@@ -48,7 +51,9 @@ export function EntregaCheckout({ condicional, valor, mudar, salvo, cidadeCondic
       const r = await fetch(`https://viacep.com.br/ws/${n}/json/`).then(x => x.json());
       if (r?.erro) setAvisoCep('CEP não encontrado. Confira ou preencha o endereço à mão.');
       else {
-        mudar({ ...valor, endereco: { ...d, cep: formatarCep(n), rua: r.logradouro || d.rua, bairro: r.bairro || d.bairro, cidade: r.localidade ? `${r.localidade}/${r.uf}` : d.cidade } });
+        const v = atual.current; const e = v.endereco;
+        if (e.cep.replace(/\D/g, '') !== n) return; // ela já trocou o CEP
+        mudar({ ...v, endereco: { ...e, rua: e.rua || r.logradouro || '', bairro: e.bairro || r.bairro || '', cidade: e.cidade || (r.localidade ? `${r.localidade}/${r.uf}` : '') } });
         setTimeout(() => numero.current?.focus(), 50);
       }
     } catch { setAvisoCep('Não deu para buscar o CEP agora. Preencha o endereço à mão.'); }
@@ -78,7 +83,7 @@ export function EntregaCheckout({ condicional, valor, mudar, salvo, cidadeCondic
       {forma === 'entrega' && !(temSalvo && valor.salvo) && (
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25 }}>
           <TextField label="CEP" name="cep" value={d.cep} autoComplete="postal-code" placeholder="00000-000" sx={{ gridColumn: '1 / -1' }}
-            onChange={e => { const v = formatarCep(e.target.value); set({ cep: v }); if (v.replace(/\D/g, '').length === 8) buscarCep(v); }}
+            onChange={e => { const v = formatarCep(e.target.value); mudar({ ...valor, endereco: { ...d, cep: v, ...(v !== d.cep ? { rua: '', bairro: '', cidade: '' } : {}) } }); if (v.replace(/\D/g, '').length === 8) buscarCep(v); }}
             helperText={avisoCep ?? (condicional ? `Condicional disponível em ${cidadeCondicional}.` : <>Não sabe? <a href="https://buscacepinter.correios.com.br" target="_blank" rel="noopener">Buscar nos Correios</a></>)} error={!!avisoCep}
             slotProps={{ htmlInput: { inputMode: 'numeric' }, input: { endAdornment: buscando ? <InputAdornment position="end"><CircularProgress size={18} /></InputAdornment> : undefined } }} />
           <TextField label="Rua" name="rua" value={d.rua} onChange={e => set({ rua: e.target.value })} autoComplete="address-line1" sx={{ gridColumn: '1 / -1' }} />

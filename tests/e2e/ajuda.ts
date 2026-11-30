@@ -49,3 +49,18 @@ export async function enviarDaSacola(page: Page, botao: RegExp) {
 export async function confirmarNaTela(page: Page) {
   await page.getByRole('alertdialog').locator('[data-confirmar]').click();
 }
+
+/**
+ * Entrega no checkout da sacola (docs/31): usa CEP e endereço digitados (troca o endereço salvo, se houver).
+ * O ViaCEP fica bloqueado no teste (não depende da internet): os campos são preenchidos à mão.
+ */
+export async function preencherEntrega(page: Page, cep: string) {
+  await page.route('https://viacep.com.br/**', r => r.abort());
+  const trocar = page.getByRole('button', { name: 'Trocar' });
+  if (await trocar.isVisible().catch(() => false)) await trocar.click();
+  await page.fill('input[name=cep]', cep);
+  await page.fill('input[name=rua]', 'Rua do Teste');
+  await page.fill('input[name=numero]', '10');
+  await page.fill('input[name=bairro]', 'Centro');
+  await page.fill('input[name=cidade]', 'Maravilha/SC');
+}

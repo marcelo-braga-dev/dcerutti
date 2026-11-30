@@ -119,7 +119,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'equipe', titulo: 'Equipe', resumo: 'Aqui você cuida da equipe: cadastra vendedoras, define as metas, acompanha o que cada uma fez e organiza os números de WhatsApp da loja.', soGestor: true,
-      onde: [['Menu lateral', 'Equipe', 'Vendedores · Novo vendedor · Acompanhamento · Atendimento da equipe · Números de WhatsApp']],
+      onde: [['Menu lateral', 'Equipe', 'Vendedores · Acompanhamento · Rodízio de clientes · Atendimento da equipe · Números de WhatsApp']],
       passos: [
         'Cadastre vendedoras e defina a meta do mês de cada uma.',
         'Em “Acompanhamento”, veja o que cada uma fez: logins, pedidos, contatos.',

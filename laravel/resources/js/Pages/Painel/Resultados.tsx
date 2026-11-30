@@ -11,11 +11,12 @@ import { brl } from '@/lib/dinheiro';
 import { plural } from '@/lib/pedido';
 import { tempoLegivel } from '@/lib/pos-venda';
 import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
+import { SeletorCanal, type Canal as CanalVenda } from '@/Components/ui/SeletorCanal';
 
 type Grupo = { chave: string; nome: string; n: number; receita: number; custo: number; lucro: number; margem: number | null; imagem?: string | null; extra?: string };
-type Props = { periodo: Periodo; serie: { atual: PontoDia[]; anterior: PontoDia[] } | null;
+type Props = { periodo: Periodo; canal: CanalVenda; serie: { atual: PontoDia[]; anterior: PontoDia[] } | null;
   mes: string; atual: string; tudo: boolean;
-  r: { receita: number; custo: number; lucro: number; margem: number | null; pecas: number; vendas: number; semCusto: number; manuais: number; porVendedor: Grupo[]; porCategoria: Grupo[]; porProduto: Grupo[] };
+  r: { porCanal?: { online: { n: number; receita: number }; loja: { n: number; receita: number } }; receita: number; custo: number; lucro: number; margem: number | null; pecas: number; vendas: number; semCusto: number; manuais: number; porVendedor: Grupo[]; porCategoria: Grupo[]; porProduto: Grupo[] };
   cupons: { pedidos: number; totalPedidos: number; desconto: number; receita: number; fretes: number; porCupom: (Grupo & { origem: string; pedidos: number; desconto: number; fretes: number })[]; proxima: { gerados: number; voltaram: number; receita: number } };
   sugestoes: Conversao;
   atendimento: null | { criados: number; ganhos: number; perdidos: number; conversao: number | null; minutosPrimeiroContato: number | null; porCanal: { canal: string; criados: number; conversao: number | null }[]; motivos: { motivo: string; n: number }[]; posVenda: { feitos: number; clientes: number; voltaram: number } };
@@ -35,14 +36,31 @@ function Kpi({ rotulo, valor, detalhe, tom }: { rotulo: string; valor: string | 
 }
 
 /** Resultados e lucro (porta de painel/resultados/page.tsx). */
-export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, atendimento: at, serie, periodo }: Props) {
+export default function Resultados({ mes, atual, tudo, r, cupons, sugestoes, atendimento: at, serie, periodo, canal }: Props) {
   const maxCat = Math.max(1, ...r.porCategoria.map(c => c.lucro));
   const grade = { display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(4, 1fr)' }, gap: 1.5 } as const;
   return (
     <PainelLayout>
       <Head title="Resultados" />
       <CabecalhoPagina sobre={periodo.rotulo} titulo="Resultados e lucro"
-        acoes={<SeletorPeriodo base="/painel/resultados" p={periodo} comTudo />} />
+        acoes={<SeletorPeriodo base="/painel/resultados" p={periodo} extra={{ canal }} comTudo />} />
+      <Box sx={{ mb: 2 }}><SeletorCanal valor={canal} href={c => { const q = new URLSearchParams(typeof window === 'undefined' ? '' : location.search); if (c) q.set('canal', c); else q.delete('canal'); const t = q.toString(); return `/painel/resultados${t ? `?${t}` : ''}`; }} /></Box>
+      {r.porCanal && !canal && (r.porCanal.online.receita + r.porCanal.loja.receita) > 0 && (() => {
+        const tot = r.porCanal.online.receita + r.porCanal.loja.receita;
+        const parte = (v: number) => Math.round((v / tot) * 100);
+        return (
+          <Card sx={{ p: 2, mb: 2.5 }}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1, gap: 2, flexWrap: 'wrap' }}>
+              <Typography sx={{ fontWeight: 700 }}>Online <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>· {r.porCanal.online.n} vendas</Box> {brl(r.porCanal.online.receita)} <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>({parte(r.porCanal.online.receita)}%)</Box></Typography>
+              <Typography sx={{ fontWeight: 700 }}>Na loja <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>· {r.porCanal.loja.n} vendas</Box> {brl(r.porCanal.loja.receita)} <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>({parte(r.porCanal.loja.receita)}%)</Box></Typography>
+            </Stack>
+            <Box sx={{ display: 'flex', height: 10, borderRadius: 5, overflow: 'hidden', bgcolor: 'marca.bege' }}>
+              <Box sx={{ width: `${parte(r.porCanal.online.receita)}%`, bgcolor: '#2f6fc4' }} />
+              <Box sx={{ width: `${parte(r.porCanal.loja.receita)}%`, bgcolor: '#16917a' }} />
+            </Box>
+          </Card>
+        );
+      })()}
       <Box sx={grade}>
         <Kpi rotulo="Faturamento" valor={brl(r.receita)} detalhe={`${plural(r.vendas, 'venda', 'vendas')} · ${plural(r.pecas, 'peça', 'peças')} de pedidos`} />
         <Kpi rotulo="Custo das peças" valor={brl(r.custo)} detalhe={r.semCusto ? `${plural(r.semCusto, 'venda', 'vendas')} sem custo (${plural(r.manuais, 'manual', 'manuais')})` : 'Todas as vendas com custo'} />

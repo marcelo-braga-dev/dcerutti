@@ -10,6 +10,7 @@ use App\Models\PedidoItem;
 use App\Models\PosVendaContato;
 use App\Models\User;
 use App\Models\Venda;
+use App\Support\Canal;
 use App\Support\Datas;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
@@ -29,10 +30,10 @@ class Relatorios
      *
      * @return list<array{dia: int, valor: float, lucro: float}>
      */
-    public static function serieDoMes(string $mes, ?string $vendedorId = null): array
+    public static function serieDoMes(string $mes, ?string $vendedorId = null, ?string $canal = null): array
     {
         [$de, $ate] = Datas::intervaloDoMes($mes);
-        $vendas = Venda::query()->where('data', '>=', $de)->where('data', '<', $ate)->when($vendedorId, fn ($q) => $q->where('vendedorId', $vendedorId))
+        $vendas = Canal::vendas(Venda::query(), $canal)->where('data', '>=', $de)->where('data', '<', $ate)->when($vendedorId, fn ($q) => $q->where('vendedorId', $vendedorId))
             ->get(['data', 'valor', 'custo']);
         $porDia = [];
         foreach ($vendas as $v) {
@@ -57,10 +58,10 @@ class Relatorios
      *
      * @param  ?array{0: CarbonInterface, 1: CarbonInterface}  $periodo
      */
-    public static function resultados(?array $periodo): array
+    public static function resultados(?array $periodo, ?string $canal = null): array
     {
-        $vendas = self::noPeriodo(Venda::query(), $periodo, 'data')->get(['vendedorId', 'valor', 'custo', 'pedidoId']);
-        $itens = PedidoItem::query()->where('situacao', 'vendido')->whereHas('pedido', fn ($q) => self::noPeriodo($q->where('status', 'confirmado'), $periodo, 'confirmadoEm'))
+        $vendas = self::noPeriodo(Canal::vendas(Venda::query(), $canal), $periodo, 'data')->get(['vendedorId', 'valor', 'custo', 'pedidoId']);
+        $itens = PedidoItem::query()->where('situacao', 'vendido')->whereHas('pedido', fn ($q) => self::noPeriodo(Canal::pedidos($q->where('status', 'confirmado'), $canal), $periodo, 'confirmadoEm'))
             ->get(['produtoId', 'referencia', 'nome', 'marca', 'categoria', 'imagem', 'quantidade', 'precoUnitario', 'custoUnitario', 'descontoCupom']);
         $nomes = User::query()->whereIn('papel', ['vendedor', 'gestor'])->pluck('name', 'id');
         $receita = (float) $vendas->sum('valor');
@@ -80,7 +81,16 @@ class Relatorios
         $porProduto = self::comLucro($itens->groupBy('produtoId')->map(fn ($l) => $agruparItens($l, ['chave' => $l->first()->referencia, 'nome' => $l->first()->nome, 'imagem' => $l->first()->imagem, 'extra' => "{$l->first()->marca} · Ref. {$l->first()->referencia}"])))
             ->sort(fn ($a, $b) => [$b['lucro'], $b['receita']] <=> [$a['lucro'], $a['receita']])->take(10)->values();
 
+        // Online × Na loja (docs/31): venda manual (sem pedido) conta como loja.
+        $origens = Pedido::query()->whereIn('id', $vendas->pluck('pedidoId')->filter()->unique())->pluck('origem', 'id')->map(fn ($o) => $o instanceof \BackedEnum ? $o->value : $o);
+        $daLoja = fn ($v) => ! $v->pedidoId || ($origens[$v->pedidoId] ?? null) === 'balcao';
+        $porCanal = [
+            'online' => ['n' => $vendas->reject($daLoja)->count(), 'receita' => (float) $vendas->reject($daLoja)->sum('valor')],
+            'loja' => ['n' => $vendas->filter($daLoja)->count(), 'receita' => (float) $vendas->filter($daLoja)->sum('valor')],
+        ];
+
         return [
+            'porCanal' => $porCanal,
             'receita' => $receita, 'custo' => $custo, 'lucro' => $receitaComCusto - $custo, 'margem' => $receitaComCusto ? ($receitaComCusto - $custo) / $receitaComCusto : null,
             'pecas' => (int) $itens->sum('quantidade'), 'vendas' => $vendas->count(), 'semCusto' => $vendas->count() - $comCusto->count(), 'manuais' => $vendas->whereNull('pedidoId')->count(),
             'porVendedor' => $porVendedor, 'porCategoria' => $porCategoria, 'porProduto' => $porProduto,

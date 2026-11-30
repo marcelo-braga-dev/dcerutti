@@ -1,7 +1,7 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import type { LinhaAtendimento } from '@/lib/atendimento';
 import { CANAIS, ETAPAS, MOTIVOS_PERDA, ORDEM_SITUACOES, SITUACOES, type Canal } from '@/lib/atendimento';
@@ -34,8 +34,8 @@ export default function Lista({ filtros: f, total, lista, contagem, vendedores }
           <option value="">Todos os canais</option>{(Object.keys(CANAIS) as Canal[]).map(c => <option key={c} value={c}>{CANAIS[c]}</option>)}
         </TextField>
         {gestor && (
-          <TextField select name="vendedor" size="small" defaultValue={f.vendedor ?? ''} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': 'Quem atende' } }} sx={{ minWidth: 170 }}>
-            <option value="">Toda a equipe</option><option value="nenhum">Sem responsável</option>{vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          <TextField select name="vendedor" size="small" defaultValue={f.vendedor ?? ''} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true }, htmlInput: { 'aria-label': 'Quem atende' } }} sx={{ minWidth: 170 }}>
+            <MenuItem value="">Toda a equipe</MenuItem><MenuItem value="nenhum">Sem responsável</MenuItem>{vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
           </TextField>
         )}
         <Button type="submit" variant="outlined">Filtrar</Button>

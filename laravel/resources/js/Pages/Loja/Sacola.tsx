@@ -131,13 +131,14 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, enderecoIni
 
   const enviar = async () => {
     setErro(null);
-    const falta = faltaNaEntrega(modo === 'condicional' ? { ...entrega, forma: 'entrega' } : entrega);
-    if (falta) return setErro(falta);
+    // Condicional: primeiro diz se atende o CEP; depois pede o resto do endereço.
     if (modo === 'condicional') {
       const c = formatarCep(cepDaEntrega);
       if (c.length !== 9) return setErro('Digite um CEP válido com 8 números.');
       if (!cepsCondicional.includes(c)) return setForaDaArea(true);
     }
+    const falta = faltaNaEntrega(modo === 'condicional' ? { ...entrega, forma: 'entrega' } : entrega);
+    if (falta) return setErro(falta);
     // Abre a aba já no clique (senão o navegador bloqueia) e aponta para o WhatsApp quando o pedido estiver gravado.
     const aba = window.open('', '_blank');
     setPendente(true);

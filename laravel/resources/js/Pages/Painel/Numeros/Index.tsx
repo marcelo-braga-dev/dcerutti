@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import { DragIndicator } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo, Pessoa as PessoaEquipe } from '@/Components/ui/Basicos';
 import { Dialogo } from '@/Components/ui/Dialogo';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { FormNumero } from '@/Components/painel/numeros/FormNumero';
@@ -180,9 +180,9 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                 {remover.vinculo.conexao === 'conectado' && <li><strong>O aparelho continua conectado</strong> até você desconectar no WhatsApp. Fica uma pendência no topo desta página.</li>}
               </Box>
               {remover.impacto.podeTransferir && (
-                <TextField select label="Carteira" value={transferir} onChange={e => setTransferir(e.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
-                  <option value="">Manter com {remover.vinculo.nome.split(' ')[0]}</option>
-                  {remover.impacto.vendedoras.map(v => <option key={v.id} value={v.id}>Transferir para {v.name}</option>)}
+                <TextField select label="Carteira" value={transferir} onChange={e => setTransferir(e.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+                  <MenuItem value="">Manter com {remover.vinculo.nome.split(' ')[0]}</MenuItem>
+                  {remover.impacto.vendedoras.map(v => <MenuItem key={v.id} value={v.id} sx={{ gap: 0.75 }}>Transferir para <PessoaEquipe nome={v.name} id={v.id} /></MenuItem>)}
                 </TextField>
               )}
               <TextField label="Motivo (opcional)" value={motivo} onChange={e => setMotivo(e.target.value)} placeholder="Férias, troca de função…" slotProps={{ htmlInput: { maxLength: 200 } }} />

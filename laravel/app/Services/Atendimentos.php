@@ -188,8 +188,12 @@ class Atendimentos
 
                 return ['id' => $aberto->id, 'codigo' => $aberto->codigo, 'responsavelId' => $aberto->responsavelId, 'novo' => false];
             }
+            // Para quem vai (docs/31): a dona da ficha → a vendedora do link → rodízio → padrão.
             $dona = $ficha?->vendedor?->ativo ? $ficha->vendedorId : null;
-            $responsavelId = $dona ?? $this->vendedoraAtiva($d['origemId'] ?? null) ?? $this->vendedoraAtiva($this->config->get('vendedorPadraoId') ?: null);
+            $doLink = $dona ? null : $this->vendedoraAtiva($d['origemId'] ?? null);
+            $daVez = $dona || $doLink ? null : app(Rodizio::class)->proxima();
+            $responsavelId = $dona ?? $doLink ?? $daVez ?? $this->vendedoraAtiva($this->config->get('vendedorPadraoId') ?: null);
+            $motivo = $dona ? 'telefone' : ($doLink ? 'link' : ($daVez ? 'rodizio' : 'padrao'));
             $a = Atendimento::query()->create([
                 'codigo' => $codigo, 'clienteId' => $ficha?->id, 'responsavelId' => $responsavelId, 'canal' => $d['canal'], 'vitrineId' => $d['vitrineId'] ?? null,
                 'numeroId' => $this->numeroEmUsoDe($responsavelId), 'aceitouContatoEm' => now(), 'aceitouOfertasEm' => ! empty($d['ofertas']) ? now() : null,
@@ -197,6 +201,9 @@ class Atendimentos
             ]);
             $a->itens()->createMany(array_map(fn ($i) => ['varianteId' => $i['varianteId'], 'produtoId' => $i['produtoId']], $d['itens']));
             AtendimentoRegistro::query()->create(['atendimentoId' => $a->id, 'tipo' => 'nota', 'texto' => $texto]);
+            if ($responsavelId) {
+                app(Rodizio::class)->registrar($responsavelId, $motivo, ! empty($d['vitrineId']) ? 'vitrine' : 'link_peca', $ficha?->nome ?? $d['nome'], $ficha?->id, $a->id);
+            }
 
             return ['id' => $a->id, 'codigo' => $codigo, 'responsavelId' => $responsavelId, 'novo' => true];
         });

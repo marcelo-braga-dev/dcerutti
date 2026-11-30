@@ -13,8 +13,9 @@ import { diasAte, expiraEm, prazoVencido, textoCancelamento, valoresDoPedido } f
 import { tempoDesde } from '@/lib/atividade';
 import { linkWhatsApp, mensagemContato } from '@/lib/whatsapp';
 import type { ResumoPedido, StatusPedido } from '@/types/pedido';
+import { SeletorCanal, type Canal } from '@/Components/ui/SeletorCanal';
 
-type Filtros = { status: StatusPedido | 'todos'; q: string | null; vendedor: string | null; cliente: string | null; pagina: number };
+type Filtros = { status: StatusPedido | 'todos'; q: string | null; vendedor: string | null; cliente: string | null; pagina: number; canal?: string | null };
 type Props = {
   pedidos: ResumoPedido[]; contagens: Record<StatusPedido, number>; total: number; filtros: Filtros;
   cliente: { id: string; nome: string } | null; vendedores: { id: string; nome: string }[]; diasExpiracao: number;
@@ -27,7 +28,7 @@ const maisDeUmDia = (d: Date) => Date.now() - d.getTime() > 86_400_000;
 export default function Pedidos({ pedidos, contagens, total, filtros, cliente, vendedores, diasExpiracao }: Props) {
   const gestor = usePage().props.usuario?.papel === 'gestor';
   const [busca, setBusca] = useState(filtros.q ?? '');
-  const atual = { status: filtros.status, q: filtros.q, vendedor: filtros.vendedor, cliente: filtros.cliente };
+  const atual = { status: filtros.status, q: filtros.q, vendedor: filtros.vendedor, cliente: filtros.cliente, canal: filtros.canal ?? null };
   const url = (mudar: Record<string, string | null>) => comFiltros('/painel/pedidos', atual, mudar);
   const n = (s: StatusPedido | 'todos') => (s === 'todos' ? contagens.pendente + contagens.confirmado + contagens.cancelado : contagens[s]);
   const comData = pedidos.map(p => ({ ...p, criado: new Date(p.criadoEm) }));
@@ -44,6 +45,7 @@ export default function Pedidos({ pedidos, contagens, total, filtros, cliente, v
         </ToggleButtonGroup>
         <BotaoNovo href="/painel/pedidos/novo">Novo pedido</BotaoNovo>
       </>} />
+      <Box sx={{ mb: 1.5 }}><SeletorCanal valor={(filtros.canal ?? null) as Canal} href={c => url({ canal: c })} /></Box>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, mb: 2, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
         <Tabs value={filtros.status} variant="scrollable" allowScrollButtonsMobile aria-label="Situação dos pedidos">
           {ABAS.map(([s, rotulo]) => (

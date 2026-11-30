@@ -183,7 +183,7 @@ test.describe('sacola', () => {
     await page.getByRole('button', { name: 'Adicionar à sacola' }).click();
     await page.goto('/sacola');
     await page.getByRole('tab', { name: 'Condicional' }).click();
-    await expect(page.locator('input[placeholder="89874-000"]')).toHaveValue('89801-000');
+    // O CEP dela (89801-000) fica fora da área: o aviso aparece antes de pedir o resto do endereço.
     await page.getByRole('button', { name: /Enviar condicional/ }).click();
     await expect(page.getByRole('heading', { name: 'Ainda não chegamos aí' })).toBeVisible();
     await page.getByRole('button', { name: 'Enviar como pedido' }).click();

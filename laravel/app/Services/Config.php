@@ -22,6 +22,8 @@ class Config
         'diasExpiracao' => 7,
         'catalogoPublico' => false,
         'vendedorPadraoId' => '',
+        // Rodízio de clientes (docs/31): quem chega sozinha vai para a vendedora da vez.
+        'rodizio' => ['ligado' => true],
         'cupons' => ['ligados' => false, 'vendedorAplica' => true],
         'proximaCompra' => ['minimoParaGerar' => 150, 'diasParaComecar' => 1, 'diasValidade' => 60, 'geraComCupom' => false, 'acumula' => false],
         'historico' => ['ligado' => true, 'avisarSacola' => true, 'horasSacola' => 24],

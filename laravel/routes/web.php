@@ -40,6 +40,7 @@ use App\Http\Controllers\Painel\PerfilController;
 use App\Http\Controllers\Painel\PosVendaController;
 use App\Http\Controllers\Painel\ProdutoController;
 use App\Http\Controllers\Painel\ResultadosController;
+use App\Http\Controllers\Painel\RodizioController;
 use App\Http\Controllers\Painel\SugestaoController;
 use App\Http\Controllers\Painel\VendaController;
 use App\Http\Controllers\Painel\VendedorController;
@@ -318,6 +319,10 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::post('/painel/numeros/{id}/padrao', [NumeroController::class, 'padrao'])->whereNumber('id');
     Route::get('/painel/numeros/{id}/impacto', [NumeroController::class, 'impacto'])->whereNumber('id');
     Route::post('/painel/numeros/vinculos/{vinculoId}/conexao', [NumeroController::class, 'conexao'])->whereNumber('vinculoId');
+    Route::get('/painel/rodizio', [RodizioController::class, 'index'])->name('painel.rodizio');
+    Route::post('/painel/rodizio', [RodizioController::class, 'configurar']);
+    Route::post('/painel/rodizio/{id}', [RodizioController::class, 'vendedor']);
+    Route::post('/painel/rodizio/{id}/passar', [RodizioController::class, 'passar']);
     Route::get('/painel/vendedores', [VendedorController::class, 'index'])->name('painel.vendedores');
     Route::get('/painel/vendedores/novo', [VendedorController::class, 'create'])->name('painel.vendedores.novo');
     Route::post('/painel/vendedores', [VendedorController::class, 'store']);

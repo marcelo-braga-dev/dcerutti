@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Avatar, Box, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { Avatar, Box, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, MenuItem } from '@mui/material';
 import { DragIndicator, InfoOutlined, ViewKanban, ViewList } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { BotaoNovo, CabecalhoPagina, Pessoa } from '@/Components/ui/Basicos';
@@ -15,6 +15,7 @@ import { tempoDesde } from '@/lib/atividade';
 import { ATENCAO, mensagemDaSugestao, mensagemLembrete } from '@/lib/sugestoes';
 import { linkWhatsApp } from '@/lib/whatsapp';
 import type { ResumoSugestao } from './Index';
+import { BuscaQuadro, casaBusca } from '@/Components/painel/BuscaQuadro';
 
 type Coluna = 'aEnviar' | 'enviada' | 'vista' | 'respondida' | 'convertida' | 'encerrada';
 type Props = { lista: ResumoSugestao[]; vendedores: { id: string; name: string }[]; filtros: { vendedor: string | null } };
@@ -91,9 +92,10 @@ export default function QuadroCondicional({ lista, vendedores, filtros }: Props)
   const gestor = usuario?.papel === 'gestor';
   const [arrastando, setArrastando] = useState<ResumoSugestao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [busca, setBusca] = useState('');
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }), useSensor(KeyboardSensor));
   const porColuna = Object.fromEntries(ORDEM.map(c => [c, [] as ResumoSugestao[]])) as Record<Coluna, ResumoSugestao[]>;
-  lista.forEach(s => porColuna[colunaDe(s)].push(s));
+  lista.filter(s => casaBusca(busca, [s.cliente?.nome, s.cliente?.telefone, s.codigo, s.titulo, s.vendedor])).forEach(s => porColuna[colunaDe(s)].push(s));
   const destinos = (s: ResumoSugestao): Coluna[] => (aberto(s) ? ['encerrada'] : s.situacao === 'vencida' ? ['enviada'] : []);
 
   const mover = async (s: ResumoSugestao, para: Coluna) => {
@@ -123,12 +125,13 @@ export default function QuadroCondicional({ lista, vendedores, filtros }: Props)
         </ToggleButtonGroup>
         <BotaoNovo href="/painel/condicional/nova">Novo condicional</BotaoNovo>
       </>} />
+      <Box sx={{ mb: 1.5 }}><BuscaQuadro valor={busca} mudar={setBusca} dica="Buscar cliente, código ou título" /></Box>
       <PilulasEtapas rotulo="Condicionais por situação" itens={ORDEM.map(c => ({ chave: c, rotulo: COLUNAS[c].rotulo, n: porColuna[c].length, cor: COLUNAS[c], destaque: c === 'aEnviar' || c === 'respondida' }))} />
       {gestor && vendedores.length > 0 && (
         <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.get('/painel/condicional/quadro', e.target.value ? { vendedor: e.target.value } : {}, { preserveScroll: true })}
-          slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
-          <option value="">Toda a equipe</option>
-          {vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
+          <MenuItem value="">Toda a equipe</MenuItem>
+          {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
         </TextField>
       )}
       <DndContext id="quadro-condicional" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>

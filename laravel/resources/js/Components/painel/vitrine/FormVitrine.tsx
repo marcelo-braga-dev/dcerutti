@@ -1,7 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { Box, Button, TextField } from '@mui/material';
+import { Box, Button, TextField, MenuItem } from '@mui/material';
 import { paraCampoDataHora } from '@/lib/datas';
 import { TIPOS_VITRINE, type TipoVitrine } from '@/lib/vitrines';
+import { Pessoa } from '@/Components/ui/Basicos';
 
 export type DadosVitrine = { id: string; tipo: string; titulo: string; descricao: string | null; urlInstagram: string | null; legenda: string | null; inicioPrevisto: string | null; ofertaAte: string | null; responsavelId: string };
 type Campos = { tipo: string; titulo: string; descricao: string; urlInstagram: string; legenda: string; inicioPrevisto: string; ofertaAte: string; responsavelId: string };
@@ -32,9 +33,9 @@ export function FormVitrine({ vitrine, vendedoras, legendaSugerida }: { vitrine?
       <TextField name="inicioPrevisto" label="Data e hora da live" type="datetime-local" value={d.inicioPrevisto} onChange={set('inicioPrevisto')} error={!!e.inicioPrevisto} helperText={e.inicioPrevisto ?? 'Só para live.'} slotProps={{ inputLabel: { shrink: true } }} />
       <TextField name="ofertaAte" label="Preço especial até" type="datetime-local" value={d.ofertaAte} onChange={set('ofertaAte')} error={!!e.ofertaAte} helperText={e.ofertaAte ?? 'Em branco: enquanto a vitrine estiver ativa.'} slotProps={{ inputLabel: { shrink: true } }} />
       {vendedoras && (
-        <TextField name="responsavelId" select label="Quem atende os pedidos" value={d.responsavelId} onChange={set('responsavelId')} error={!!e.responsavelId} helperText={e.responsavelId} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}>
-          <option value="">Escolha…</option>
-          {vendedoras.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
+        <TextField name="responsavelId" select label="Quem atende os pedidos" value={d.responsavelId} onChange={set('responsavelId')} error={!!e.responsavelId} helperText={e.responsavelId} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
+          <MenuItem value="">Escolha…</MenuItem>
+          {vendedoras.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.nome} id={v.id} /></MenuItem>)}
         </TextField>
       )}
       <TextField name="legenda" label="Legenda para o Instagram" value={d.legenda} onChange={set('legenda')} multiline minRows={4} error={!!e.legenda}

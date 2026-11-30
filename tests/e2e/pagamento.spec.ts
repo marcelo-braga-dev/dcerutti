@@ -64,7 +64,9 @@ test('link de pagamento: a vendedora gera, a cliente paga o Pix e o pedido fica 
     const anonima = await (await browser.newContext()).newPage();
     await anonima.goto(new URL(link).pathname);
     await expect(anonima.getByText('Total a pagar')).toBeVisible();
-    // A ficha da cliente tem e-mail: o Pix sai direto, sem perguntar.
+    // A ficha da cliente tem e-mail; o CPF é pedido só se ela ainda não tiver (fica salvo para a próxima).
+    const cpf = anonima.getByLabel(/CPF de quem vai pagar/);
+    if (await cpf.isVisible().catch(() => false)) await cpf.fill(cpfAleatorio());
     await anonima.getByRole('button', { name: /Pagar com Pix/ }).click();
     await expect(anonima.getByRole('img', { name: 'QR Code do Pix' })).toBeVisible();
     await expect(anonima.getByRole('button', { name: 'Copiar código Pix' })).toBeVisible();
@@ -84,3 +86,11 @@ test('link de pagamento: a vendedora gera, a cliente paga o Pix e o pedido fica 
     await pagamentoOnline(gestor, false);
   }
 });
+
+/** CPF válido e novo a cada execução (o CPF é único por cliente). */
+function cpfAleatorio() {
+  const n = Array.from({ length: 9 }, (_, i) => (Date.now() + i * 7) % 10);
+  const dv = (base: number[]) => { const r = (base.reduce((t, d, i) => t + d * (base.length + 1 - i), 0) * 10) % 11; return r === 10 ? 0 : r; };
+  n.push(dv(n)); n.push(dv(n));
+  return n.join('');
+}

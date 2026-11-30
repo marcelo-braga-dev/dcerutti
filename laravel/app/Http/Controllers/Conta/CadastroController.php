@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Config;
 use App\Services\Contas;
 use App\Services\Notificacoes;
+use App\Services\Rodizio;
 use App\Support\Consentimento;
 use App\Support\Telefone;
 use App\Support\Url;
@@ -41,7 +42,7 @@ class CadastroController extends Controller
         ]);
     }
 
-    public function store(Request $request, Contas $contas, Config $config, Notificacoes $notificacoes): RedirectResponse
+    public function store(Request $request, Contas $contas, Config $config, Notificacoes $notificacoes, Rodizio $rodizio): RedirectResponse
     {
         $chave = 'cadastro:ip:'.$request->ip();
         if (RateLimiter::tooManyAttempts($chave, (int) config('services.cadastro_por_ip'))) {
@@ -63,24 +64,37 @@ class CadastroController extends Controller
         if ($pessoa['cpf'] && Cliente::query()->where('cpf', $pessoa['cpf'])->exists()) {
             throw ValidationException::withMessages(['cpf' => 'Este CPF já está cadastrado. Fale com a loja.']);
         }
-        $vendedor = $this->vendedorParaNovoCliente($d['vendedorId'] ?? null, (string) $config->get('vendedorPadraoId'));
+        // Para quem vai (docs/31): telefone já conhecido → convite → rodízio → padrão → primeira ativa.
+        $existente = Cliente::query()->whereNull('userId')->whereIn('telefone', [$pessoa['telefone'], Telefone::digitos($d['telefone'])])->value('vendedorId');
+        $ativa = fn (?string $id) => $id ? User::query()->whereKey($id)->where('papel', Papel::Vendedor)->where('ativo', true)->value('id') : null;
+        [$vendedor, $motivo] = match (true) {
+            (bool) $ativa($existente) => [$existente, 'telefone'],
+            (bool) $ativa($d['vendedorId'] ?? null) => [$d['vendedorId'], 'convite'],
+            default => [null, null],
+        };
+        if (! $vendedor && ($daVez = $rodizio->proxima())) {
+            [$vendedor, $motivo] = [$daVez, 'rodizio'];
+        }
+        if (! $vendedor) {
+            [$vendedor, $motivo] = [$this->vendedorParaNovoCliente(null, (string) $config->get('vendedorPadraoId')), 'padrao'];
+        }
         if (! $vendedor) {
             throw ValidationException::withMessages(['erro' => 'A loja ainda não tem vendedores cadastrados. Tente novamente mais tarde.']);
         }
         RateLimiter::hit($chave, 3600); // conta cada cadastro concluído
         $cliente = DB::transaction(function () use ($d, $pessoa, $email, $contas, $vendedor) {
             $user = $contas->criar($d['nome'], $email, $d['senha'], Papel::Cliente, $pessoa['telefone'], now());
-            // C-03: nunca liga a conta nova a uma ficha existente pelo telefone; só herda a vendedora dela.
-            $existente = Cliente::query()->whereNull('userId')->whereIn('telefone', [$pessoa['telefone'], Telefone::digitos($d['telefone'])])->value('vendedorId');
 
+            // C-03: nunca liga a conta nova a uma ficha existente pelo telefone; só herda a vendedora dela.
             return Cliente::query()->create([
                 'nome' => $d['nome'], 'telefone' => $pessoa['telefone'], 'cpf' => $pessoa['cpf'], 'email' => $email,
-                'endereco' => ($d['endereco'] ?? '') ?: null, 'cidade' => ($d['cidade'] ?? '') ?: null, 'userId' => $user->id, 'vendedorId' => $existente ?? $vendedor,
+                'endereco' => ($d['endereco'] ?? '') ?: null, 'cidade' => ($d['cidade'] ?? '') ?: null, 'userId' => $user->id, 'vendedorId' => $vendedor,
                 ...Consentimento::depois(null, (bool) ($d['aceitaOfertas'] ?? false)),
             ]);
         });
+        $rodizio->registrar($cliente->vendedorId, $motivo, 'cadastro', $cliente->nome, $cliente->id);
         // D-28: quem atende fica sabendo da cliente nova.
-        defer(fn () => $notificacoes->notificar(Notificacoes::responsaveis($cliente->vendedorId), TipoNotificacao::ClienteNova, "Cliente nova: {$cliente->nome}", "Criou a conta pela loja · {$cliente->telefone}", "/painel/clientes/{$cliente->id}"));
+        defer(fn () => $notificacoes->notificar(Notificacoes::responsaveis($cliente->vendedorId), TipoNotificacao::ClienteNova, "Cliente nova: {$cliente->nome}", "Criou a conta pela loja · {$cliente->telefone}".($motivo === 'rodizio' ? ' · veio pelo rodízio' : ''), "/painel/clientes/{$cliente->id}"));
         Auth::loginUsingId($cliente->userId);
         $request->session()->regenerate();
 

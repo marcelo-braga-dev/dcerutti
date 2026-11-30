@@ -10,6 +10,7 @@ use App\Models\PedidoItem;
 use App\Models\ProdutoImagem;
 use App\Models\SessaoEquipe;
 use App\Models\User;
+use App\Models\Venda;
 use App\Services\Config;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -90,6 +91,26 @@ class PainelPedidosTest extends TestCase
         $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'pago', 'entrega' => 'enviado'])->assertSessionHasNoErrors();
         $this->actingAs($this->vendedora)->post("/painel/pedidos/{$p['id']}/situacao", ['pagamento' => 'pago', 'entrega' => 'entregue'])->assertSessionHasNoErrors();
         $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos', fn ($l) => ! collect($l)->contains('id', $p['id'])));
+    }
+
+    public function test_filtro_de_canal_online_e_na_loja(): void
+    {
+        $v = $this->produtoDeTeste(['M' => 10])['v'];
+        $online = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        $loja = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
+        Pedido::query()->whereKey($loja['id'])->update(['origem' => 'balcao']);
+        $codigos = fn (string $canal) => fn (AssertableInertia $x) => $x->where('pedidos', fn ($l) => collect($l)->pluck('codigo')->all() === [$canal === 'loja' ? $loja['codigo'] : $online['codigo']])->where('filtros.canal', $canal);
+        $this->actingAs($this->vendedora)->get('/painel/pedidos?status=todos&canal=loja')->assertInertia($codigos('loja'));
+        $this->actingAs($this->vendedora)->get('/painel/pedidos?status=todos&canal=online')->assertInertia($codigos('online'));
+        $this->actingAs($this->vendedora)->get('/painel/pedidos?status=todos&canal=xyz')->assertInertia(fn (AssertableInertia $x) => $x->has('pedidos', 2)->where('filtros.canal', null));
+
+        // Vendas e Resultados: venda do caixa e venda manual contam como "na loja".
+        Venda::query()->create(['vendedorId' => $this->vendedora->id, 'clienteId' => $this->cliente->id, 'valor' => 50, 'data' => now(), 'observacao' => 'manual']);
+        Venda::query()->create(['vendedorId' => $this->vendedora->id, 'pedidoId' => $online['id'], 'clienteId' => $this->cliente->id, 'valor' => 80, 'data' => now()]);
+        $this->actingAs($this->vendedora)->get('/painel/vendas?canal=loja')->assertInertia(fn (AssertableInertia $x) => $x->has('vendas', 1)->where('canal', 'loja'));
+        $this->actingAs($this->vendedora)->get('/painel/vendas?canal=online')->assertInertia(fn (AssertableInertia $x) => $x->has('vendas', 1)->where('vendas.0.valor', 80));
+        $this->actingAs($this->gestora)->get('/painel/resultados')->assertInertia(fn (AssertableInertia $x) => $x->where('r.porCanal.online.receita', 80)->where('r.porCanal.loja.receita', 50));
+        $this->actingAs($this->gestora)->get('/painel/resultados?canal=online')->assertInertia(fn (AssertableInertia $x) => $x->where('r.receita', 80));
     }
 
     public function test_detalhe_so_para_quem_atende(): void

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Alert, Box, Button, Checkbox, Collapse, FormControlLabel, FormHelperText, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Checkbox, Collapse, FormControlLabel, FormHelperText, TextField, Typography, MenuItem } from '@mui/material';
 import { ExpandMore } from '@mui/icons-material';
 import { formatarTelefone, formatarCep } from '@/lib/telefone';
 import { formatarCpf } from '@/lib/cpf';
 import { aceitaOfertas } from '@/lib/pos-venda';
+import { Pessoa } from '@/Components/ui/Basicos';
 
 export type ClienteForm = {
   id: string; nome: string; telefone: string; cpf: string | null; email: string | null; endereco: string | null; cidade: string | null; cep: string | null;
@@ -54,9 +55,9 @@ export function FormCliente({ cliente, vendedores, gestor }: { cliente: ClienteF
         </Box>
       </Collapse>
       {vendedores && (
-        <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="vendedorId" select label="Vendedor que atende" value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)} error={!!erros.vendedorId} helperText={erros.vendedorId} sx={{ gridColumn: { sm: '1 / -1' } }}>
-          <option value="">Escolha…</option>
-          {vendedores.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
+        <TextField slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} name="vendedorId" select label="Vendedor que atende" value={form.data.vendedorId} onChange={e => form.setData('vendedorId', e.target.value)} error={!!erros.vendedorId} helperText={erros.vendedorId} sx={{ gridColumn: { sm: '1 / -1' } }}>
+          <MenuItem value="">Escolha…</MenuItem>
+          {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.nome} id={v.id} /></MenuItem>)}
         </TextField>
       )}
       <Box component="fieldset" sx={{ gridColumn: { sm: '1 / -1' }, border: 0, borderTop: 1, borderColor: 'divider', p: 0, pt: 2.5, m: 0, display: 'grid', gridTemplateColumns: { sm: '1fr 1fr' }, gap: 2.5 }}>

@@ -98,9 +98,10 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         ]),
         grupo('equipe', 'Equipe', 'equipe', [
           { href: '/painel/vendedores', rotulo: 'Vendedores' },
-          { href: '/painel/vendedores/novo', rotulo: 'Novo vendedor' },
           // D-26: o que a equipe fez; e a carteira de atendimento de cada uma.
           { href: '/painel/equipe', rotulo: 'Acompanhamento' },
+          // docs/31: quem recebe as clientes que chegam sozinhas, e o que cada uma fez com elas.
+          { href: '/painel/rodizio', rotulo: 'Rodízio de clientes' },
           at && { href: '/painel/atendimento/equipe', rotulo: 'Atendimento da equipe' },
           { href: '/painel/numeros', rotulo: 'Números de WhatsApp' },
         ]),

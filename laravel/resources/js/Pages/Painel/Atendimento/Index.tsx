@@ -14,6 +14,7 @@ import { ehOferta, textoPosVenda, TIPOS_POS_VENDA, type TipoPosVenda } from '@/l
 import { ATENCAO, type Atencao } from '@/lib/sugestoes';
 import { formatarData } from '@/lib/datas';
 import { linkWhatsApp } from '@/lib/whatsapp';
+import { BuscaQuadro, casaBusca } from '@/Components/painel/BuscaQuadro';
 
 type Cartao = {
   id: string; codigo: string; canal: Canal; etapa: Etapa; proximoContatoEm: string | null; criadoEm: string; fechadoEm: string | null; motivoPerda: string | null;
@@ -161,7 +162,8 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
   const [motivo, setMotivo] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }), useSensor(KeyboardSensor));
-  const visiveis = soHoje ? atendimentos.filter(a => a.hoje) : atendimentos;
+  const [busca, setBusca] = useState('');
+  const visiveis = (soHoje ? atendimentos.filter(a => a.hoje) : atendimentos).filter(a => casaBusca(busca, [a.nome, a.codigo, a.telefone, a.instagram, a.responsavel, a.vitrine?.titulo]));
   const porEtapa = Object.fromEntries(ORDEM_SITUACOES.map(e => [e, [] as Cartao[]])) as Record<Situacao, Cartao[]>;
   visiveis.forEach(a => porEtapa[situacaoDe(a.etapa)].push(a));
   const tambem = posVenda.length + interessados.length + sugestoes.length;
@@ -193,6 +195,7 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
         {gestor ? 'Toda a equipe. ' : ''}Arraste o cartão para <strong>Em conversa</strong> (marca o retorno) ou <strong>Perdido</strong>, ou use o menu ⋮. Borda laranja = chamar hoje.
       </CabecalhoPagina>
       {erro && !mudando && <Alert severity="error" sx={{ mb: 2 }}>{erro}</Alert>}
+      <Box sx={{ mb: 1.5 }}><BuscaQuadro valor={busca} mudar={setBusca} dica="Buscar nome, código, telefone ou @" /></Box>
       <PilulasEtapas rotulo="Atendimentos por situação" itens={[
         ...ORDEM_SITUACOES.map(e => ({ chave: e, rotulo: SITUACOES[e].rotulo, n: porEtapa[e].length, cor: COLUNAS[e], destaque: e === 'novo' })),
         { chave: 'tambem', rotulo: TAMBEM.rotulo, n: tambem, cor: TAMBEM },
@@ -201,9 +204,9 @@ export default function Atendimento({ atendimentos, vendedores, filtros, hoje, i
         <FormControlLabel control={<Switch checked={soHoje} onChange={e => setSoHoje(e.target.checked)} />} label={`Só a fila de hoje (${naFila})`} />
         {gestor && vendedores.length > 0 && (
           <TextField select size="small" label="Responsável" value={filtros.vendedor ?? ''} onChange={e => router.get('/painel/atendimento', e.target.value ? { vendedor: e.target.value } : {}, { preserveScroll: true })}
-            slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} sx={{ width: 240 }}>
-            <option value="">Toda a equipe</option>
-            {vendedores.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ width: 240 }}>
+            <MenuItem value="">Toda a equipe</MenuItem>
+            {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.nome} id={v.id} /></MenuItem>)}
           </TextField>
         )}
       </Stack>

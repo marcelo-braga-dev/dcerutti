@@ -12,6 +12,8 @@ import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 import { brl } from '@/lib/dinheiro';
 import { ETAPAS, ORDEM_ETAPAS, etapaDoPedido, type Etapa } from '@/lib/etapa-pedido';
 import { plural } from '@/lib/pedido';
+import { BuscaQuadro, casaBusca } from '@/Components/painel/BuscaQuadro';
+import { SeletorCanal, type Canal } from '@/Components/ui/SeletorCanal';
 
 type Item = { id: number; imagem: string | null; nome: string; quantidade: number; situacao: string };
 type PedidoQuadro = {
@@ -124,8 +126,10 @@ export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: 
   const [motivo, setMotivo] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }), useSensor(KeyboardSensor));
+  const [busca, setBusca] = useState('');
+  const [canal, setCanal] = useState<Canal>(null);
   const porEtapa = Object.fromEntries(ORDEM_ETAPAS.map(e => [e, [] as PedidoQuadro[]])) as Record<Etapa, PedidoQuadro[]>;
-  pedidos.forEach(p => porEtapa[etapaDoPedido(p)].push(p));
+  pedidos.filter(p => (canal === null || (canal === 'loja') === (p.origem === 'balcao')) && casaBusca(busca, [p.codigo, p.nomeCliente, p.vendedor.nome, ...p.itens.map(i => i.nome)])).forEach(p => porEtapa[etapaDoPedido(p)].push(p));
 
   const recarregar = () => router.reload({ only: ['pedidos'] });
   /**
@@ -206,12 +210,16 @@ export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: 
         <BotaoNovo href="/painel/pedidos/novo">Novo pedido</BotaoNovo>
       </>} />
       {errors.erro && <Alert severity="error" sx={{ mb: 2 }}>{errors.erro}</Alert>}
+      <Stack direction="row" useFlexGap sx={{ mb: 1.5, gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
+        <BuscaQuadro valor={busca} mudar={setBusca} dica="Buscar cliente, código ou peça" />
+        <SeletorCanal valor={canal} mudar={setCanal} />
+      </Stack>
       <PilulasEtapas rotulo="Pedidos por etapa" itens={ORDEM_ETAPAS.map(e => ({ chave: e, rotulo: ETAPAS[e].rotuloCurto, n: porEtapa[e].length, cor: ETAPAS[e].cor, destaque: e === 'novo' || e === 'pago' || e === 'aEnviar' }))} />
       {gestor && vendedores.length > 0 && (
         <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.get('/painel/pedidos/quadro', e.target.value ? { vendedor: e.target.value } : {}, { preserveScroll: true })}
-          slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
-          <option value="">Toda a equipe</option>
-          {vendedores.map(v => <option key={v.id} value={v.id}>{v.nome}</option>)}
+          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
+          <MenuItem value="">Toda a equipe</MenuItem>
+          {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.nome} id={v.id} /></MenuItem>)}
         </TextField>
       )}
       <DndContext id="quadro-pedidos" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>

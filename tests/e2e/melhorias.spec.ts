@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { confirmarNaTela, entrar, enviarDaSacola, estoqueNaLoja } from './ajuda';
+import { confirmarNaTela, entrar, enviarDaSacola, estoqueNaLoja, preencherEntrega } from './ajuda';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -30,6 +30,7 @@ test('condicional fechado com parte das unidades (B-13)', async ({ browser }) =>
   const peca = await duasUnidades(cliente);
   await cliente.goto('/sacola');
   await cliente.getByRole('tab', { name: 'Condicional' }).click();
+  await preencherEntrega(cliente, '89874-000');
   const codigo = await enviarDaSacola(cliente, /Enviar condicional/);
 
   const vendedora = await (await browser.newContext()).newPage();

@@ -1,7 +1,7 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
-import { Alert, Box, Button, Card, TextField } from '@mui/material';
+import { Alert, Box, Button, Card, TextField, MenuItem } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina } from '@/Components/ui/Basicos';
+import { CabecalhoPagina, Pessoa } from '@/Components/ui/Basicos';
 import { CANAIS, CANAIS_MANUAIS } from '@/lib/atendimento';
 import { formatarTelefone } from '@/lib/telefone';
 
@@ -23,8 +23,8 @@ export default function NovoAtendimento({ vendedores, telefone, nome }: { vended
         <TextField name="instagram" label="Instagram" placeholder="@usuario" value={form.data.instagram} onChange={x => form.setData('instagram', x.target.value)} error={!!e.instagram} helperText={e.instagram} />
         <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="canal" select label="Por onde chegou" value={form.data.canal} onChange={x => form.setData('canal', x.target.value)}>{CANAIS_MANUAIS.map(c => <option key={c} value={c}>{CANAIS[c]}</option>)}</TextField>
         {vendedores && (
-          <TextField name="responsavelId" select label="Quem atende" value={form.data.responsavelId} onChange={x => form.setData('responsavelId', x.target.value)} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} helperText="Se o contato já tem ficha, vai para a vendedora da ficha.">
-            <option value="">Vendedor padrão da loja</option>{vendedores.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+          <TextField name="responsavelId" select label="Quem atende" value={form.data.responsavelId} onChange={x => form.setData('responsavelId', x.target.value)} slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} helperText="Se o contato já tem ficha, vai para a vendedora da ficha.">
+            <MenuItem value="">Vendedor padrão da loja</MenuItem>{vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
           </TextField>
         )}
         <TextField name="nota" label="Nota (opcional)" multiline minRows={2} placeholder="O que ela procura, tamanho, ocasião…" value={form.data.nota} onChange={x => form.setData('nota', x.target.value)} helperText="Não registre dados sensíveis, como saúde ou documentos." sx={{ gridColumn: { sm: 'span 2' } }} />

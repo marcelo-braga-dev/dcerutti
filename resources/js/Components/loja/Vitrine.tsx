@@ -33,10 +33,14 @@ export function srcSetDe(src: string | null | undefined): string | undefined {
 /** Larguras típicas: cartão da grade/trilho. A galeria e as miniaturas passam o próprio `sizes`. */
 const TAMANHOS_CARTAO = '(min-width: 1200px) 24vw, (min-width: 900px) 31vw, (min-width: 600px) 40vw, 64vw';
 
-export function FotoCheia({ src, alt = '', sx, className, prioridade = false, sizes = TAMANHOS_CARTAO }: { src?: string | null; alt?: string; sx?: object; className?: string; prioridade?: boolean; sizes?: string }) {
-  if (!src) return <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', bgcolor: 'marca.bege', color: 'text.secondary', fontSize: 12, ...sx }}>Sem foto</Box>;
-  const srcSet = srcSetDe(src);
-  return <Box component="img" className={className} src={src} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt} loading={prioridade ? 'eager' : 'lazy'} decoding="async" {...(prioridade ? { fetchPriority: 'high' } : {})} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', ...sx }} />;
+/** `reserva`: foto usada se a principal não carregar (ex.: foto do banner apagada do servidor). */
+export function FotoCheia({ src, reserva, alt = '', sx, className, prioridade = false, sizes = TAMANHOS_CARTAO }: { src?: string | null; reserva?: string | null; alt?: string; sx?: object; className?: string; prioridade?: boolean; sizes?: string }) {
+  const [falhas, setFalhas] = useState<string[]>([]);
+  const atual = [src, reserva].find(f => f && !falhas.includes(f));
+  if (!atual) return <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', bgcolor: 'marca.bege', color: 'text.secondary', fontSize: 12, ...sx }}>Sem foto</Box>;
+  const srcSet = srcSetDe(atual);
+  return <Box component="img" key={atual} className={className} src={atual} srcSet={srcSet} sizes={srcSet ? sizes : undefined} alt={alt} loading={prioridade ? 'eager' : 'lazy'} decoding="async" {...(prioridade ? { fetchPriority: 'high' } : {})}
+    onError={() => setFalhas(f => [...f, atual])} sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', ...sx }} />;
 }
 
 /** Bolinha de uma cor: o tom aproximado, a estampa ou, sem tom conhecido, a foto da peça. */
@@ -163,8 +167,8 @@ export function CartaoProduto({ p, parcelas, prioridade = false }: { p: Cartao; 
           {p.imagens[1] && <Box className="foto2" sx={{ display: { xs: 'none', lg: 'block' }, position: 'absolute', inset: 0, opacity: 0, transition: 'transform .9s cubic-bezier(.2,.8,.2,1), opacity .6s' }}><FotoCheia src={p.imagens[1]} /></Box>}
         </Link>
         <Stack spacing={0.75} sx={{ position: 'absolute', left: 10, top: 10, alignItems: 'flex-start', pointerEvents: 'none' }}>
-          {p.imperdivel && <Chip size="small" label="Imperdível" sx={selo('imperdivel')} />}
-          {desconto > 0 && <Chip size="small" label={`−${desconto}%`} sx={selo(p.imperdivel ? 'claro' : 'escuro')} />}
+          {p.imperdivel ? <Chip size="small" label={desconto > 0 ? `Imperdível −${desconto}%` : 'Imperdível'} sx={selo('imperdivel')} />
+            : desconto > 0 && <Chip size="small" label={`−${desconto}%`} sx={selo('escuro')} />}
           {!esgotado && restam === 1 && <Chip size="small" label="Última peça" sx={selo('claro')} />}
           {!esgotado && restam > 1 && restam <= 3 && <Chip size="small" label={`Restam ${restam}`} sx={selo('claro')} />}
         </Stack>

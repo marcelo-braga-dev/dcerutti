@@ -46,10 +46,10 @@ export function Texto({ campo, valor, bruto }: { campo: CampoTexto; valor: strin
 }
 
 /** Foto de um espaço da página: a escolhida pelo gestor ou a automática. No editor, com "Trocar foto". */
-export function ImagemEditavel({ campo, salva, automatica, sx }: { campo: CampoImagem; salva: string | null; automatica: string | null; sx?: object }) {
+export function ImagemEditavel({ campo, salva, automatica, sx, prioridade = false, sizes }: { campo: CampoImagem; salva: string | null; automatica: string | null; sx?: object; prioridade?: boolean; sizes?: string }) {
   const e = useEdicao();
   const escolhida = e ? e.conteudo.imagens[campo] ?? null : salva;
-  const foto = <FotoCheia src={escolhida || automatica} sx={sx} className="zoom" />;
+  const foto = <FotoCheia src={escolhida || automatica} reserva={automatica} sx={sx} className="zoom" prioridade={prioridade} sizes={sizes} />;
   if (!e) return foto;
   return (
     <>

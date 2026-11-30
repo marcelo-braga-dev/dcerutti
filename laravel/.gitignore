@@ -26,3 +26,7 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /public/arquivos
+
+# testes ponta a ponta
+/test-results/
+/playwright-report/

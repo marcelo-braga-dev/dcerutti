@@ -4,30 +4,28 @@ Catálogo online da **D'Cerutti** (Maravilha/SC, "O básico aconchego"), loja de
 
 O cliente navega pelo catálogo, monta uma sacola e envia o pedido — ou um **condicional** (provar em casa) — direto para o WhatsApp do seu vendedor. A loja acompanha pedidos, clientes, metas, estoque e lucro pelo painel.
 
-> **Estado atual (10/10/2026):** fases 0 a 3 implementadas, 299 testes passando e CI verde no GitHub. Rodando em dcerutti.com.br como ambiente de teste; a produção está prevista para 28/10/2026 ([19 · Lançamento](docs/19-lancamento.md)). Ver [Roadmap](docs/09-roadmap.md). O protótipo original está em [prototipo/](prototipo/).
+> **Estado atual (30/11/2026):** o sistema é o app **Laravel** em [`laravel/`](laravel/). A versão em Next.js foi migrada (ver [29 · Migração para Laravel](docs/29-migracao-laravel.md)) e removida do repositório; o histórico dela fica no git. O que falta para a produção: [31 · Plano de lançamento](docs/31-plano-lancamento.md).
 
 ## Stack
 
 | Camada | Tecnologia |
 |---|---|
-| Framework | Next.js 16 (App Router) + React 19 + TypeScript |
-| Banco de dados | MariaDB 10.11 (compatível com MySQL) |
-| ORM | Prisma 6 |
-| Autenticação | Better Auth |
-| Imagens | `next/image` + `sharp`; arquivos no próprio servidor (`armazenamento/`) |
-| Interface | Tailwind CSS 4 + componentes próprios |
-| Testes | Vitest (unidade e integração contra MariaDB) + Playwright |
+| Back-end | Laravel 13 (PHP 8.4) |
+| Front-end | Inertia 3 + React 19 + TypeScript + MUI |
+| Banco de dados | MariaDB 10.11 (MySQL no desenvolvimento, pelo Sail) |
+| Fotos | Imagick (WebP em 400, 800 e 1600 px); arquivos no próprio servidor (`armazenamento/`) |
+| Pagamento online | Mercado Pago (Pix e cartão por link) |
+| Testes | PHPUnit (feature) + Playwright (ponta a ponta) |
 
 ## Início rápido
 
 ```bash
-cp .env.example .env              # gere BETTER_AUTH_SECRET: openssl rand -base64 32
-docker compose up -d              # MariaDB 10.11 local na porta 3307
-npm install
-npx prisma migrate dev            # cria as tabelas
-npm run db:importar-prototipo     # importa os 583 produtos e custos do protótipo
-npm run db:seed                   # usuários de teste (senha: SEED_SENHA do .env)
-npm run dev                       # http://localhost:3000
+cd laravel
+cp .env.example .env                 # ajuste o banco e a SEED_SENHA dos usuários de teste
+composer install && npm install
+./vendor/bin/sail up -d              # app em http://localhost:8000, MySQL na 3308
+./vendor/bin/sail artisan migrate
+npm run build                        # ou npm run dev
 ```
 
 | Entrar como | E-mail |
@@ -36,7 +34,9 @@ npm run dev                       # http://localhost:3000
 | Vendedora | ana@dcerutti.local |
 | Cliente | cliente@dcerutti.local |
 
-Testes: `npm test` (unidade), `npm run test:integracao` (servidor e Server Actions contra um MariaDB de teste) e `npm run test:e2e` (ponta a ponta; na primeira vez rode `npx playwright install chromium`). Como preparar os bancos de teste: [14 · Testes](docs/14-testes.md). Mais comandos em [Ambiente e deploy](docs/07-ambiente-e-deploy.md).
+Testes: `./vendor/bin/sail artisan test --compact` (PHPUnit) e `npm run test:e2e` (ponta a ponta contra o app rodando; na primeira vez, `npx playwright install chromium`). Deploy no servidor: `bash laravel/deploy/deploy.sh`.
+
+Os documentos de 01 a 28 descrevem as regras de negócio (continuam valendo) e citam a implementação antiga em Next.js; a implementação atual está nos documentos 29 a 31 e no código.
 
 ## Documentação
 
@@ -70,4 +70,7 @@ Testes: `npm test` (unidade), `npm run test:integracao` (servidor e Server Actio
 | [26 · Atendimento e Vitrines](docs/26-atendimento-e-vitrines.md) | Números da loja, atendimento online, envio de peças, vitrines e pós-venda |
 | [27 · Pagamento online (Mercado Pago)](docs/27-pagamento-online-mercado-pago.md) | Análise e plano da integração: link de pagamento, Pix, cartão, webhook, estorno (proposta) |
 | [28 · Pagamento online: revisão](docs/28-pagamento-online-revisao.md) | Achados da revisão, o que confirmar no sandbox, checklist da produção e evoluções |
+| [29 · Migração para Laravel](docs/29-migracao-laravel.md) | Como o sistema foi levado para Laravel + Inertia, fases e roteiro da virada no servidor |
+| [30 · Visual da loja](docs/30-redesign-loja.md) | Redesenho da loja e do menu do painel |
+| [31 · Plano de lançamento](docs/31-plano-lancamento.md) | Análise completa, ondas de melhoria, etapas do pedido, checkout e rodízio de clientes |
 | [CHANGELOG](CHANGELOG.md) | Histórico de versões |

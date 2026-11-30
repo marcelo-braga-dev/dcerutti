@@ -1,6 +1,6 @@
 # 31. Plano para o lançamento em produção
 
-Análise de 29/11/2026 de todo o sistema na versão Laravel (`laravel/`): 67 páginas (loja 10, conta 5, painel 43, caixa 2, públicas 6, erro 1), 189 testes de integração e a suíte ponta a ponta herdada do Next. Foi feita olhando o código, as telas reais (computador e celular, com fotos) e o que a operação na VPS exige. O objetivo é chegar a um lançamento **prático para a equipe, bonito e confiável para a cliente, e seguro para a loja**.
+Análise de 29/11/2026 de todo o sistema na versão Laravel: 67 páginas (loja 10, conta 5, painel 43, caixa 2, públicas 6, erro 1), 189 testes de integração e a suíte ponta a ponta herdada do Next. Foi feita olhando o código, as telas reais (computador e celular, com fotos) e o que a operação na VPS exige. O objetivo é chegar a um lançamento **prático para a equipe, bonito e confiável para a cliente, e seguro para a loja**.
 
 ## 1. Veredito
 
@@ -164,7 +164,7 @@ O que já está bem:
 1. Avisar a equipe do horário (de preferência à noite).
 2. Backup do banco e das fotos, e conferir que o arquivo abre.
 3. `php artisan down` com a página de manutenção (Onda 1).
-4. `bash laravel/deploy/deploy.sh`, depois `bash laravel/deploy/verificar.sh` sem nenhum ✗.
+4. `bash deploy/deploy.sh`, depois `bash deploy/verificar.sh` sem nenhum ✗.
 5. Apontar o nginx para o Laravel, `php artisan up`.
 6. Testes à mão, em 15 minutos:
    - entrar como gestor, vendedora e cliente;

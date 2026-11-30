@@ -37,7 +37,7 @@ return [
 
     /** Fotos, vídeos e arquivos gravados (D-13): a mesma pasta do sistema em Next. */
     'arquivos' => [
-        'dir' => env('ARMAZENAMENTO_DIR', base_path('../armazenamento')),
+        'dir' => env('ARMAZENAMENTO_DIR', base_path('armazenamento')),
     ],
 
     /**

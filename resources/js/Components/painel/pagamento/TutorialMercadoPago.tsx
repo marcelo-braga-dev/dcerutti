@@ -84,7 +84,7 @@ export function TutorialMercadoPago({ s, ligado, pronto }: { s: SaudeTutorial; l
         <>
           <Lista>
             <li>Na aplicação, abra <Caminho>Credenciais de teste</Caminho> e copie o <strong>Access Token</strong>. (Ajuda: <Externo href={MP.credenciais}>o que são as credenciais</Externo>.)</li>
-            <li>Quem cuida do servidor põe no arquivo <code>laravel/.env</code>, junto das outras linhas abaixo. <strong>Nunca mande o token por WhatsApp ou e-mail.</strong></li>
+            <li>Quem cuida do servidor põe no arquivo <code>.env</code>, junto das outras linhas abaixo. <strong>Nunca mande o token por WhatsApp ou e-mail.</strong></li>
           </Lista>
           <Copiar texto={envTeste} rotulo="Copiar" bloco />
           <Lista inicio={3}>
@@ -116,8 +116,8 @@ export function TutorialMercadoPago({ s, ligado, pronto }: { s: SaudeTutorial; l
       titulo: 'Fila e conferência automática', resumo: 'Os processos que atualizam os pagamentos rodando no servidor.', feito: conferindo,
       corpo: (
         <Lista>
-          <li>No servidor, com o arquivo <code>laravel/deploy/ecosystem.config.cjs</code>: <code>pm2 start laravel/deploy/ecosystem.config.cjs</code> e depois <code>pm2 save</code>. Sobem a <strong>fila</strong> (processa os avisos) e o <strong>agendador</strong> (confere os pagamentos a cada 10 minutos, mesmo que um aviso se perca).</li>
-          <li>Confira com <code>bash laravel/deploy/verificar.sh</code>: ele aponta o que falta (fila, credenciais, https, ambiente).</li>
+          <li>No servidor, com o arquivo <code>deploy/ecosystem.config.cjs</code>: <code>pm2 start deploy/ecosystem.config.cjs</code> e depois <code>pm2 save</code>. Sobem a <strong>fila</strong> (processa os avisos) e o <strong>agendador</strong> (confere os pagamentos a cada 10 minutos, mesmo que um aviso se perca).</li>
+          <li>Confira com <code>bash deploy/verificar.sh</code>: ele aponta o que falta (fila, credenciais, https, ambiente).</li>
           <li>Em "Conferência", acima, deve aparecer "em dia" em até 10 minutos.</li>
         </Lista>
       ),
@@ -141,11 +141,11 @@ export function TutorialMercadoPago({ s, ligado, pronto }: { s: SaudeTutorial; l
           <Lista>
             <li>Na aplicação, abra <Caminho>Credenciais de produção → Ativar credenciais</Caminho>. O Mercado Pago pede o ramo do negócio e o site: informe o endereço da loja.</li>
             <li>Copie o <strong>Access Token de produção</strong>. Em <Caminho>Webhooks</Caminho>, confira a <strong>URL de produção</strong> (o mesmo endereço do passo do aviso) e copie a <strong>assinatura secreta de produção</strong>.</li>
-            <li>No servidor, troque estas linhas no <code>.env</code> e rode <code>bash laravel/deploy/deploy.sh</code>:</li>
+            <li>No servidor, troque estas linhas no <code>.env</code> e rode <code>bash deploy/deploy.sh</code>:</li>
           </Lista>
           <Copiar texto={envProducao} rotulo="Copiar" bloco />
           <Lista inicio={4}>
-            <li>Rode <code>bash laravel/deploy/verificar.sh</code> e clique em <strong>Testar conexão</strong> aqui: agora sem "conta de teste".</li>
+            <li>Rode <code>bash deploy/verificar.sh</code> e clique em <strong>Testar conexão</strong> aqui: agora sem "conta de teste".</li>
             <li>Ao trocar a assinatura secreta, dá para manter a antiga por uns dias em <code>MP_WEBHOOK_SECRET_ANTERIOR</code>, para nenhum aviso se perder na troca.</li>
           </Lista>
         </>

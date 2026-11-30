@@ -4,7 +4,7 @@
             "command": "wsl.exe",
             "args": [
                 "/usr/bin/php8.4",
-                "/home/ubuntu22/DEV/PROJETOS/DCERUTTI/laravel/artisan",
+                "/home/ubuntu22/DEV/PROJETOS/DCERUTTI/artisan",
                 "boost:mcp"
             ]
         }

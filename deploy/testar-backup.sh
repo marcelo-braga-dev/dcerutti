@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prova que o backup restaura (docs/31, O6): carrega o último dump num banco à parte, compara as contagens com o banco em
 # uso, confere o arquivo das fotos e apaga a cópia. Rode uma vez por mês e antes da virada (como root, com ~/.my.cnf).
-#   BANCO=dcerutti  DIR=/var/backups/dcerutti  bash laravel/deploy/testar-backup.sh
+#   BANCO=dcerutti  DIR=/var/backups/dcerutti  bash deploy/testar-backup.sh
 set -euo pipefail
 BANCO="${BANCO:-dcerutti}"
 DIR="${DIR:-/var/backups/dcerutti}"

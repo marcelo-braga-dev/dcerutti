@@ -1,6 +1,6 @@
 # 30. Novo visual da loja
 
-Pedido de 28/11/2026: análise completa do visual e do layout da loja e um redesenho que a deixe mais bonita, moderna, atraente, confiável, imersiva e que converta mais. Vale para a versão Laravel (`laravel/resources/js`), que é a que vai para a produção.
+Pedido de 28/11/2026: análise completa do visual e do layout da loja e um redesenho que a deixe mais bonita, moderna, atraente, confiável, imersiva e que converta mais. Vale para a versão Laravel (`resources/js`), que é a que vai para a produção.
 
 ## 1. Diagnóstico (telas de 28/11, computador 1440 px e celular Pixel 7)
 

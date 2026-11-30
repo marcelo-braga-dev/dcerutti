@@ -4,7 +4,7 @@ Catálogo online da **D'Cerutti** (Maravilha/SC, "O básico aconchego"), loja de
 
 O cliente navega pelo catálogo, monta uma sacola e envia o pedido — ou um **condicional** (provar em casa) — direto para o WhatsApp do seu vendedor. A loja acompanha pedidos, clientes, metas, estoque e lucro pelo painel.
 
-> **Estado atual (30/11/2026):** o sistema é o app **Laravel** em [`laravel/`](laravel/). A versão em Next.js foi migrada (ver [29 · Migração para Laravel](docs/29-migracao-laravel.md)) e removida do repositório; o histórico dela fica no git. O que falta para a produção: [31 · Plano de lançamento](docs/31-plano-lancamento.md).
+> **Estado atual (30/11/2026):** o sistema é o app **Laravel**, na raiz do repositório (estrutura padrão do Laravel). A versão em Next.js foi migrada (ver [29 · Migração para Laravel](docs/29-migracao-laravel.md)) e removida do repositório; o histórico dela fica no git. O que falta para a produção: [31 · Plano de lançamento](docs/31-plano-lancamento.md).
 
 ## Stack
 
@@ -20,7 +20,6 @@ O cliente navega pelo catálogo, monta uma sacola e envia o pedido — ou um **c
 ## Início rápido
 
 ```bash
-cd laravel
 cp .env.example .env                 # ajuste o banco e a SEED_SENHA dos usuários de teste
 composer install && npm install
 ./vendor/bin/sail up -d              # app em http://localhost:8000, MySQL na 3308
@@ -34,7 +33,7 @@ npm run build                        # ou npm run dev
 | Vendedora | ana@dcerutti.local |
 | Cliente | cliente@dcerutti.local |
 
-Testes: `./vendor/bin/sail artisan test --compact` (PHPUnit) e `npm run test:e2e` (ponta a ponta contra o app rodando; na primeira vez, `npx playwright install chromium`). Deploy no servidor: `bash laravel/deploy/deploy.sh`.
+Testes: `./vendor/bin/sail artisan test --compact` (PHPUnit) e `npm run test:e2e` (ponta a ponta contra o app rodando; na primeira vez, `npx playwright install chromium`). Deploy no servidor: `bash deploy/deploy.sh`.
 
 Os documentos de 01 a 28 descrevem as regras de negócio (continuam valendo) e citam a implementação antiga em Next.js; a implementação atual está nos documentos 29 a 31 e no código.
 

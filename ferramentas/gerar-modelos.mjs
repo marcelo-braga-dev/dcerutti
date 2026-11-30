@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const raiz = path.resolve(import.meta.dirname, '..');
-const schema = readFileSync(path.resolve(raiz, '../prisma/schema.prisma'), 'utf8');
+const schema = readFileSync(path.resolve(raiz, 'prisma/schema.prisma'), 'utf8');
 const forcar = process.argv.includes('--forcar');
 
 // ---------- Leitura do schema ----------

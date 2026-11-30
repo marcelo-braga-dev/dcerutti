@@ -1,6 +1,6 @@
 // PM2 na VPS para a versão Laravel: o PHP-FPM do site, a fila (avisos do Mercado Pago) e o agendador (conciliação a
 // cada 10 min, manutenção de hora em hora). Tudo como o usuário dcerutti, com o PHP 8.4 do painel do servidor.
-// Como root: bash laravel/deploy/pm2.sh start laravel/deploy/ecosystem.config.cjs && bash laravel/deploy/pm2.sh save
+// Como root: bash deploy/pm2.sh start deploy/ecosystem.config.cjs && bash deploy/pm2.sh save
 const PHP_DIR = '/www/server/php/84';
 const EXT = `${PHP_DIR}/lib/php/extensions/no-debug-non-zts-20240924`;
 // Sem php.ini (-n): só as extensões e opções que o app usa (o php.ini do painel desliga proc_open, usado no login).

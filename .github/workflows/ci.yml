@@ -1,4 +1,4 @@
-# Verificação de todo push na main e de todo pull request (app Laravel, em laravel/).
+# Verificação de todo push na main e de todo pull request (app Laravel, na raiz).
 # Banco: MariaDB 10.11, a mesma versão do servidor (as migrations precisam rodar nele).
 name: CI
 on:
@@ -10,9 +10,6 @@ jobs:
   # Estilo, tipos, testes no MariaDB do servidor e build do front (docs/29 e docs/31).
   laravel:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: laravel
     services:
       mariadb:
         image: mariadb:10.11
@@ -40,7 +37,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: laravel/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: vendor/bin/pint --test

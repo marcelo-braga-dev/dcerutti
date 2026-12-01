@@ -9,12 +9,17 @@ use App\Models\User;
 use App\Queries\Caixa as ConsultasCaixa;
 use App\Services\Caixa;
 use App\Services\Config;
+use App\Services\TurnoCaixa;
+use App\Support\AutorizacaoDesconto;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Caixa da loja física (D-23; src/app/(caixa)/caixa e acoes/caixa.ts): tela própria, sem o menu do painel. */
+/** Caixa da loja física (D-23 e docs/32): tela própria, sem o menu do painel, com o turno (abertura, movimentos e fechamento). */
 class CaixaController extends Controller
 {
     private const LINHAS = [
@@ -23,20 +28,105 @@ class CaixaController extends Controller
         'descontoGeral' => ['nullable', 'array'], 'descontoGeral.tipo' => ['required_with:descontoGeral', 'in:percentual,valor'], 'descontoGeral.valor' => ['required_with:descontoGeral', 'numeric', 'min:0', 'max:100000'],
     ];
 
-    public function index(Request $request, ConsultasCaixa $consultas, Config $config): Response
+    public function index(Request $request, ConsultasCaixa $consultas, Config $config, TurnoCaixa $turnos): Response
     {
         /** @var User $u */
         $u = $request->user();
         $gestor = $u->ehGestor();
+        $turno = $turnos->atual();
 
         return Inertia::render('Caixa/Index', [
             'produtos' => $consultas->produtos(),
             'vendedores' => $gestor ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
+            // Quem pode autorizar desconto acima do limite (docs/32).
+            'gestores' => $gestor ? [] : User::query()->where('papel', Papel::Gestor)->where('ativo', true)->orderBy('name')->get(['id', 'name']),
             'limiteDesconto' => (float) $config->get('caixa.descontoMaxVendedor'),
             'parcelasMax' => (int) $config->get('caixa.parcelasMax'),
             'cupons' => (bool) $config->get('cupons.ligados') && ($gestor || $config->get('cupons.vendedorAplica')),
+            'pix' => ['chave' => (string) $config->get('caixa.chavePix'), 'cidade' => (string) $config->get('caixa.cidadePix')],
             'resumo' => $consultas->resumo($u),
+            'turno' => $turno ? $turnos->resumo($turno, $gestor) : null,
+            'fundoSugerido' => $turno ? null : $turnos->fundoSugerido(),
         ]);
+    }
+
+    public function abrirTurno(Request $request, TurnoCaixa $turnos): JsonResponse
+    {
+        $v = validator($request->all(), ['fundo' => ['required', 'numeric', 'min:0', 'max:100000'], 'observacao' => ['nullable', 'string', 'max:300']], ['fundo.*' => 'Informe o fundo de troco.']);
+        if ($v->fails()) {
+            return response()->json(['ok' => false, 'erro' => $v->errors()->first()]);
+        }
+
+        return $this->negocio(fn () => ['turno' => $turnos->resumo($turnos->abrir($request->user(), (float) $request->input('fundo'), $request->input('observacao')), $request->user()->ehGestor())]);
+    }
+
+    public function movimentar(Request $request, TurnoCaixa $turnos): JsonResponse
+    {
+        $v = validator($request->all(), ['tipo' => ['required', 'in:sangria,suprimento'], 'valor' => ['required', 'numeric', 'gt:0', 'max:100000'], 'motivo' => ['required', 'string', 'max:'.TurnoCaixa::MOTIVO_MAX]],
+            ['valor.*' => 'Informe um valor maior que zero.', 'motivo.required' => 'Diga o motivo.']);
+        if ($v->fails()) {
+            return response()->json(['ok' => false, 'erro' => $v->errors()->first()]);
+        }
+
+        return $this->negocio(function () use ($request, $turnos) {
+            $turnos->movimentar($request->user(), $request->input('tipo'), (float) $request->input('valor'), (string) $request->input('motivo'));
+
+            return ['turno' => $turnos->resumo($turnos->atual(), $request->user()->ehGestor())];
+        });
+    }
+
+    public function fecharTurno(Request $request, TurnoCaixa $turnos): JsonResponse
+    {
+        $v = validator($request->all(), ['contado' => ['required', 'numeric', 'min:0', 'max:1000000'], 'observacao' => ['nullable', 'string', 'max:200']], ['contado.*' => 'Informe quanto dinheiro há na gaveta.']);
+        if ($v->fails()) {
+            return response()->json(['ok' => false, 'erro' => $v->errors()->first()]);
+        }
+
+        return $this->negocio(fn () => ['turno' => $turnos->fechar($request->user(), (float) $request->input('contado'), $request->input('observacao'))]);
+    }
+
+    /**
+     * Autorização do gestor para desconto acima do limite (docs/32): confere a senha do gestor e devolve um token de uso
+     * único, só para quem pediu e até o desconto pedido. Cinco tentativas a cada 5 minutos por pessoa.
+     */
+    public function autorizar(Request $request): JsonResponse
+    {
+        /** @var User $u */
+        $u = $request->user();
+        $v = validator($request->all(), ['gestorId' => ['required', 'string', 'max:40'], 'senha' => ['required', 'string', 'max:200'], 'desconto' => ['required', 'numeric', 'min:0', 'max:1']]);
+        if ($v->fails()) {
+            return response()->json(['ok' => false, 'erro' => 'Escolha o gestor e digite a senha.']);
+        }
+        $chave = 'caixa-autorizacao:'.$u->id;
+        if (RateLimiter::tooManyAttempts($chave, 5)) {
+            return response()->json(['ok' => false, 'erro' => 'Muitas tentativas. Espere '.ceil(RateLimiter::availableIn($chave) / 60).' min e tente de novo.']);
+        }
+        $gestor = User::query()->whereKey($request->input('gestorId'))->where('papel', Papel::Gestor)->where('ativo', true)->first();
+        if (! $gestor || ! Auth::getProvider()->validateCredentials($gestor, ['password' => (string) $request->input('senha')])) {
+            RateLimiter::hit($chave, 300);
+
+            return response()->json(['ok' => false, 'erro' => 'Senha do gestor não confere.']);
+        }
+        RateLimiter::clear($chave);
+
+        return response()->json(['ok' => true, 'token' => AutorizacaoDesconto::emitir($gestor->id, $u->id, (float) $request->input('desconto')), 'gestor' => $gestor->name, 'minutos' => AutorizacaoDesconto::MINUTOS]);
+    }
+
+    public function cliente(Request $request, ConsultasCaixa $consultas, string $id): JsonResponse
+    {
+        $r = $consultas->cliente($request->user(), $id);
+
+        return $r ? response()->json($r) : response()->json(['erro' => 'Cliente não encontrada.'], 404);
+    }
+
+    /** @param callable(): array<string, mixed> $acao */
+    private function negocio(callable $acao): JsonResponse
+    {
+        try {
+            return response()->json(['ok' => true, ...$acao()]);
+        } catch (ErroNegocio $e) {
+            return response()->json(['ok' => false, 'erro' => $e->getMessage()]);
+        }
     }
 
     public function vendas(Request $request, ConsultasCaixa $consultas): Response
@@ -72,11 +162,35 @@ class CaixaController extends Controller
         }
     }
 
-    /** Registra a venda do balcão (confirmada, com os pagamentos). */
+    /**
+     * Registra a venda do balcão (confirmada, com os pagamentos). Com `chave` (docs/32), repetir a mesma cobrança — rede
+     * que caiu, clique duplo — devolve a mesma venda em vez de gravar outra.
+     */
     public function registrar(Request $request, Caixa $caixa): JsonResponse
     {
+        $chave = (string) $request->input('chave', '');
+        if ($chave === '' || ! preg_match('/^[A-Za-z0-9-]{16,64}$/', $chave)) {
+            return $this->registrarAgora($request, $caixa);
+        }
+        $memoria = 'caixa:venda:'.$request->user()->id.':'.$chave;
+
+        return Cache::lock($memoria.':trava', 60)->block(30, function () use ($memoria, $request, $caixa) {
+            if ($ja = Cache::get($memoria)) {
+                return response()->json([...$ja, 'repetida' => true]);
+            }
+            $resposta = $this->registrarAgora($request, $caixa);
+            if ($resposta->getData(true)['ok'] ?? false) {
+                Cache::put($memoria, $resposta->getData(true), now()->addDay());
+            }
+
+            return $resposta;
+        });
+    }
+
+    private function registrarAgora(Request $request, Caixa $caixa): JsonResponse
+    {
         $v = validator($request->all(), [
-            ...self::LINHAS, 'clienteId' => ['nullable', 'string', 'max:40'], 'cupom' => ['nullable', 'string', 'max:30'], 'vendedorId' => ['nullable', 'string', 'max:40'],
+            ...self::LINHAS, 'clienteId' => ['nullable', 'string', 'max:40'], 'cupom' => ['nullable', 'string', 'max:30'], 'vendedorId' => ['nullable', 'string', 'max:40'], 'autorizacao' => ['nullable', 'string', 'max:2000'],
             'observacao' => ['nullable', 'string', 'max:200'], 'pagamentos' => ['required', 'array', 'min:1', 'max:4'],
             'pagamentos.*.forma' => ['required', 'in:pix,debito,credito,dinheiro'], 'pagamentos.*.valor' => ['required', 'numeric', 'gt:0', 'max:1000000'],
             'pagamentos.*.parcelas' => ['nullable', 'integer', 'min:1', 'max:24'], 'pagamentos.*.recebido' => ['nullable', 'numeric', 'min:0', 'max:1000000'],

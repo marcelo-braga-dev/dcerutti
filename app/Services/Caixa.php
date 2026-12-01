@@ -5,13 +5,16 @@ namespace App\Services;
 use App\Enums\Papel;
 use App\Exceptions\ErroCaixa;
 use App\Exceptions\ErroNegocio;
+use App\Models\CaixaTurno;
 use App\Models\Cliente;
 use App\Models\Pagamento;
+use App\Models\Pedido;
 use App\Models\User;
 use App\Models\Venda;
 use App\Services\Cupons\AvaliadorDeCupom;
 use App\Services\Cupons\CupomNoPedido;
 use App\Services\Pedidos\Pedidos;
+use App\Support\AutorizacaoDesconto;
 use App\Support\CalculoCaixa;
 use App\Support\Cpf;
 use App\Support\Dinheiro;
@@ -28,7 +31,7 @@ class Caixa
 {
     public const CONSUMIDOR_EMAIL = 'consumidor-final@dcerutti.local';
 
-    public function __construct(private Catalogo $catalogo, private Config $config, private Pedidos $pedidos, private CupomNoPedido $cupons, private Equipe $equipe) {}
+    public function __construct(private Catalogo $catalogo, private Config $config, private Pedidos $pedidos, private CupomNoPedido $cupons, private Equipe $equipe, private TurnoCaixa $turnos) {}
 
     /** Ficha "Consumidor final" para vendas sem identificar a cliente. Telefone vazio: fica fora das listas de clientes. */
     public function consumidorFinal(): Cliente
@@ -198,19 +201,26 @@ class Caixa
     }
 
     /**
-     * Registra a venda do balcão: cria o pedido com os preços combinados, aplica o cupom, confere os pagamentos,
-     * confirma e grava os pagamentos. Pagamento que não fecha o total cancela o pedido antes de confirmar.
+     * Registra a venda do balcão: cria o pedido com os preços combinados, aplica o cupom, confere os pagamentos e, numa
+     * transação só, confirma, grava os pagamentos e liga a venda ao turno aberto (docs/32). Pagamento que não fecha o total
+     * cancela o pedido antes de confirmar. Desconto acima do limite da vendedora só com a autorização do gestor.
      *
-     * @param  array{linhas: list<array<string, mixed>>, descontoGeral?: ?array, clienteId?: ?string, cupom?: ?string, pagamentos: list<array<string, mixed>>, vendedorId?: ?string, observacao?: ?string}  $d
+     * @param  array{linhas: list<array<string, mixed>>, descontoGeral?: ?array, clienteId?: ?string, cupom?: ?string, pagamentos: list<array<string, mixed>>, vendedorId?: ?string, observacao?: ?string, autorizacao?: ?string}  $d
      * @return array<string, mixed>
      */
     public function registrarVenda(User $u, array $d): array
     {
         $gestor = $u->ehGestor();
+        $turno = $this->turnos->atual() ?? throw new ErroNegocio('O caixa está fechado. Abra o caixa (fundo de troco) antes de registrar vendas.');
         ['calc' => $calc] = $this->montarVenda($d['linhas'], $d['descontoGeral'] ?? null);
         $limite = (float) $this->config->get('caixa.descontoMaxVendedor');
+        $autorizadoPor = null;
         if (! CalculoCaixa::dentroDoLimite($calc['descontoParte'], $limite, $gestor)) {
-            throw new ErroNegocio('Desconto acima de '.rtrim(rtrim(number_format($limite, 2, ',', ''), '0'), ',').'%: só o gestor pode registrar.');
+            $autorizadoPor = AutorizacaoDesconto::conferir($d['autorizacao'] ?? null, $u->id, $calc['descontoParte']);
+            $autorizadoPor = $autorizadoPor ? User::query()->whereKey($autorizadoPor)->where('papel', Papel::Gestor)->where('ativo', true)->first(['id', 'name']) : null;
+            if (! $autorizadoPor) {
+                throw new ErroNegocio('Desconto acima de '.rtrim(rtrim(number_format($limite, 2, ',', ''), '0'), ',').'%: só o gestor pode registrar ou autorizar.');
+            }
         }
         $parcelasMax = (int) $this->config->get('caixa.parcelasMax');
         foreach ($d['pagamentos'] as $p) {
@@ -246,20 +256,35 @@ class Caixa
             throw new ErroCaixa('O total da venda é '.Dinheiro::brl($total).' e os pagamentos somam '.Dinheiro::brl($conferido['pago']).'. Ajuste e cobre de novo.', $total);
         }
         try {
-            $this->pedidos->confirmar($p['id'], [], $u->id);
+            DB::transaction(function () use ($d, $p, $u, $turno) {
+                // O turno não pode fechar no meio da venda: trava a linha dele até o commit.
+                $aberto = CaixaTurno::query()->whereKey($turno->id)->lockForUpdate()->value('status') === 'aberto';
+                if (! $aberto) {
+                    throw new ErroNegocio('O caixa foi fechado agora há pouco. Abra o caixa de novo e cobre outra vez.');
+                }
+                $this->pedidos->confirmar($p['id'], [], $u->id);
+                foreach ($d['pagamentos'] as $x) {
+                    Pagamento::query()->create([
+                        'pedidoId' => $p['id'], 'forma' => $x['forma'], 'valor' => $x['valor'],
+                        'parcelas' => $x['forma'] === 'credito' ? ($x['parcelas'] ?? 1) : null, 'recebido' => $x['forma'] === 'dinheiro' ? ($x['recebido'] ?? null) : null,
+                    ]);
+                }
+                Venda::query()->where('pedidoId', $p['id'])->update(['observacao' => ($d['observacao'] ?? '') ?: 'Caixa da loja']);
+                Pedido::query()->whereKey($p['id'])->update(['caixaTurnoId' => $turno->id]);
+            });
         } catch (\Throwable $e) {
             rescue(fn () => $this->pedidos->cancelar($p['id'], 'equipe', $u->id, 'Caixa: a confirmação falhou'));
             throw $e;
         }
-        DB::transaction(function () use ($d, $p) {
-            foreach ($d['pagamentos'] as $x) {
-                Pagamento::query()->create([
-                    'pedidoId' => $p['id'], 'forma' => $x['forma'], 'valor' => $x['valor'],
-                    'parcelas' => $x['forma'] === 'credito' ? ($x['parcelas'] ?? 1) : null, 'recebido' => $x['forma'] === 'dinheiro' ? ($x['recebido'] ?? null) : null,
-                ]);
-            }
-            Venda::query()->where('pedidoId', $p['id'])->update(['observacao' => ($d['observacao'] ?? '') ?: 'Caixa da loja']);
-        });
+        // A confirmação limpa o cache do catálogo antes do commit desta transação: limpa de novo com o estoque gravado.
+        $this->catalogo->invalidar();
+        if ($autorizadoPor) {
+            AutorizacaoDesconto::usar((string) $d['autorizacao']);
+            $this->equipe->registrar($autorizadoPor->id, 'desconto_autorizado', [
+                'clienteId' => $cliente?->id, 'pedidoId' => $p['id'], 'valor' => $calc['desconto'],
+                'descricao' => 'Desconto de '.round($calc['descontoParte'] * 100, 1).'% para '.$u->name." · {$p['codigo']}",
+            ]);
+        }
         $nomeVendedor = User::query()->whereKey($vendedorId)->value('name') ?? $u->name;
         $this->equipe->registrar($u->id, 'venda_caixa', [
             'clienteId' => $cliente?->id, 'pedidoId' => $p['id'], 'valor' => $total,
@@ -267,7 +292,7 @@ class Caixa
         ]);
 
         return [
-            'ok' => true, 'pedidoId' => $p['id'], 'codigo' => $p['codigo'], 'total' => $total, 'troco' => $conferido['troco'], 'telefone' => $cliente?->telefone, 'nomeCliente' => $cliente?->nome,
+            'ok' => true, 'turnoId' => $turno->id, 'autorizadoPor' => $autorizadoPor?->name, 'pedidoId' => $p['id'], 'codigo' => $p['codigo'], 'total' => $total, 'troco' => $conferido['troco'], 'telefone' => $cliente?->telefone, 'nomeCliente' => $cliente?->nome,
             // O que o comprovante precisa (a tela monta o texto com resources/js/lib/caixa.ts).
             'nomeVendedor' => $nomeVendedor, 'subtotal' => $calc['subtotal'], 'desconto' => $calc['desconto'],
             'itens' => array_map(fn ($i) => ['nome' => $i['nome'], 'tamanho' => $i['tamanho'], 'quantidade' => $i['quantidade'], 'preco' => $i['preco']], $p['itens']),

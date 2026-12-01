@@ -176,6 +176,11 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::post('/caixa/clientes', [CaixaController::class, 'cadastrarCliente']);
     Route::post('/caixa/cupom', [CaixaController::class, 'previaCupom']);
     Route::post('/caixa/vendas', [CaixaController::class, 'registrar']);
+    Route::get('/caixa/clientes/{id}', [CaixaController::class, 'cliente']);
+    Route::post('/caixa/turno', [CaixaController::class, 'abrirTurno']);
+    Route::post('/caixa/turno/movimento', [CaixaController::class, 'movimentar']);
+    Route::post('/caixa/turno/fechar', [CaixaController::class, 'fecharTurno']);
+    Route::post('/caixa/autorizacao', [CaixaController::class, 'autorizar']);
     Route::get('/painel/busca', BuscaController::class)->name('painel.busca');
     Route::get('/painel/notificacoes', [NotificacaoController::class, 'index'])->name('painel.notificacoes');
     Route::get('/painel/perfil', [PerfilController::class, 'show'])->name('painel.perfil');

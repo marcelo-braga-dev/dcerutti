@@ -8,7 +8,8 @@ export type Acao =
   | 'pedido_confirmado' | 'pedido_cancelado' | 'venda_desfeita' | 'venda_balcao' | 'venda_caixa' | 'venda_manual'
   | 'venda_excluida' | 'cupom_pedido' | 'whatsapp' | 'cupom_enviado' | 'convite_enviado'
   | 'numero_cadastrado' | 'numero_vinculado' | 'numero_desvinculado'
-  | 'atendimento_criado' | 'atendimento_contato' | 'atendimento_fechado' | 'atendimento_encaminhado' | 'peca_enviada' | 'pos_venda_feito';
+  | 'atendimento_criado' | 'atendimento_contato' | 'atendimento_fechado' | 'atendimento_encaminhado' | 'peca_enviada' | 'pos_venda_feito'
+  | 'caixa_aberto' | 'caixa_fechado' | 'caixa_movimento' | 'desconto_autorizado';
 
 export type Grupo = 'acesso' | 'clientes' | 'pedidos' | 'contatos' | 'vendas';
 
@@ -39,6 +40,10 @@ export const ACOES: Record<Acao, { rotulo: string; grupo: Grupo }> = {
   atendimento_encaminhado: { rotulo: 'Encaminhou atendimento', grupo: 'clientes' },
   peca_enviada: { rotulo: 'Enviou peça', grupo: 'contatos' },
   pos_venda_feito: { rotulo: 'Fez pós-venda', grupo: 'contatos' },
+  caixa_aberto: { rotulo: 'Abriu o caixa', grupo: 'vendas' },
+  caixa_fechado: { rotulo: 'Fechou o caixa', grupo: 'vendas' },
+  caixa_movimento: { rotulo: 'Sangria ou suprimento', grupo: 'vendas' },
+  desconto_autorizado: { rotulo: 'Autorizou desconto', grupo: 'vendas' },
 };
 
 export const ehAcao = (v: unknown): v is Acao => typeof v === 'string' && v in ACOES;

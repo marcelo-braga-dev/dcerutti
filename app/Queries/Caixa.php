@@ -3,11 +3,14 @@
 namespace App\Queries;
 
 use App\Enums\StatusPedido;
+use App\Models\CaixaTurno;
+use App\Models\Cliente;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\User;
 use App\Models\Variante;
 use App\Services\Catalogo;
+use App\Services\TurnoCaixa;
 use App\Support\Datas;
 use App\Support\Escopo;
 use Carbon\CarbonImmutable;
@@ -18,7 +21,7 @@ use Carbon\CarbonImmutable;
  */
 class Caixa
 {
-    public function __construct(private Catalogo $catalogo) {}
+    public function __construct(private Catalogo $catalogo, private TurnoCaixa $turnos) {}
 
     /** @return list<array<string, mixed>> */
     public function produtos(): array
@@ -34,6 +37,31 @@ class Caixa
             'imperdivel' => $p['imperdivel'], 'imagem' => $p['imagens'][0] ?? null, 'modelo' => $p['modelo'] ?? null, 'vendidos' => (int) ($vendidos[$p['id']] ?? 0),
             'variantes' => array_map(fn ($v) => [...$v, 'ean' => $eans[$v['id']] ?? null], $p['variantes']),
         ], $this->catalogo->lista());
+    }
+
+    /**
+     * A cliente no balcão (docs/32): compras confirmadas, quanto gastou, ticket médio, a última compra e os tamanhos que
+     * mais leva. O vendedor só vê as clientes dele; null se não pode ver.
+     *
+     * @return ?array{compras: int, gasto: float, ticketMedio: float, ultimaEm: ?string, tamanhos: list<string>, desde: string}
+     */
+    public function cliente(User $u, string $id): ?array
+    {
+        $c = Cliente::query()->find($id, ['id', 'vendedorId', 'criadoEm']);
+        if (! $c || ! Escopo::podeAcessar($u, $c->vendedorId)) {
+            return null;
+        }
+        $pedidos = Pedido::query()->where('clienteId', $c->id)->where('status', StatusPedido::Confirmado);
+        $compras = (clone $pedidos)->count();
+        $gasto = round((float) (clone $pedidos)->sum('total'), 2);
+        $tamanhos = PedidoItem::query()->where('situacao', '<>', 'devolvido')->whereHas('pedido', fn ($q) => $q->where('clienteId', $c->id)->where('status', StatusPedido::Confirmado))
+            ->selectRaw('tamanho, sum(quantidade) as n')->groupBy('tamanho')->orderByDesc('n')->limit(3)->pluck('tamanho')->all();
+
+        return [
+            'compras' => $compras, 'gasto' => $gasto, 'ticketMedio' => $compras ? round($gasto / $compras, 2) : 0.0,
+            'ultimaEm' => (clone $pedidos)->max('confirmadoEm') ? CarbonImmutable::parse((clone $pedidos)->max('confirmadoEm'))->toIso8601String() : null,
+            'tamanhos' => array_values(array_filter($tamanhos)), 'desde' => CarbonImmutable::parse($c->criadoEm)->toIso8601String(),
+        ];
     }
 
     /** @return array{dia: string, inicio: CarbonImmutable, fim: CarbonImmutable} */
@@ -88,14 +116,23 @@ class Caixa
             return array_map(fn ($x) => [...$x, 'valor' => round($x['valor'], 2)], $l);
         };
         $total = round($validas->sum(fn ($p) => (float) $p->total), 2);
+        // Vendas por hora (fuso da loja), para o gráfico do dia.
+        $porHora = array_fill(0, 24, 0.0);
+        foreach ($validas as $p) {
+            $porHora[(int) CarbonImmutable::instance($p->criadoEm)->setTimezone(Datas::FUSO)->format('G')] += (float) $p->total;
+        }
+        // Turnos que encostam no dia (abertos nele, ou abertos antes e fechados nele ou ainda abertos).
+        $turnos = CaixaTurno::query()->where('abertoEm', '<=', $f)->where(fn ($q) => $q->whereNull('fechadoEm')->orWhere('fechadoEm', '>=', $i))
+            ->orderBy('abertoEm')->get()->map(fn (CaixaTurno $t) => $this->turnos->resumo($t, $u->ehGestor()))->values()->all();
 
         return [
             'dia' => $d, 'total' => $total, 'vendas' => $validas->count(), 'pecas' => $validas->sum(fn ($p) => $p->itens->sum('quantidade')),
             'ticketMedio' => $validas->count() ? round($total / $validas->count(), 2) : 0, 'troco' => round($troco, 2),
             'porForma' => $ordenar($porForma), 'porVendedor' => $ordenar($porVendedor), 'desfeitas' => $pedidos->where('status', StatusPedido::Cancelado)->count(),
+            'porHora' => array_map(fn ($v) => round($v, 2), $porHora), 'turnos' => $turnos,
             'pedidos' => $pedidos->map(fn (Pedido $p) => [
                 'id' => $p->id, 'codigo' => $p->codigo, 'status' => $p->status->value, 'criadoEm' => $p->criadoEm->toIso8601String(), 'total' => (float) $p->total,
-                'nomeCliente' => $p->nomeCliente, 'codigoCupom' => $p->codigoCupom, 'vendedor' => $p->vendedor->name,
+                'nomeCliente' => $p->nomeCliente, 'codigoCupom' => $p->codigoCupom, 'vendedor' => $p->vendedor->name, 'turnoId' => $p->caixaTurnoId,
                 'itens' => $p->itens->map(fn ($x) => ['quantidade' => $x->quantidade, 'nome' => $x->nome, 'tamanho' => $x->tamanho, 'imagem' => $x->imagem])->values(),
                 'pagamentos' => $p->pagamentos->map(fn ($g) => ['forma' => $g->forma->value, 'valor' => (float) $g->valor, 'parcelas' => $g->parcelas, 'recebido' => $g->recebido === null ? null : (float) $g->recebido])->values(),
             ])->values(),

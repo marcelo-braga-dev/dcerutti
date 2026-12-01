@@ -31,4 +31,8 @@ enum AcaoEquipe: string
     case AtendimentoEncaminhado = 'atendimento_encaminhado';
     case PecaEnviada = 'peca_enviada';
     case PosVendaFeito = 'pos_venda_feito';
+    case CaixaAberto = 'caixa_aberto';
+    case CaixaFechado = 'caixa_fechado';
+    case CaixaMovimento = 'caixa_movimento';
+    case DescontoAutorizado = 'desconto_autorizado';
 }

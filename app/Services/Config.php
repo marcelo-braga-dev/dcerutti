@@ -30,7 +30,8 @@ class Config
         'atendimento' => ['ligado' => false, 'diasPosVenda' => ['entrega' => 1, 'satisfacao' => 7, 'sugestao' => 30, 'reativacao' => 90]],
         'vitrines' => ['ligadas' => false],
         'instagramLoja' => 'dcerutti_',
-        'caixa' => ['descontoMaxVendedor' => 10, 'parcelasMax' => 6],
+        // Pix do caixa (docs/32): chave e cidade do recebedor para o QR com o valor (Pix copia e cola do Banco Central).
+        'caixa' => ['descontoMaxVendedor' => 10, 'parcelasMax' => 6, 'chavePix' => '', 'cidadePix' => 'Maravilha'],
         'identidade' => ['cores' => [], 'logo' => null, 'logoClara' => null, 'favicon' => null],
         'inicio' => ['textos' => [], 'imagens' => [], 'links' => [], 'ocultas' => []],
         'fornecedores' => [],

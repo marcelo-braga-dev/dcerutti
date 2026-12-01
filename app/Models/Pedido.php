@@ -48,6 +48,7 @@ class Pedido extends Modelo
             'descontoCupom' => 'decimal:2',
             'freteCupom' => 'boolean',
             'numeroId' => 'integer',
+            'caixaTurnoId' => 'integer',
             'pagamentoSituacao' => SituacaoPagamento::class,
             'entregaSituacao' => SituacaoEntrega::class,
         ];
@@ -61,6 +62,11 @@ class Pedido extends Modelo
     public function vendedor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'vendedorId');
+    }
+
+    public function caixaTurno(): BelongsTo
+    {
+        return $this->belongsTo(CaixaTurno::class, 'caixaTurnoId');
     }
 
     public function cupom(): BelongsTo

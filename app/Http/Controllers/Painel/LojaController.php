@@ -75,6 +75,12 @@ class LojaController extends Controller
         if ($desconto !== '' && (! is_numeric($desconto) || (float) $desconto < 0 || (float) $desconto > 100)) {
             $erros['descontoMaxVendedor'] = 'De 0 a 100.';
         }
+        // Pix do caixa (docs/32): e-mail, CPF/CNPJ, celular (+55…) ou chave aleatória; até 77 caracteres (padrão do BC).
+        $chavePix = trim((string) $request->input('chavePix', $this->config->get('caixa.chavePix')));
+        if (mb_strlen($chavePix) > 77) {
+            $erros['chavePix'] = 'Chave Pix muito longa.';
+        }
+        $cidadePix = mb_substr(trim((string) $request->input('cidadePix', $this->config->get('caixa.cidadePix'))), 0, 15);
         $insta = trim((string) $request->input('instagramLoja'));
         $instaOk = $insta === '' ? null : Instagram::normalizar($insta);
         if ($insta !== '' && ! $instaOk) {
@@ -112,7 +118,7 @@ class LojaController extends Controller
             'atendimento' => ['ligado' => $request->boolean('atendimentoLigado'), 'diasPosVenda' => array_map(fn ($k) => $posVenda[$k] ?? $atual['atendimento']['diasPosVenda'][$k], array_combine(array_keys($posVenda), array_keys($posVenda)))],
             'vitrines' => ['ligadas' => $request->boolean('vitrinesLigadas')],
             'instagramLoja' => $instaOk ?? $atual['instagramLoja'],
-            'caixa' => ['descontoMaxVendedor' => $desconto !== '' ? (float) $desconto : $atual['caixa']['descontoMaxVendedor'], 'parcelasMax' => $parcelasMax ?? $atual['caixa']['parcelasMax']],
+            'caixa' => ['descontoMaxVendedor' => $desconto !== '' ? (float) $desconto : $atual['caixa']['descontoMaxVendedor'], 'parcelasMax' => $parcelasMax ?? $atual['caixa']['parcelasMax'], 'chavePix' => $chavePix, 'cidadePix' => $cidadePix ?: 'Maravilha'],
         ]);
 
         return back()->with('sucesso', 'Configurações salvas.');

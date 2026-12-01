@@ -143,7 +143,7 @@ export default function VitrineShow({ vitrine: v, resultado: r, site, vendedoras
                 </Box>
               ))}
             </Stack>
-            {r.atendimentos > 0 && <LinkSimples href={`/painel/atendimento/lista?vitrine=${v.id}`} sx={{ fontSize: 14, textDecoration: 'underline' }}>Ver os atendimentos</LinkSimples>}
+            {r.atendimentos > 0 && <LinkSimples href={`/painel/atendimento/historico?vitrine=${v.id}`} sx={{ fontSize: 14, textDecoration: 'underline' }}>Ver os atendimentos</LinkSimples>}
           </Card>
 
           <Card variant="outlined" sx={{ p: 2.5, display: 'grid', gap: 1 }}>

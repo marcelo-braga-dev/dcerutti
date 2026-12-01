@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { router } from '@inertiajs/react';
+import { Box, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 
 export type Opcao = { rotulo: string; href: string; ativo: boolean; n?: number };
 
@@ -23,5 +24,20 @@ export function LinhaFiltro({ rotulo, opcoes }: { rotulo: string; opcoes: Opcao[
         ))}
       </Stack>
     </Box>
+  );
+}
+
+/**
+ * O mesmo filtro em lista suspensa (ocupa uma linha só): cada opção é um endereço, como nos chips de `LinhaFiltro`.
+ * Destacado quando a opção escolhida não é a primeira (o "todos").
+ */
+export function SeletorFiltro({ rotulo, opcoes, largura = 190, compacto = false }: { rotulo: string; opcoes: Opcao[]; largura?: number; compacto?: boolean }) {
+  const atual = opcoes.find(o => o.ativo) ?? opcoes[0];
+  const mexido = atual !== opcoes[0];
+  return (
+    <TextField select size="small" label={rotulo} value={atual?.href ?? ''} onChange={e => router.visit(e.target.value, { preserveScroll: true })}
+      sx={{ width: largura, bgcolor: 'background.paper', borderRadius: compacto ? 2 : undefined, ...(compacto ? { '& .MuiInputBase-root': { height: 38, fontSize: 14, borderRadius: 2 } } : {}), '& .MuiOutlinedInput-notchedOutline': mexido ? { borderColor: 'primary.main', borderWidth: 2 } : {} }}>
+      {opcoes.map(o => <MenuItem key={o.href} value={o.href}>{o.rotulo}{o.n != null && <Box component="span" sx={{ ml: 'auto', pl: 1.5, color: 'text.secondary', fontSize: 13 }}>{o.n}</Box>}</MenuItem>)}
+    </TextField>
   );
 }

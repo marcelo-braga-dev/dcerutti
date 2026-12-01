@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
-import { AccessTime, DragIndicator, InfoOutlined, MoreVert, ViewKanban, ViewList } from '@mui/icons-material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Snackbar, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { AccessTime, DragIndicator, InfoOutlined, MoreVert } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { QuadroRolavel } from '@/Components/painel/QuadroRolavel';
-import { BotaoNovo, CabecalhoPagina, EtiquetaTipo, Foto, Pessoa } from '@/Components/ui/Basicos';
+import { BotaoRecolher, ColunaFechada, useRecolhida } from '@/Components/painel/ColunaRecolhida';
+import { EtiquetaTipo, Foto, Pessoa } from '@/Components/ui/Basicos';
+import { AlternarLista, BotaoCriar, CabecalhoQuadro, FiltroEquipe } from '@/Components/painel/CabecalhoQuadro';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
@@ -95,6 +97,8 @@ function Coluna({ etapa, pedidos, gestor, dias, aoMover, alvo }: { etapa: Etapa;
   const { setNodeRef, isOver } = useDroppable({ id: etapa });
   const e = ETAPAS[etapa];
   const soma = pedidos.reduce((t, p) => t + p.total + (p.frete ?? 0), 0);
+  const { recolhida, abrir, recolher } = useRecolhida(pedidos.length === 0);
+  if (recolhida) return <ColunaFechada id={etapa} rotulo={e.rotulo} n={pedidos.length} cor={e.cor} abrir={abrir} refAlvo={setNodeRef} alvo={alvo} sobre={isOver} />;
   return (
     <Box component="section" id={`coluna-${etapa}`} aria-label={e.rotulo} sx={{ flex: '0 0 292px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', borderRadius: 3, bgcolor: e.cor.fundo, border: 2, borderColor: isOver ? e.cor.forte : alvo ? `${e.cor.forte}55` : 'transparent', transition: 'border-color .15s' }}>
       <Box sx={{ px: 1.5, pt: 1.5, pb: 1 }}>
@@ -103,6 +107,7 @@ function Coluna({ etapa, pedidos, gestor, dias, aoMover, alvo }: { etapa: Etapa;
           <Typography component="h2" sx={{ fontWeight: 700, fontSize: 14, color: e.cor.texto, flex: 1 }}>{e.rotulo}</Typography>
           <Box sx={{ minWidth: 24, px: 0.75, height: 22, borderRadius: 99, bgcolor: 'background.paper', color: e.cor.texto, fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{pedidos.length}</Box>
           <Tooltip title={e.ajuda}><InfoOutlined sx={{ fontSize: 16, color: e.cor.texto, opacity: 0.7 }} /></Tooltip>
+          <BotaoRecolher rotulo={e.rotulo} cor={e.cor.texto} recolher={recolher} />
         </Stack>
         {pedidos.length > 0 && <Typography sx={{ fontSize: 12, color: e.cor.texto, opacity: 0.8, mt: 0.25, ml: 2.25 }}>{brl(soma)}</Typography>}
       </Box>
@@ -202,26 +207,21 @@ export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: 
   return (
     <PainelLayout>
       <Head title="Pedidos" />
-      <CabecalhoPagina sobre="Vendas" titulo="Pedidos" acoes={<>
-        <ToggleButtonGroup exclusive size="small" value="quadro" aria-label="Modo de ver os pedidos">
-          <ToggleButton value="lista" onClick={() => router.visit('/painel/pedidos')} aria-label="Lista"><ViewList fontSize="small" sx={{ mr: 0.5 }} />Lista</ToggleButton>
-          <ToggleButton value="quadro" aria-label="Quadro"><ViewKanban fontSize="small" sx={{ mr: 0.5 }} />Quadro</ToggleButton>
-        </ToggleButtonGroup>
-        <BotaoNovo href="/painel/pedidos/novo">Novo pedido</BotaoNovo>
-      </>} />
-      {errors.erro && <Alert severity="error" sx={{ mb: 2 }}>{errors.erro}</Alert>}
-      <Stack direction="row" useFlexGap sx={{ mb: 1.5, gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
-        <BuscaQuadro valor={busca} mudar={setBusca} dica="Buscar cliente, código ou peça" />
-        <SeletorCanal valor={canal} mudar={setCanal} />
-      </Stack>
-      <PilulasEtapas rotulo="Pedidos por etapa" itens={ORDEM_ETAPAS.map(e => ({ chave: e, rotulo: ETAPAS[e].rotuloCurto, n: porEtapa[e].length, cor: ETAPAS[e].cor, destaque: e === 'novo' || e === 'pago' || e === 'aEnviar' }))} />
-      {gestor && vendedores.length > 0 && (
-        <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.get('/painel/pedidos/quadro', e.target.value ? { vendedor: e.target.value } : {}, { preserveScroll: true })}
-          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
-          <MenuItem value="">Toda a equipe</MenuItem>
-          {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.nome} id={v.id} /></MenuItem>)}
-        </TextField>
-      )}
+      <CabecalhoQuadro titulo="Pedidos"
+        ajuda="Arraste o cartão para a próxima etapa ou use o menu ⋮. Pago → A enviar confirma a venda; Cancelado pede o motivo."
+        filtros={<>
+          <BuscaQuadro valor={busca} mudar={setBusca} dica="Buscar cliente, código ou peça" largura={300} />
+          <SeletorCanal valor={canal} mudar={setCanal} compacto />
+          {gestor && vendedores.length > 0 && (
+            <FiltroEquipe valor={filtros.vendedor} pessoas={vendedores} aoMudar={id => router.get('/painel/pedidos/quadro', id ? { vendedor: id } : {}, { preserveScroll: true })} />
+          )}
+        </>}
+        acoes={<>
+          <AlternarLista hrefLista="/painel/pedidos" rotulo="Modo de ver os pedidos" />
+          <BotaoCriar titulo="Novo pedido" href="/painel/pedidos/novo" />
+        </>}
+        pilulas={<PilulasEtapas rotulo="Pedidos por etapa" itens={ORDEM_ETAPAS.map(e => ({ chave: e, rotulo: ETAPAS[e].rotuloCurto, n: porEtapa[e].length, cor: ETAPAS[e].cor, destaque: e === 'novo' || e === 'pago' || e === 'aEnviar' }))} />} />
+      {errors.erro && <Alert severity="error" sx={{ mb: 1 }}>{errors.erro}</Alert>}
       <DndContext id="quadro-pedidos" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
         <QuadroRolavel rotulo="Quadro de pedidos">
           {ORDEM_ETAPAS.map(e => (

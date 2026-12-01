@@ -73,7 +73,7 @@ test.describe('Atendimento', () => {
     await entrar(gestor, 'gestor@dcerutti.local');
     await gestor.goto('/painel/atendimento/equipe');
     await expect(gestor.getByRole('heading', { name: 'Visão da equipe' })).toBeVisible();
-    await gestor.goto(`/painel/atendimento/lista?q=${encodeURIComponent(nome)}`);
+    await gestor.goto(`/painel/atendimento/historico?q=${encodeURIComponent(nome)}`);
     // Dois: o primeiro foi perdido, e o registrado pela Ana abriu outro, também para o Carlos.
     await expect(gestor.getByRole('link', { name: nome })).toHaveCount(2);
   });

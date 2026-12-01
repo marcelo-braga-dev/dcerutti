@@ -16,24 +16,24 @@ function irParaColuna(chave: string) {
  */
 export function PilulasEtapas({ itens, rotulo }: { itens: Pilula[]; rotulo: string }) {
   return (
-    <Stack component="nav" aria-label={rotulo} direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap', mb: 2 }}>
+    <Stack component="nav" aria-label={rotulo} direction="row" useFlexGap sx={{ gap: 0.5, flexWrap: 'wrap' }}>
       {itens.filter(p => p.n > 0).map(p => {
         const chama = !!p.destaque && p.n > 0;
         return (
           <Box key={p.chave} component="button" type="button" onClick={() => irParaColuna(p.chave)} aria-label={`${p.rotulo}: ${p.n}`}
             sx={{
-              display: 'inline-flex', alignItems: 'center', gap: 1, height: chama ? 44 : 38, pl: chama ? 1.75 : 1.5, pr: 0.75, borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit',
-              fontSize: chama ? 15 : 14, fontWeight: 700, border: 2, borderColor: p.cor.forte, color: chama ? '#fff' : p.cor.texto, bgcolor: chama ? p.cor.forte : p.cor.fundo,
+              display: 'inline-flex', alignItems: 'center', gap: 0.6, height: 26, pl: 1, pr: 0.4, borderRadius: 99, cursor: 'pointer', fontFamily: 'inherit',
+              fontSize: 12, fontWeight: 700, border: chama ? 2 : 1, borderColor: p.cor.forte, color: chama ? '#fff' : p.cor.texto, bgcolor: chama ? p.cor.forte : p.cor.fundo,
               transition: 'transform .15s', '&:hover': { transform: 'translateY(-1px)' },
               ...(chama ? {
                 boxShadow: `0 0 0 0 ${p.cor.forte}`, animation: 'pilulaChama 1.8s ease-out infinite',
-                '@keyframes pilulaChama': { '0%': { boxShadow: `0 0 0 0 ${p.cor.forte}aa` }, '70%': { boxShadow: `0 0 0 10px ${p.cor.forte}00` }, '100%': { boxShadow: `0 0 0 0 ${p.cor.forte}00` } },
+                '@keyframes pilulaChama': { '0%': { boxShadow: `0 0 0 0 ${p.cor.forte}aa` }, '70%': { boxShadow: `0 0 0 6px ${p.cor.forte}00` }, '100%': { boxShadow: `0 0 0 0 ${p.cor.forte}00` } },
                 '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
               } : {}),
             }}>
-            {!chama && <Box component="span" sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: p.cor.forte }} />}
+            {!chama && <Box component="span" sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: p.cor.forte }} />}
             {p.rotulo}
-            <Box component="span" sx={{ minWidth: chama ? 30 : 26, height: chama ? 30 : 26, px: 0.75, borderRadius: 99, display: 'grid', placeItems: 'center', fontSize: chama ? 15 : 13, fontVariantNumeric: 'tabular-nums', bgcolor: chama ? '#fff' : 'background.paper', color: chama ? p.cor.forte : p.cor.texto }}>{p.n}</Box>
+            <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, display: 'grid', placeItems: 'center', fontSize: 11, fontVariantNumeric: 'tabular-nums', bgcolor: chama ? '#fff' : 'background.paper', color: chama ? p.cor.forte : p.cor.texto }}>{p.n}</Box>
           </Box>
         );
       })}

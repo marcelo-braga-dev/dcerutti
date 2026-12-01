@@ -14,13 +14,18 @@ export function QuadroRolavel({ children, rotulo }: { children: ReactNode; rotul
     const el = ref.current;
     if (!el) return;
     const medir = () => {
+      // Até o fim da tela, descontando só o espaço de baixo da página (padding do <main>): sem rolagem vertical.
       const topo = el.getBoundingClientRect().top + window.scrollY;
-      setAltura(Math.max(360, window.innerHeight - topo - 28));
+      const main = el.closest('main');
+      const embaixo = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 24;
+      setAltura(Math.max(320, Math.floor(window.innerHeight - topo - embaixo - 1)));
       setLados({ esquerda: el.scrollLeft > 4, direita: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
     };
     medir();
     const obs = new ResizeObserver(medir);
     obs.observe(el);
+    // Aviso ou filtro que aparece em cima muda o topo do quadro: mede de novo.
+    if (el.parentElement?.parentElement) obs.observe(el.parentElement.parentElement);
     window.addEventListener('resize', medir);
     el.addEventListener('scroll', medir, { passive: true });
     return () => { obs.disconnect(); window.removeEventListener('resize', medir); el.removeEventListener('scroll', medir); };
@@ -42,7 +47,7 @@ export function QuadroRolavel({ children, rotulo }: { children: ReactNode; rotul
       <Box ref={ref} role="region" aria-label={rotulo} tabIndex={0}
         sx={{
           display: 'flex', gap: 1.5, overflowX: 'scroll', overflowY: 'hidden', alignItems: 'stretch', pb: 1.25, mx: { xs: -2, md: 0 }, px: { xs: 2, md: 0 },
-          height: altura ?? 'calc(100dvh - 300px)',
+          height: altura ?? 'calc(100dvh - 200px)',
           // Barra de rolagem grossa e na cor da marca, com trilho à vista (Firefox e Chrome/Safari).
           scrollbarWidth: 'auto', scrollbarColor: `${marrom} #eadfd3`,
           '&::-webkit-scrollbar': { height: 16 },

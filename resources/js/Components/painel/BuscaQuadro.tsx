@@ -13,9 +13,9 @@ export function casaBusca(busca: string, textos: (string | null | undefined)[]) 
 }
 
 /** Campo de busca dos quadros (kanban): filtra os cartões enquanto digita. */
-export function BuscaQuadro({ valor, mudar, dica }: { valor: string; mudar: (v: string) => void; dica: string }) {
+export function BuscaQuadro({ valor, mudar, dica, largura = 210 }: { valor: string; mudar: (v: string) => void; dica: string; largura?: number }) {
   return (
-    <TextField size="small" value={valor} onChange={e => mudar(e.target.value)} placeholder={dica} sx={{ width: { xs: '100%', sm: 320 }, bgcolor: 'background.paper' }}
+    <TextField size="small" value={valor} onChange={e => mudar(e.target.value)} placeholder={dica} sx={{ width: { xs: '100%', sm: largura }, bgcolor: 'background.paper', '& .MuiInputBase-root': { height: 32, fontSize: 13, pl: 1 }, '& .MuiInputAdornment-root .MuiSvgIcon-root': { fontSize: 18 } }}
       slotProps={{
         htmlInput: { 'aria-label': 'Buscar no quadro', type: 'search' },
         input: {

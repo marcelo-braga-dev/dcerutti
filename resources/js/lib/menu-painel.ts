@@ -68,7 +68,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         ...(at ? [grupo('atendimento', 'Atendimento', 'atendimento', [
           // Quadro único (kanban) com a fila de hoje: o contador é o que pede ação hoje.
           { href: '/painel/atendimento', rotulo: 'Quadro de atendimento', contador: at.fila, urgente: true },
-          { href: '/painel/atendimento/lista', rotulo: 'Todos os atendimentos' },
+          { href: '/painel/atendimento/historico', rotulo: 'Histórico de atendimento' },
           { href: '/painel/atendimento/respostas', rotulo: 'Respostas prontas' },
         ])] : []),
         grupo('clientes', 'Clientes', 'clientes', [

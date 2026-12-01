@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Avatar, Box, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography, MenuItem } from '@mui/material';
-import { DragIndicator, InfoOutlined, ViewKanban, ViewList } from '@mui/icons-material';
+import { Avatar, Box, Snackbar, Stack, Tooltip, Typography } from '@mui/material';
+import { DragIndicator, InfoOutlined } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { BotaoNovo, CabecalhoPagina, Pessoa } from '@/Components/ui/Basicos';
+import { Pessoa } from '@/Components/ui/Basicos';
+import { AlternarLista, BotaoCriar, CabecalhoQuadro, FiltroEquipe } from '@/Components/painel/CabecalhoQuadro';
 import { PilulasEtapas } from '@/Components/painel/PilulasEtapas';
 import { QuadroRolavel } from '@/Components/painel/QuadroRolavel';
+import { BotaoRecolher, ColunaFechada, useRecolhida } from '@/Components/painel/ColunaRecolhida';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { BotaoEnviarSugestao, BotaoLembrar } from '@/Components/painel/sugestao/Botoes';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
@@ -67,6 +69,8 @@ function Cartao({ s, gestor, loja, sobreposto = false }: { s: ResumoSugestao; ge
 function ColunaQuadro({ chave, itens, gestor, loja, alvo }: { chave: Coluna; itens: ResumoSugestao[]; gestor: boolean; loja: string; alvo: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: chave });
   const c = COLUNAS[chave];
+  const { recolhida, abrir, recolher } = useRecolhida(itens.length === 0);
+  if (recolhida) return <ColunaFechada id={chave} rotulo={c.rotulo} n={itens.length} cor={c} abrir={abrir} refAlvo={setNodeRef} alvo={alvo} sobre={isOver} />;
   return (
     <Box component="section" id={`coluna-${chave}`} aria-label={c.rotulo} sx={{ flex: '0 0 290px', scrollMarginLeft: 16, display: 'flex', flexDirection: 'column', borderRadius: 3, bgcolor: c.fundo, border: 2, borderColor: isOver ? c.forte : alvo ? `${c.forte}55` : 'transparent' }}>
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1, px: 1.5, pt: 1.5, pb: 1 }}>
@@ -74,6 +78,7 @@ function ColunaQuadro({ chave, itens, gestor, loja, alvo }: { chave: Coluna; ite
         <Typography component="h2" sx={{ fontWeight: 700, fontSize: 14, color: c.texto, flex: 1 }}>{c.rotulo}</Typography>
         <Box sx={{ minWidth: 24, px: 0.75, height: 22, borderRadius: 99, bgcolor: 'background.paper', color: c.texto, fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{itens.length}</Box>
         <Tooltip title={c.ajuda}><InfoOutlined sx={{ fontSize: 16, color: c.texto, opacity: 0.7 }} /></Tooltip>
+        <BotaoRecolher rotulo={c.rotulo} cor={c.texto} recolher={recolher} />
       </Stack>
       <Stack ref={setNodeRef} spacing={1} sx={{ flex: 1, overflowY: 'auto', px: 1, pb: 1.5, minHeight: 80 }}>
         {itens.map(s => <Cartao key={s.id} s={s} gestor={gestor} loja={loja} />)}
@@ -118,22 +123,19 @@ export default function QuadroCondicional({ lista, vendedores, filtros }: Props)
   return (
     <PainelLayout>
       <Head title="Condicional" />
-      <CabecalhoPagina sobre="Vendas" titulo="Condicional" acoes={<>
-        <ToggleButtonGroup exclusive size="small" value="quadro" aria-label="Modo de ver os condicionais">
-          <ToggleButton value="lista" onClick={() => router.visit('/painel/condicional')} aria-label="Lista"><ViewList fontSize="small" sx={{ mr: 0.5 }} />Lista</ToggleButton>
-          <ToggleButton value="quadro" aria-label="Quadro"><ViewKanban fontSize="small" sx={{ mr: 0.5 }} />Quadro</ToggleButton>
-        </ToggleButtonGroup>
-        <BotaoNovo href="/painel/condicional/nova">Novo condicional</BotaoNovo>
-      </>} />
-      <Box sx={{ mb: 1.5 }}><BuscaQuadro valor={busca} mudar={setBusca} dica="Buscar cliente, código ou título" /></Box>
-      <PilulasEtapas rotulo="Condicionais por situação" itens={ORDEM.map(c => ({ chave: c, rotulo: COLUNAS[c].rotulo, n: porColuna[c].length, cor: COLUNAS[c], destaque: c === 'aEnviar' || c === 'respondida' }))} />
-      {gestor && vendedores.length > 0 && (
-        <TextField select size="small" label="Vendedor" value={filtros.vendedor ?? ''} onChange={e => router.get('/painel/condicional/quadro', e.target.value ? { vendedor: e.target.value } : {}, { preserveScroll: true })}
-          slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }} sx={{ mb: 2, width: 240 }}>
-          <MenuItem value="">Toda a equipe</MenuItem>
-          {vendedores.map(v => <MenuItem key={v.id} value={v.id}><Pessoa nome={v.name} id={v.id} /></MenuItem>)}
-        </TextField>
-      )}
+      <CabecalhoQuadro titulo="Condicional"
+        ajuda="Arraste para Encerrado para cancelar, ou um vencido para Enviado para renovar por 7 dias. As outras colunas mudam sozinhas conforme a cliente abre e responde o link."
+        filtros={<>
+          <BuscaQuadro valor={busca} mudar={setBusca} dica="Cliente, código ou título" />
+          {gestor && vendedores.length > 0 && (
+            <FiltroEquipe valor={filtros.vendedor} pessoas={vendedores.map(v => ({ id: v.id, nome: v.name }))} aoMudar={id => router.get('/painel/condicional/quadro', id ? { vendedor: id } : {}, { preserveScroll: true })} />
+          )}
+        </>}
+        acoes={<>
+          <AlternarLista hrefLista="/painel/condicional" rotulo="Modo de ver os condicionais" />
+          <BotaoCriar titulo="Novo condicional" href="/painel/condicional/nova" />
+        </>}
+        pilulas={<PilulasEtapas rotulo="Condicionais por situação" itens={ORDEM.map(c => ({ chave: c, rotulo: COLUNAS[c].rotulo, n: porColuna[c].length, cor: COLUNAS[c], destaque: c === 'aEnviar' || c === 'respondida' }))} />} />
       <DndContext id="quadro-condicional" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
         <QuadroRolavel rotulo="Quadro do Condicional">
           {ORDEM.map(c => <ColunaQuadro key={c} chave={c} itens={porColuna[c]} gestor={gestor} loja={identidade.nome} alvo={!!arrastando && destinos(arrastando).includes(c)} />)}

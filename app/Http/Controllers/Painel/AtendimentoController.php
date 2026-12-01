@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -116,30 +117,86 @@ class AtendimentoController extends Controller
         return Inertia::render('Painel/Atendimento/Index', [
             ...$this->dadosDoQuadro($request, $u),
             'interessados' => $this->config->get('historico.ligado') ? $navegacao->interessadosAgora($u) : [],
+            // Sacolas paradas há `horasSacola` (padrão 1 h): prioridade de conversão no quadro (docs/31).
+            'sacolas' => $this->config->get('historico.ligado') ? $navegacao->sacolasParadas($u, (int) $this->config->get('historico.horasSacola')) : [],
             'sugestoes' => collect($sugestoes->listar($u, ['pagina' => 1])['atencao'])->map(fn ($s) => ['id' => $s['id'], 'codigo' => $s['codigo'], 'titulo' => $s['titulo'], 'cliente' => $s['cliente']['nome'] ?? '', 'telefone' => $s['cliente']['telefone'] ?? '', 'atencao' => $s['atencao']])->values(),
             'posVenda' => $pos->map(fn ($p) => ['id' => $p->id, 'tipo' => $p->tipo->value ?? $p->tipo, 'venceEm' => $p->venceEm->toIso8601String(), 'pedidoId' => $p->pedidoId, 'pedido' => $p->pedido?->codigo,
                 'cliente' => ['id' => $p->cliente->id, 'nome' => $p->cliente->nome, 'telefone' => $p->cliente->telefone, 'vendedor' => $p->cliente->vendedor?->name]])->values(),
         ]);
     }
 
-    public function lista(Request $request): Response
+    /** Endereço antigo da lista: leva ao Histórico de atendimento com os mesmos filtros (links da Equipe, da Vitrine e favoritos). */
+    public function lista(Request $request): RedirectResponse
+    {
+        return redirect()->route('painel.atendimento.historico', $request->query(), 301);
+    }
+
+    /** Situações do histórico: as colunas do quadro (docs/31) mais "em aberto" e "encerrados". */
+    private const SITUACOES_HISTORICO = [
+        'aberto' => null, 'novo' => ['novo'], 'retorno' => ['em_conversa', 'proposta'], 'pedido' => ['aguardando_pagamento'], 'ganho' => ['ganho'], 'perdido' => ['perdido'], 'encerrado' => ['ganho', 'perdido'],
+    ];
+
+    /**
+     * Histórico de atendimento (docs/31): todos os atendimentos, de qualquer data, com busca no banco inteiro, filtros
+     * (situação, canal, vitrine, responsável, período, motivo da perda), ordenação e os números do recorte (conversão,
+     * valor vendido, tempo até o primeiro contato e os motivos de perda).
+     */
+    public function historico(Request $request): Response
     {
         $this->exigirLigado();
+        /** @var User $u */
         $u = $request->user();
-        $f = ['vitrine' => $request->query('vitrine'), 'etapa' => $request->query('etapa'), 'canal' => $request->query('canal'), 'vendedor' => $request->query('vendedor'), 'q' => mb_substr((string) $request->query('q'), 0, 60), 'pagina' => max(1, (int) $request->query('pagina', 1))];
+        $f = [
+            'q' => mb_substr((string) $request->query('q'), 0, 60), 'situacao' => array_key_exists((string) $request->query('situacao'), self::SITUACOES_HISTORICO) ? (string) $request->query('situacao') : null,
+            'canal' => in_array($request->query('canal'), self::CANAIS, true) ? (string) $request->query('canal') : null, 'vitrine' => $request->query('vitrine') ?: null,
+            'vendedor' => $u->ehGestor() ? ($request->query('vendedor') ?: null) : null, 'periodo' => in_array($request->query('periodo'), ['7', '30', '90', '365'], true) ? (string) $request->query('periodo') : null,
+            'motivo' => $request->query('motivo') ?: null, 'ordem' => in_array($request->query('ordem'), ['retorno', 'nome', 'fechados'], true) ? (string) $request->query('ordem') : null,
+            'pagina' => max(1, min(50, (int) $request->query('pagina', 1))),
+        ];
         $q = ltrim(trim($f['q']), '@');
         $base = fn () => self::base($u)
-            ->when($u->ehGestor() && $f['vendedor'], fn ($w) => $f['vendedor'] === 'nenhum' ? $w->whereNull('responsavelId') : $w->where('responsavelId', $f['vendedor']))
-            ->when(in_array($f['canal'], self::CANAIS, true), fn ($w) => $w->where('canal', $f['canal']))->when($f['vitrine'], fn ($w) => $w->where('vitrineId', $f['vitrine']))
+            ->when($f['vendedor'], fn ($w) => $f['vendedor'] === 'nenhum' ? $w->whereNull('responsavelId') : $w->where('responsavelId', $f['vendedor']))
+            ->when($f['canal'], fn ($w) => $w->where('canal', $f['canal']))->when($f['vitrine'], fn ($w) => $w->where('vitrineId', $f['vitrine']))
+            ->when($f['periodo'], fn ($w) => $w->where('criadoEm', '>=', now()->subDays((int) $f['periodo'])))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('codigo', 'like', "%{$q}%")->orWhere('contatoNome', 'like', "%{$q}%")->orWhere('contatoTelefone', 'like', "%{$q}%")->orWhere('contatoInstagram', 'like', "%{$q}%")
                 ->orWhereHas('cliente', fn ($c) => $c->where('nome', 'like', "%{$q}%")->orWhere('telefone', 'like', "%{$q}%")->orWhere('instagram', 'like', "%{$q}%"))));
-        // Quatro situações (docs/31): "Em conversa" junta as etapas antigas Proposta e Aguardando pagamento.
-        $consulta = $base()->when($f['etapa'], fn ($w) => $f['etapa'] === 'em_conversa' ? $w->whereIn('etapa', ['em_conversa', 'proposta', 'aguardando_pagamento']) : $w->where('etapa', $f['etapa']));
+        $situacao = function ($w) use ($f) {
+            if ($f['situacao'] === 'aberto') {
+                return $w->whereNull('fechadoEm');
+            }
 
-        return Inertia::render('Painel/Atendimento/Lista', [
-            'filtros' => $f, 'total' => (clone $consulta)->count(),
-            'lista' => $consulta->orderByRaw('fechadoEm is not null, fechadoEm')->orderByRaw('proximoContatoEm is null, proximoContatoEm')->orderByDesc('criadoEm')->take(40 * $f['pagina'])->get()->map(self::linha(...))->values(),
-            'contagem' => $base()->reorder()->selectRaw('etapa, count(*) as n')->groupBy('etapa')->pluck('n', 'etapa'),
+            return $f['situacao'] ? $w->whereIn('etapa', self::SITUACOES_HISTORICO[$f['situacao']]) : $w;
+        };
+        $consulta = $situacao($base())->when($f['motivo'], fn ($w) => $w->where('motivoPerda', $f['motivo']));
+        $consulta = match ($f['ordem']) {
+            'retorno' => $consulta->whereNull('fechadoEm')->orderByRaw('proximoContatoEm is null, proximoContatoEm'),
+            'nome' => $consulta->orderByRaw('coalesce(contatoNome, codigo)'),
+            'fechados' => $consulta->whereNotNull('fechadoEm')->orderByDesc('fechadoEm'),
+            default => $consulta->orderByDesc('criadoEm'),
+        };
+        $total = (clone $consulta)->count();
+        $lista = $consulta->take(40 * $f['pagina'])->get();
+        $pedidos = Pedido::query()->whereIn('id', $lista->pluck('pedidoId')->filter()->all())->get(['id', 'codigo', 'total'])->keyBy('id');
+
+        // Números do recorte (sem o filtro de situação, para a conversão fazer sentido).
+        $porEtapa = $base()->reorder()->selectRaw('etapa, count(*) as n')->groupBy('etapa')->pluck('n', 'etapa');
+        $n = fn (array $etapas) => (int) collect($etapas)->sum(fn ($e) => $porEtapa[$e] ?? 0);
+        $vendidos = $n(['ganho']);
+        $perdidos = $n(['perdido']);
+        $idsVendidos = $base()->reorder()->where('etapa', 'ganho')->whereNotNull('pedidoId')->pluck('pedidoId');
+        $minutos = $base()->reorder()->whereNotNull('primeiroContatoEm')->get(['criadoEm', 'primeiroContatoEm'])->map(fn ($a) => max(0, $a->criadoEm->diffInMinutes($a->primeiroContatoEm)));
+        $motivos = $base()->reorder()->where('etapa', 'perdido')->whereNotNull('motivoPerda')->selectRaw('motivoPerda as motivo, count(*) as n')->groupBy('motivoPerda')->orderByDesc('n')->get();
+
+        return Inertia::render('Painel/Atendimento/Historico', [
+            'filtros' => $f, 'total' => $total,
+            'lista' => $lista->map(fn (Atendimento $a) => [...self::linha($a), 'pedido' => $a->pedidoId && isset($pedidos[$a->pedidoId]) ? ['codigo' => $pedidos[$a->pedidoId]->codigo, 'total' => (float) $pedidos[$a->pedidoId]->total] : null])->values(),
+            'numeros' => [
+                'total' => (int) $porEtapa->sum(), 'abertos' => $n(['novo', 'em_conversa', 'proposta', 'aguardando_pagamento']), 'novos' => $n(['novo']), 'retorno' => $n(['em_conversa', 'proposta']), 'pedido' => $n(['aguardando_pagamento']),
+                'vendidos' => $vendidos, 'perdidos' => $perdidos, 'conversao' => $vendidos + $perdidos ? round($vendidos / ($vendidos + $perdidos), 3) : null,
+                'valorVendido' => round((float) Pedido::query()->whereIn('id', $idsVendidos)->where('status', 'confirmado')->sum('total'), 2),
+                'primeiroContatoMin' => $minutos->count() ? (int) round($minutos->median()) : null,
+                'motivos' => $motivos->map(fn ($m) => ['motivo' => $m->motivo, 'n' => (int) $m->n])->values(),
+            ],
             'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
             'vitrines' => Vitrine::query()->orderByDesc('criadoEm')->take(30)->get(['id', 'titulo']),
         ]);
@@ -161,19 +218,35 @@ class AtendimentoController extends Controller
     {
         $vendedores = $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
         $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
-        $base = fn () => self::base($u)->when($vendedor, fn ($w) => $w->where('responsavelId', $vendedor->id));
+        $semResponsavel = $u->ehGestor() && $request->query('vendedor') === 'nenhum';
+        $canal = in_array($request->query('canal'), self::CANAIS, true) ? (string) $request->query('canal') : null;
+        $vitrine = $request->query('vitrine') ?: null;
+        $base = fn () => self::base($u)->when($vendedor, fn ($w) => $w->where('responsavelId', $vendedor->id))->when($semResponsavel, fn ($w) => $w->whereNull('responsavelId'))
+            ->when($canal, fn ($w) => $w->where('canal', $canal))->when($vitrine, fn ($w) => $w->where('vitrineId', $vitrine));
         $fimDeHoje = Datas::fimDoDia(Datas::dia());
         $inicioDeHoje = Datas::inicioDoDia(Datas::dia());
         $lista = $base()->whereNull('fechadoEm')->orderByRaw('proximoContatoEm is null, proximoContatoEm')->orderBy('criadoEm')->limit(400)->get()
             ->concat($base()->whereNotNull('fechadoEm')->where('fechadoEm', '>=', now()->subDays(7))->orderByDesc('fechadoEm')->limit(120)->get());
 
+        // O que deixa o cartão prático (docs/31): peças de interesse, a última anotação e o pedido, em poucas consultas.
+        $ids = $lista->pluck('id')->all();
+        $interesse = DB::table('atendimento_item as i')->join('produto as p', 'p.id', '=', 'i.produtoId')->whereIn('i.atendimentoId', $ids)
+            ->selectRaw('i.atendimentoId as id, sum(i.quantidade) as pecas, sum(i.quantidade * p.preco) as valor, min(p.nome) as primeira')->groupBy('i.atendimentoId')->get()->keyBy('id');
+        $notas = DB::table('atendimento_registro')->whereIn('atendimentoId', $ids)->where('tipo', 'nota')->whereNotNull('texto')
+            ->orderByDesc('criadoEm')->get(['atendimentoId', 'texto'])->unique('atendimentoId')->keyBy('atendimentoId');
+        $pedidos = Pedido::query()->whereIn('id', $lista->pluck('pedidoId')->filter()->all())->get(['id', 'codigo', 'total', 'status'])->keyBy('id');
+
         return [
             'atendimentos' => $lista->map(fn (Atendimento $a) => [...self::linha($a),
+                'interesse' => isset($interesse[$a->id]) ? ['pecas' => (int) $interesse[$a->id]->pecas, 'valor' => round((float) $interesse[$a->id]->valor, 2), 'primeira' => preg_replace('/\s+-\s+[^-]+$/', '', (string) $interesse[$a->id]->primeira)] : null,
+                'nota' => isset($notas[$a->id]) ? mb_substr(trim((string) preg_replace('/\s+/u', ' ', $notas[$a->id]->texto)), 0, 110) : null,
+                'pedido' => $a->pedidoId && isset($pedidos[$a->pedidoId]) ? ['codigo' => $pedidos[$a->pedidoId]->codigo, 'total' => (float) $pedidos[$a->pedidoId]->total, 'status' => $pedidos[$a->pedidoId]->status->value] : null,
                 'hoje' => ! $a->fechadoEm && (($a->etapa->value === 'novo' && ! $a->primeiroContatoEm) || ($a->proximoContatoEm && $a->proximoContatoEm <= $fimDeHoje)),
                 'atrasado' => ! $a->fechadoEm && $a->proximoContatoEm && $a->proximoContatoEm < $inicioDeHoje,
             ])->values(),
             'vendedores' => $vendedores->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->values(),
-            'filtros' => ['vendedor' => $vendedor?->id],
+            'filtros' => ['vendedor' => $semResponsavel ? 'nenhum' : $vendedor?->id, 'canal' => $canal, 'vitrine' => $vitrine],
+            'vitrines' => Vitrine::query()->orderByDesc('criadoEm')->take(30)->get(['id', 'titulo']),
             'hoje' => Datas::dia(),
         ];
     }
@@ -427,7 +500,7 @@ class AtendimentoController extends Controller
         abort_unless($request->user()->ehGestor(), 403);
         $this->tentar(fn () => $this->atendimentos->apagarContato($request->user(), $id));
 
-        return redirect('/painel/atendimento/lista')->with('sucesso', 'Dados do contato apagados.');
+        return redirect('/painel/atendimento/historico')->with('sucesso', 'Dados do contato apagados.');
     }
 
     /** Visão da equipe: o que está aberto com cada vendedora e o que está sem responsável. */

@@ -180,7 +180,7 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
             {chave('historicoLigado', 'Registrar a navegação das clientes', 'Páginas, peças vistas, buscas e sacola de quem está logada, para a equipe ver na ficha e em Interesse. Guardado por 12 meses, sem IP.')}
             {grupo(d.historicoLigado, <>
               {chave('avisarSacola', 'Avisar a vendedora da sacola parada', 'Quando a cliente separa peças e não envia o pedido.')}
-              {grupo(d.avisarSacola, texto('horasSacola', 'Avisar depois de', { tipo: 'number', fim: 'horas', ajuda: 'De 1 a 168 (7 dias).' }))}
+              {grupo(d.avisarSacola, texto('horasSacola', 'Avisar depois de', { tipo: 'number', fim: 'horas', ajuda: 'De 1 a 168 (7 dias). A partir daí a sacola também entra no quadro do Atendimento. Recomendado: 1 hora.' }))}
             </>)}
             {chave('catalogoPublico', 'Catálogo público', 'Visitantes veem o catálogo sem entrar. Enviar pedido continua exigindo conta.')}
           </Secao>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
-import { Button, Stack, TextField, Typography } from '@mui/material';
-import { Instagram, WhatsApp } from '@mui/icons-material';
+import { Button, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
+import { Block, CallMissedOutgoing, CheckCircleOutlined, ForumOutlined, Instagram, SkipNext, WhatsApp } from '@mui/icons-material';
 import { linkDirect, montarResposta, type VariaveisResposta } from '@/lib/atendimento';
 import { postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
@@ -47,8 +47,25 @@ export function PainelContato({ id, telefone, instagram, respostas, variaveis, m
 }
 
 /** O contato de pós-venda na fila: chamar e registrar como foi. */
-export function BotoesPosVenda({ id, clienteId, url, oferta }: { id: number; clienteId: string; url: string; oferta: boolean }) {
+export function BotoesPosVenda({ id, clienteId, url, oferta, compacto = false }: { id: number; clienteId: string; url: string; oferta: boolean; compacto?: boolean }) {
   const concluir = (resultado: string) => router.post(`/painel/pos-venda/${id}/concluir`, { resultado }, { preserveScroll: true });
+  const semOfertas = async () => { if (await pedirConfirmacao({ titulo: 'A cliente pediu para não receber ofertas?', texto: 'Ela sai da fila de ofertas e o pedido fica registrado na ficha.', acao: 'Sim, não quer ofertas' })) router.post(`/painel/clientes/${clienteId}/sem-ofertas`, {}, { preserveScroll: true }); };
+  // Quadro do atendimento: só ícones pequenos, com o nome na dica.
+  if (compacto) {
+    const icone = (titulo: string, el: React.ReactNode, acao: () => void, cor?: string) => (
+      <Tooltip title={titulo} arrow><IconButton size="small" onClick={acao} aria-label={titulo} sx={{ width: 28, height: 28, border: 1, borderColor: 'divider', color: cor ?? 'text.secondary', '& svg': { fontSize: 16 } }}>{el}</IconButton></Tooltip>
+    );
+    return (
+      <Stack direction="row" sx={{ gap: 0.5, alignItems: 'center' }}>
+        <Tooltip title="Chamar no WhatsApp" arrow><IconButton size="small" component="a" href={url} target="_blank" rel="noopener" data-acao="contato" aria-label="Chamar no WhatsApp" sx={{ width: 28, height: 28, bgcolor: 'whatsapp.main', color: '#fff', '&:hover': { bgcolor: 'whatsapp.dark' }, '& svg': { fontSize: 16 } }}><WhatsApp /></IconButton></Tooltip>
+        {icone('Respondeu', <CheckCircleOutlined />, () => concluir('respondeu'), 'success.main')}
+        {icone('Não respondeu', <CallMissedOutgoing />, () => concluir('nao_respondeu'))}
+        {icone('Virou atendimento', <ForumOutlined />, () => router.post(`/painel/pos-venda/${id}/atendimento`))}
+        {icone('Pular', <SkipNext />, () => concluir('pulado'))}
+        {oferta && icone('Não quer ofertas', <Block />, semOfertas, 'error.main')}
+      </Stack>
+    );
+  }
   return (
     <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
       <Button component="a" href={url} target="_blank" rel="noopener" data-acao="contato" size="small" variant="contained" color="whatsapp" startIcon={<WhatsApp />}>WhatsApp</Button>
@@ -56,7 +73,7 @@ export function BotoesPosVenda({ id, clienteId, url, oferta }: { id: number; cli
       <Button size="small" variant="outlined" onClick={() => concluir('nao_respondeu')}>Não respondeu</Button>
       <Button size="small" variant="outlined" onClick={() => router.post(`/painel/pos-venda/${id}/atendimento`)}>Virou atendimento</Button>
       <Button size="small" onClick={() => concluir('pulado')}>Pular</Button>
-      {oferta && <Button size="small" onClick={async () => { if (await pedirConfirmacao({ titulo: 'A cliente pediu para não receber ofertas?', texto: 'Ela sai da fila de ofertas e o pedido fica registrado na ficha.', acao: 'Sim, não quer ofertas' })) router.post(`/painel/clientes/${clienteId}/sem-ofertas`, {}, { preserveScroll: true }); }}>Não quer ofertas</Button>}
+      {oferta && <Button size="small" onClick={semOfertas}>Não quer ofertas</Button>}
     </Stack>
   );
 }

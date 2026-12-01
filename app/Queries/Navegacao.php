@@ -211,6 +211,55 @@ class Navegacao
     }
 
     /**
+     * Sacolas paradas (docs/31): peças na sacola da loja há pelo menos `$horas`, nos últimos 7 dias, sem pedido depois.
+     * Prioridade de conversão no quadro do atendimento: as mais recentes primeiro (cliente ainda "quente").
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function sacolasParadas(User $u, int $horas): array
+    {
+        $agora = now();
+        $sacolas = SacolaCliente::query()->where('atualizadoEm', '<=', $agora->copy()->subHours(max(1, $horas)))->where('atualizadoEm', '>=', $agora->copy()->subDays(7))
+            ->whereHas('cliente', fn ($q) => Escopo::vendedor($q, $u)->where('telefone', '<>', ''))
+            ->with(['cliente:id,nome,telefone,vendedorId,ultimoAcessoEm', 'cliente.vendedor:id,name'])->orderByDesc('atualizadoEm')->limit(40)->get();
+        if ($sacolas->isEmpty()) {
+            return [];
+        }
+        $itens = $sacolas->mapWithKeys(fn ($s) => [$s->clienteId => self::itensSacola($s->itens)]);
+        $variantes = Variante::query()->with('produto:id,nome,preco,ativo')->whereIn('id', $itens->flatten(1)->pluck('varianteId')->unique()->all())->get()->keyBy('id');
+        // Pediu depois de parar a sacola: já converteu (o pedido limpa a sacola, mas pode ter pedido por outro caminho).
+        $pediram = Pedido::query()->whereIn('clienteId', $sacolas->pluck('clienteId'))->where('criadoEm', '>=', $agora->copy()->subDays(7))->get(['clienteId', 'criadoEm'])->groupBy('clienteId');
+        $lista = [];
+        foreach ($sacolas as $s) {
+            if (($pediram[$s->clienteId] ?? collect())->contains(fn ($p) => $p->criadoEm >= $s->atualizadoEm)) {
+                continue;
+            }
+            $pecas = [];
+            $total = 0.0;
+            $qtd = 0;
+            foreach ($itens[$s->clienteId] as $i) {
+                $v = $variantes[$i['varianteId']] ?? null;
+                if (! $v || ! $v->produto?->ativo) {
+                    continue;
+                }
+                $total += (float) $v->produto->preco * $i['quantidade'];
+                $qtd += $i['quantidade'];
+                $pecas[] = ['nome' => preg_replace('/\s+-\s+[^-]+$/', '', $v->produto->nome), 'tamanho' => $v->tamanho, 'quantidade' => $i['quantidade'], 'estoque' => (int) $v->estoque];
+            }
+            if (! $qtd) {
+                continue;
+            }
+            $lista[] = [
+                'clienteId' => $s->clienteId, 'nome' => $s->cliente->nome, 'telefone' => $s->cliente->telefone, 'vendedor' => $s->cliente->vendedor?->name,
+                'pecas' => $qtd, 'total' => round($total, 2), 'itens' => $pecas, 'paradaEm' => $s->atualizadoEm->toIso8601String(),
+                'avisadoEm' => $s->avisadoEm?->toIso8601String(), 'ultimoAcessoEm' => $s->cliente->ultimoAcessoEm?->toIso8601String(),
+            ];
+        }
+
+        return $lista;
+    }
+
+    /**
      * Painel: clientes que mostraram interesse nos últimos 7 dias (sacola aberta ou a mesma peça vista 3 vezes ou mais).
      *
      * @return list<array<string, mixed>>

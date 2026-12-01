@@ -8,11 +8,13 @@ use App\Models\Cliente;
 use App\Models\Notificacao;
 use App\Models\Pedido;
 use App\Models\RespostaPronta;
+use App\Models\SacolaCliente;
 use App\Models\User;
 use App\Services\Config;
 use App\Services\Pedidos\Pedidos;
 use App\Support\Datas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\MundoDeTeste;
 use Tests\TestCase;
@@ -50,8 +52,8 @@ class AtendimentoTest extends TestCase
     {
         $this->novo($this->vendedora, ['nome' => 'Clarice Buscada', 'telefone' => '49988117777']);
         foreach ([$this->gestora, $this->vendedora] as $u) {
-            $this->actingAs($u)->get('/painel/atendimento/lista?q=Clarice%20Buscada')->assertOk()
-                ->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Lista')->where('total', 1)->where('lista.0.nome', 'Clarice Buscada'));
+            $this->actingAs($u)->get('/painel/atendimento/historico?q=Clarice%20Buscada')->assertOk()
+                ->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Historico')->where('total', 1)->where('lista.0.nome', 'Clarice Buscada'));
         }
     }
 
@@ -171,7 +173,7 @@ class AtendimentoTest extends TestCase
     {
         $a = $this->novo($this->vendedora, ['instagram' => '@apagar']);
         $this->actingAs($this->vendedora)->delete("/painel/atendimento/{$a->id}")->assertForbidden();
-        $this->actingAs($this->gestora)->delete("/painel/atendimento/{$a->id}")->assertRedirect('/painel/atendimento/lista');
+        $this->actingAs($this->gestora)->delete("/painel/atendimento/{$a->id}")->assertRedirect('/painel/atendimento/historico');
         $this->assertNull($a->fresh());
         $b = $this->novo($this->vendedora, ['telefone' => '49988000111']);
         $this->actingAs($this->gestora)->delete("/painel/atendimento/{$b->id}")->assertSessionHasErrors(['erro' => 'Este contato tem ficha: a exclusão é pela ficha da cliente.']);
@@ -184,5 +186,45 @@ class AtendimentoTest extends TestCase
         $this->actingAs($this->vendedora)->get("/painel/atendimento/{$b->id}")->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Show')->has('respostas', 2)->where('atendimento.nome', 'Fulana Souza'));
         $daLoja = RespostaPronta::query()->whereNull('usuarioId')->value('id');
         $this->actingAs($this->vendedora)->delete("/painel/atendimento/respostas/{$daLoja}")->assertSessionHasErrors('erro');
+    }
+
+    public function test_quadro_traz_sacolas_paradas_de_uma_hora_e_dados_dos_cartoes(): void
+    {
+        ['v' => $v] = $this->produtoDeTeste(['M' => 1, 'G' => 4], 120);
+        $parada = Cliente::query()->create(['vendedorId' => $this->vendedora->id, 'nome' => 'Sacola Parada', 'telefone' => '(49) 99900-1111']);
+        $recente = Cliente::query()->create(['vendedorId' => $this->vendedora->id, 'nome' => 'Montando Agora', 'telefone' => '(49) 99900-2222']);
+        $deOutra = Cliente::query()->create(['vendedorId' => User::factory()->vendedor()->create()->id, 'nome' => 'Da Outra', 'telefone' => '(49) 99900-3333']);
+        foreach ([[$parada, 90], [$recente, 20], [$deOutra, 120]] as [$c, $min]) {
+            SacolaCliente::query()->create(['clienteId' => $c->id, 'itens' => [['varianteId' => $v['M'], 'quantidade' => 1], ['varianteId' => $v['G'], 'quantidade' => 2]]]);
+            DB::table('sacola_cliente')->where('clienteId', $c->id)->update(['atualizadoEm' => now()->subMinutes($min)]);
+        }
+        $a = Atendimento::query()->create(['codigo' => 'AT-T1', 'canal' => 'whatsapp', 'etapa' => 'em_conversa', 'clienteId' => $this->cliente->id, 'responsavelId' => $this->vendedora->id, 'proximoContatoEm' => now()->addDays(2)]);
+        AtendimentoRegistro::query()->create(['atendimentoId' => $a->id, 'tipo' => 'nota', 'texto' => 'Quer a calça em azul, volta sexta', 'usuarioId' => $this->vendedora->id]);
+
+        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Index')
+            ->has('sacolas', 1)->where('sacolas.0.nome', 'Sacola Parada')->where('sacolas.0.pecas', 3)->where('sacolas.0.total', 360)->where('sacolas.0.itens.0.estoque', 1)
+            ->where('atendimentos.0.nota', 'Quer a calça em azul, volta sexta'));
+        // Pedido depois de parar a sacola: já converteu, sai do quadro.
+        $this->criarPedido([['varianteId' => $v['G'], 'quantidade' => 1]], 'compra', ['clienteId' => $parada->id, 'nomeCliente' => $parada->nome, 'telefoneCliente' => $parada->telefone]);
+        $this->actingAs($this->vendedora)->get('/painel/atendimento')->assertInertia(fn (AssertableInertia $p) => $p->has('sacolas', 0));
+    }
+
+    public function test_historico_redireciona_a_lista_antiga_filtra_e_conta(): void
+    {
+        $this->actingAs($this->gestora)->get('/painel/atendimento/lista?vendedor=nenhum&canal=instagram')->assertRedirect('/painel/atendimento/historico?vendedor=nenhum&canal=instagram');
+        $base = ['responsavelId' => $this->vendedora->id, 'clienteId' => $this->cliente->id];
+        Atendimento::query()->create([...$base, 'codigo' => 'AT-H1', 'canal' => 'whatsapp', 'etapa' => 'ganho', 'fechadoEm' => now()->subDays(40), 'criadoEm' => now()->subDays(41), 'primeiroContatoEm' => now()->subDays(41)->addMinutes(30)]);
+        Atendimento::query()->create([...$base, 'codigo' => 'AT-H2', 'canal' => 'instagram', 'etapa' => 'perdido', 'motivoPerda' => 'preco', 'fechadoEm' => now()->subDays(2)]);
+        Atendimento::query()->create([...$base, 'codigo' => 'AT-H3', 'canal' => 'instagram', 'etapa' => 'perdido', 'motivoPerda' => 'preco', 'fechadoEm' => now()->subDays(3)]);
+        Atendimento::query()->create(['codigo' => 'AT-H4', 'canal' => 'loja', 'etapa' => 'novo', 'contatoNome' => 'Sem Dono']);
+
+        $this->actingAs($this->gestora)->get('/painel/atendimento/historico')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Atendimento/Historico')
+            ->where('total', 4)->where('numeros.vendidos', 1)->where('numeros.perdidos', 2)->where('numeros.conversao', 0.333)->where('numeros.primeiroContatoMin', 30)
+            ->where('numeros.motivos.0', ['motivo' => 'preco', 'n' => 2]));
+        $this->actingAs($this->gestora)->get('/painel/atendimento/historico?situacao=perdido&canal=instagram')->assertInertia(fn (AssertableInertia $p) => $p->where('total', 2));
+        $this->actingAs($this->gestora)->get('/painel/atendimento/historico?vendedor=nenhum')->assertInertia(fn (AssertableInertia $p) => $p->where('total', 1)->where('lista.0.nome', 'Sem Dono'));
+        $this->actingAs($this->gestora)->get('/painel/atendimento/historico?periodo=30')->assertInertia(fn (AssertableInertia $p) => $p->where('numeros.vendidos', 0));
+        // O quadro aceita os mesmos filtros (canal e sem responsável).
+        $this->actingAs($this->gestora)->get('/painel/atendimento?vendedor=nenhum')->assertInertia(fn (AssertableInertia $p) => $p->has('atendimentos', 1)->where('filtros.vendedor', 'nenhum'));
     }
 }

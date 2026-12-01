@@ -210,6 +210,7 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::get('/painel/vendas', [VendaController::class, 'index'])->name('painel.vendas');
     Route::get('/painel/cupons', [CupomController::class, 'index'])->name('painel.cupons');
     Route::get('/painel/atendimento', [AtendimentoController::class, 'index'])->name('painel.atendimento');
+    Route::get('/painel/atendimento/historico', [AtendimentoController::class, 'historico'])->name('painel.atendimento.historico');
     Route::get('/painel/atendimento/lista', [AtendimentoController::class, 'lista'])->name('painel.atendimento.lista');
     Route::get('/painel/atendimento/quadro', [AtendimentoController::class, 'quadro'])->name('painel.atendimento.quadro');
     Route::get('/painel/atendimento/novo', [AtendimentoController::class, 'create'])->name('painel.atendimento.novo');

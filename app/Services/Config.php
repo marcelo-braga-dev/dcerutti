@@ -26,7 +26,8 @@ class Config
         'rodizio' => ['ligado' => true],
         'cupons' => ['ligados' => false, 'vendedorAplica' => true],
         'proximaCompra' => ['minimoParaGerar' => 150, 'diasParaComecar' => 1, 'diasValidade' => 60, 'geraComCupom' => false, 'acumula' => false],
-        'historico' => ['ligado' => true, 'avisarSacola' => true, 'horasSacola' => 24],
+        // Sacola parada (docs/31): 1 hora já vale aviso e entra no quadro do atendimento (prioridade de conversão).
+        'historico' => ['ligado' => true, 'avisarSacola' => true, 'horasSacola' => 1],
         'atendimento' => ['ligado' => false, 'diasPosVenda' => ['entrega' => 1, 'satisfacao' => 7, 'sugestao' => 30, 'reativacao' => 90]],
         'vitrines' => ['ligadas' => false],
         'instagramLoja' => 'dcerutti_',

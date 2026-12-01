@@ -55,7 +55,7 @@ export function Galeria({ imagens, videos, nome }: { imagens: string[]; videos: 
         </Stack>
       )}
       <Box sx={{ position: 'relative', minWidth: 0 }}>
-        <Box ref={t.ref} sx={{ overflow: 'hidden', borderRadius: { xs: 4, sm: 5 }, mx: { xs: -2, sm: 0 }, bgcolor: 'marca.bege' }}>
+        <Box ref={t.ref} sx={{ overflow: 'hidden', borderRadius: { xs: 4, sm: 5 }, mx: { xs: 'calc(var(--loja-margem) * -1)', sm: 0 }, bgcolor: 'marca.bege' }}>
           <Box sx={{ display: 'flex', touchAction: 'pan-y pinch-zoom' }}>
             {itens.map((i, n) => (
               <Box key={i.src} onClick={() => i.tipo === 'foto' && setCheia(n)} sx={{ position: 'relative', flex: '0 0 100%', minWidth: 0, aspectRatio: '3 / 4' }} role="group" aria-roledescription="foto" aria-label={`${n + 1} de ${itens.length}`}>

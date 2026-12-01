@@ -91,7 +91,7 @@ export function ContaCliente({ conta, titulo, children }: { conta: ResumoConta; 
           </Box>
         )}
 
-        <Stack component="nav" direction="row" spacing={1} aria-label="Minha conta" sx={{ mt: 4, mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, overflowX: 'auto', scrollbarWidth: 'none', whiteSpace: 'nowrap' }}>
+        <Stack component="nav" direction="row" spacing={1} aria-label="Minha conta" sx={{ mt: 4, mx: { xs: 'calc(var(--loja-margem) * -1)', sm: 0 }, px: { xs: 'var(--loja-margem)', sm: 0 }, overflowX: 'auto', scrollbarWidth: 'none', whiteSpace: 'nowrap' }}>
           {ABAS.filter(a => !a.cupons || conta.cuponsLigados).map(a => {
             const ativa = url === a.href;
             return <Button key={a.href} href={a.href} aria-current={ativa ? 'page' : undefined} variant={ativa ? 'contained' : 'outlined'} sx={{ flexShrink: 0, borderRadius: 2.5, ...(ativa ? {} : { borderColor: 'marca.borda-forte', color: 'marca.marrom-950' }) }}>{a.rotulo}</Button>;

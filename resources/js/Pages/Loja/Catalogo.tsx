@@ -55,7 +55,7 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
         </Stack>
 
         {rapidas.length > 1 && (
-          <Stack direction="row" spacing={1} aria-label="Categorias" sx={{ mt: 3, mx: { xs: -2, sm: -4, lg: 0 }, px: { xs: 2, sm: 4, lg: 0 }, overflowX: 'auto', scrollbarWidth: 'none' }}>
+          <Stack direction="row" spacing={1} aria-label="Categorias" sx={{ mt: 3, mx: { xs: 'calc(var(--loja-margem) * -1)', lg: 0 }, px: { xs: 'var(--loja-margem)', lg: 0 }, overflowX: 'auto', scrollbarWidth: 'none' }}>
             {rapidas.map(x => {
               const ativa = f.categoria === x.valor;
               return (
@@ -68,7 +68,7 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
         )}
 
         {/* Barra fixa ao rolar: filtrar (celular), ordem e densidade da grade. */}
-        <Box sx={{ position: 'sticky', top: { xs: 60, lg: 64 }, zIndex: 10, mt: 3, mx: { xs: -2, sm: -4, lg: 0 }, px: { xs: 2, sm: 4, lg: 0 }, py: 1.25, bgcolor: 'rgba(255,253,249,.9)', backdropFilter: 'blur(14px)', borderBottom: 1, borderColor: 'divider' }}>
+        <Box sx={{ position: 'sticky', top: { xs: 60, lg: 64 }, zIndex: 10, mt: 3, mx: { xs: 'calc(var(--loja-margem) * -1)', lg: 0 }, px: { xs: 'var(--loja-margem)', lg: 0 }, py: 1.25, bgcolor: 'rgba(255,253,249,.9)', backdropFilter: 'blur(14px)', borderBottom: 1, borderColor: 'divider' }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <Button onClick={() => setGaveta(true)} variant="outlined" startIcon={<Tune />} sx={{ display: { lg: 'none' }, height: 42, borderRadius: 2.5, borderColor: 'marca.borda-forte', color: 'marca.marrom-950', flexShrink: 0 }}>
               Filtrar e ordenar{nFiltros > 0 && <Badge badgeContent={nFiltros} color="primary" sx={{ ml: 2, mr: 0.5 }} />}

@@ -103,7 +103,7 @@ export function PaginaInicial({ dados, conteudo }: { dados: DadosInicio; conteud
       {dados.categorias.length > 0 && secao('categorias', (
         <Box component="section">
           <TituloSecao sobre={t('categorias.sobre')} titulo={t('categorias.titulo')} link={l('categorias.link')} rotuloLink="Ver todas" extra={<LinkCampo campo="categorias.link" rotulo="Ver todas as categorias" />} />
-          <Box component="ul" aria-label="Categorias" sx={{ m: 0, p: 0, pb: 1, listStyle: 'none', display: 'flex', gap: { xs: 1.75, sm: 2.5, lg: 3 }, overflowX: 'auto', scrollSnapType: 'x proximity', scrollPaddingInline: { xs: '16px', sm: '32px', lg: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, mx: { xs: -2, sm: -4, lg: 0 }, px: { xs: 2, sm: 4, lg: 0 } }}>
+          <Box component="ul" aria-label="Categorias" sx={{ m: 0, p: 0, pb: 1, listStyle: 'none', display: 'flex', gap: { xs: 1.75, sm: 2.5, lg: 3 }, overflowX: 'auto', scrollSnapType: 'x proximity', scrollPaddingInline: { xs: 'var(--loja-margem)', lg: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, mx: { xs: 'calc(var(--loja-margem) * -1)', lg: 0 }, px: { xs: 'var(--loja-margem)', lg: 0 } }}>
             {dados.categorias.map(c => (
               <Box component="li" key={c.slug} sx={{ flex: '0 0 auto', scrollSnapAlign: 'start' }}>
                 <LinkEditavel campo={`categoria.${c.slug}`} rotulo={`Categoria ${c.nome}`} posicao="dentro" href={l(`categoria.${c.slug}`)}
@@ -286,7 +286,7 @@ function Heroi({ selo, titulo, destaque, texto, botoes, fatos, paineis }: { selo
   return (
     <Box component="section" aria-label="Destaques da loja" sx={{ position: 'relative', width: '100vw', ml: 'calc(50% - 50vw)', overflow: 'hidden', isolation: 'isolate', background: (t: Theme) => `linear-gradient(180deg, ${t.palette.marca.bege} 0%, ${t.palette.marca.creme} 70%, ${t.palette.background.paper} 100%)` }}>
 
-      <Box sx={{ maxWidth: 1440, mx: 'auto', px: { xs: 2, sm: 4 }, pt: { xs: 4, sm: 6, lg: 7 }, pb: { xs: 6, sm: 8, lg: 9 }, display: 'grid', gridTemplateColumns: { lg: 'minmax(0, 5fr) minmax(0, 6fr)' }, columnGap: { lg: 8 }, rowGap: { xs: 5, sm: 6 }, alignItems: 'center', minHeight: { lg: 'min(calc(100svh - 96px), 820px)' } }}>
+      <Box sx={{ maxWidth: 1440, mx: 'auto', px: 'var(--loja-margem)', pt: { xs: 4, sm: 6, lg: 7 }, pb: { xs: 6, sm: 8, lg: 9 }, display: 'grid', gridTemplateColumns: { lg: 'minmax(0, 5fr) minmax(0, 6fr)' }, columnGap: { lg: 8 }, rowGap: { xs: 5, sm: 6 }, alignItems: 'center', minHeight: { lg: 'min(calc(100svh - 96px), 820px)' } }}>
         <Box sx={{ minWidth: 0, textAlign: { xs: 'center', lg: 'left' } }}>
           <motion.div {...sobe(0)}>
             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, height: 34, px: 1.75, borderRadius: 999, bgcolor: 'rgba(255,253,249,.7)', border: 1, borderColor: 'marca.borda', fontSize: { xs: 12, sm: 13 }, fontWeight: 600, color: 'marca.marrom-900', backdropFilter: 'blur(8px)' }}>
@@ -376,7 +376,7 @@ function Vantagens({ itens, editando }: { itens: Vantagem[]; editando: boolean }
   return (
     <>
       {grade}
-      <Box sx={{ display: { xs: 'block', md: 'none' }, overflow: 'hidden', py: 1.75, mx: -2, borderTop: 1, borderBottom: 1, borderColor: 'divider', maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' }}>
+      <Box sx={{ display: { xs: 'block', md: 'none' }, overflow: 'hidden', py: 1.75, mx: 'calc(var(--loja-margem) * -1)', borderTop: 1, borderBottom: 1, borderColor: 'divider', maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' }}>
         <Box sx={{ display: 'flex', width: 'max-content', animation: 'desliza 28s linear infinite', '&:hover, &:focus-within': { animationPlayState: 'paused' }, '@keyframes desliza': { to: { transform: 'translateX(-50%)' } }, '@media (prefers-reduced-motion: reduce)': { animation: 'none', overflowX: 'auto' } }}>
           {faixa(false)}{faixa(true)}
         </Box>

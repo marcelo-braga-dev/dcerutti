@@ -5,7 +5,7 @@ import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { Badge, Box, Button, Divider, Drawer, Fab, IconButton, Stack, Typography } from '@mui/material';
 import {
   ArrowForward, Check, ChatBubbleOutlined, Close, CreditCard, FavoriteBorder, HomeOutlined, Instagram, LocalShippingOutlined, Menu as IconeMenu,
-  PersonOutlined, Search, ShoppingBagOutlined, VerifiedOutlined, WhatsApp,
+  PersonOutlined, Search, ShoppingBagOutlined, WhatsApp,
 } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
 import { Rastreador } from '@/Components/loja/Rastreador';
@@ -30,6 +30,8 @@ const LINKS: { href: string; rotulo: string; ativo: (p: URLSearchParams) => bool
   { href: '/catalogo', rotulo: 'Ver tudo', ativo: p => p.size === 0 },
 ];
 const LARGURA = 1440;
+/** Margem lateral única da loja (conteúdo, cabeçalho, rodapé e o que sangra até a borda): ~20px no celular, 72px no computador. */
+const MARGEM = 'clamp(20px, 5vw, 72px)';
 const mensagemLoja = (nome: string) => `Olá! Vim pelo catálogo da ${nome}.`;
 
 /**
@@ -41,11 +43,11 @@ export default function LojaLayout({ children, estatico = false }: { children: R
   return (
     <ComTema area="loja">
       <MovimentoLoja>
-        <Box sx={{ bgcolor: 'background.paper', minHeight: '100dvh', display: 'flex', flexDirection: 'column', overflowX: 'clip' }}>
+        <Box sx={{ '--loja-margem': MARGEM, bgcolor: 'background.paper', minHeight: '100dvh', display: 'flex', flexDirection: 'column', overflowX: 'clip' }}>
           {loja?.rastrear && <Rastreador />}
           <Avisos />
           <Cabecalho estatico={estatico} />
-          <Box component="main" sx={{ flex: 1, width: '100%', mx: 'auto', maxWidth: LARGURA, px: { xs: 2, sm: 4 } }}>{children}</Box>
+          <Box component="main" sx={{ flex: 1, width: '100%', mx: 'auto', maxWidth: LARGURA, px: 'var(--loja-margem)' }}>{children}</Box>
           <Rodape />
           <WhatsAppFlutuante />
           <MiniSacola />
@@ -131,7 +133,7 @@ function Cabecalho({ estatico }: { estatico: boolean }) {
   return (
     <Box component="header" className="loja-cabecalho" onMouseLeave={() => abrirGrande(null)}
       sx={{ position: estatico ? 'static' : 'sticky', top: 0, zIndex: 20, bgcolor: rolou ? 'rgba(255,253,249,.78)' : 'rgba(255,253,249,.96)', backdropFilter: 'blur(18px) saturate(1.5)', borderBottom: 1, borderColor: rolou ? 'transparent' : 'divider', boxShadow: rolou ? '0 10px 30px -18px rgba(46,37,32,.35)' : 'none', transition: 'background-color .3s, box-shadow .3s, border-color .3s' }}>
-      <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: { xs: 1, sm: 4 }, height: { xs: 60, lg: rolou ? 64 : 80 }, display: 'flex', alignItems: 'center', gap: { xs: 0.25, sm: 1.5 }, transition: 'height .3s cubic-bezier(.2,.8,.2,1)' }}>
+      <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: { xs: 'calc(var(--loja-margem) - 8px)', lg: 'var(--loja-margem)' }, height: { xs: 60, lg: rolou ? 64 : 80 }, display: 'flex', alignItems: 'center', gap: { xs: 0.25, sm: 1.5 }, transition: 'height .3s cubic-bezier(.2,.8,.2,1)' }}>
         <IconButton sx={{ ...icone, display: { lg: 'none' } }} onClick={() => setMenu(true)} aria-label="Abrir menu"><IconeMenu /></IconButton>
         <LinkSimples href="/" sx={{ display: 'flex', alignItems: 'center', mr: { lg: 3 }, flexShrink: 0 }} aria-label={`${identidade.nome}, página inicial`}>
           <Box component="img" src={identidade.logo.url} alt={identidade.nome} sx={{ height: { xs: 32, lg: rolou ? 38 : 46 }, width: 'auto', transition: 'height .3s cubic-bezier(.2,.8,.2,1)' }} />
@@ -183,7 +185,7 @@ function Cabecalho({ estatico }: { estatico: boolean }) {
       </Box>
 
       {/* Celular e tablet: seções em fichas que deslizam. */}
-      <Box component="nav" aria-label="Seções" sx={{ display: { xs: rolou ? 'none' : 'flex', lg: 'none' }, maxWidth: LARGURA, mx: 'auto', px: { xs: 2, sm: 4 }, gap: 1, overflowX: 'auto', scrollbarWidth: 'none', pb: 1.25 }}>
+      <Box component="nav" aria-label="Seções" sx={{ display: { xs: rolou ? 'none' : 'flex', lg: 'none' }, maxWidth: LARGURA, mx: 'auto', px: 'var(--loja-margem)', gap: 1, overflowX: 'auto', scrollbarWidth: 'none', pb: 1.25 }}>
         {LINKS.map(l => {
           const ativo = noCatalogo && l.ativo(params);
           return (
@@ -212,7 +214,7 @@ function MenuGrande({ genero, manter, fechar }: { genero: Genero; manter: () => 
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: SUAVE }}
       onMouseEnter={manter} onMouseLeave={fechar} style={{ position: 'absolute', left: 0, right: 0, top: '100%' }}>
       <Box sx={{ display: { xs: 'none', lg: 'block' }, bgcolor: 'rgba(255,253,249,.97)', backdropFilter: 'blur(18px)', borderTop: 1, borderBottom: 1, borderColor: 'divider', boxShadow: '0 30px 50px -30px rgba(46,37,32,.4)' }}>
-        <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: 4, py: 4, display: 'grid', gridTemplateColumns: '1fr 300px', gap: 5 }}>
+        <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: 'var(--loja-margem)', py: 4, display: 'grid', gridTemplateColumns: '1fr 300px', gap: 5 }}>
           <Box>
             <Typography sx={estiloRotulo}>{nome} · por categoria</Typography>
             <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1.5 }}>
@@ -296,53 +298,58 @@ function MenuCelular({ aberto, fechar }: { aberto: boolean; fechar: () => void }
   );
 }
 
+/**
+ * Rodapé compacto: marca (logo, slogan, frase e redes) e três colunas de links (Comprar, Ajuda, Atendimento); embaixo,
+ * a barra legal fina (dados da empresa à esquerda, políticas à direita). No celular, os links ficam em duas colunas.
+ */
 function Rodape() {
   const { identidade, loja } = usePage().props;
   const cidade = loja?.cidadeCondicional.split('/')[0] ?? '';
-  const titulo = { fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'marca.creme', mb: 1 } as const;
-  const link = { color: 'inherit', textDecoration: 'none', fontSize: 14, width: 'fit-content', transition: 'color .2s', '&:hover': { color: 'marca.creme' } } as const;
-  const confianca = [
-    { icone: <HomeOutlined />, titulo: 'Prove em casa', texto: `Em ${cidade}: você só paga o que ficar.` },
-    { icone: <ChatBubbleOutlined />, titulo: 'Gente de verdade', texto: 'Uma pessoa da loja cuida do seu pedido no WhatsApp.' },
-    { icone: <VerifiedOutlined />, titulo: 'Peças originais', texto: `Estoque pronto em ${cidade} (SC).` },
-  ];
+  const zap = loja ? linkWhatsApp(loja.whatsapp, mensagemLoja(identidade.nome)) : null;
+  const insta = loja?.instagram ? `https://instagram.com/${loja.instagram}` : null;
+  const horario = identidade.empresa?.horario;
+  const titulo = { fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'marca.creme', mb: 0.5 } as const;
+  const link = { color: 'marca.areia', textDecoration: 'none', fontSize: 14, lineHeight: 1.4, width: 'fit-content', transition: 'color .2s', '&:hover': { color: 'marca.creme' } } as const;
+  const rede = { width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center', color: 'marca.creme', border: '1px solid rgba(246,242,236,.2)', transition: 'all .25s', '&:hover': { bgcolor: 'marca.creme', color: 'marca.marrom-950', borderColor: 'marca.creme' } } as const;
+  const coluna = (nome: string, itens: ReactNode) => (
+    <Stack component="nav" aria-label={nome} spacing={1.25} sx={{ minWidth: 0 }}>
+      <Typography sx={titulo}>{nome}</Typography>
+      {itens}
+    </Stack>
+  );
   return (
-    <Box component="footer" className="loja-grao" sx={{ mt: { xs: 12, sm: 16 }, bgcolor: 'marca.marrom-950', color: 'marca.areia', borderRadius: { sm: '20px 20px 0 0' } }}>
-      <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: { xs: 2, sm: 4 } }}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(3, 1fr)' }, gap: { xs: 2.5, md: 4 }, py: { xs: 5, sm: 6 }, borderBottom: 1, borderColor: 'rgba(246,242,236,.12)' }}>
-          {confianca.map(c => (
-            <Stack key={c.titulo} direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-              <Box sx={{ width: 48, height: 48, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'rgba(246,242,236,.08)', color: 'marca.creme', flexShrink: 0 }}>{c.icone}</Box>
-              <Box><Typography sx={{ color: 'marca.creme', fontWeight: 600 }}>{c.titulo}</Typography><Typography sx={{ fontSize: 14 }}>{c.texto}</Typography></Box>
+    <Box component="footer" className="loja-grao" sx={{ mt: { xs: 10, sm: 14 }, bgcolor: 'marca.marrom-950', color: 'marca.areia', borderRadius: { sm: '24px 24px 0 0' } }}>
+      <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: 'var(--loja-margem)' }}>
+        <Box sx={{ py: { xs: 5, sm: 6 }, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: '1.5fr 1fr 1fr 1.2fr' }, columnGap: { xs: 3, md: 6 }, rowGap: { xs: 4, md: 0 } }}>
+          <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, minWidth: 0 }}>
+            <Box component="img" src={identidade.logoClara.url} alt={identidade.nome} sx={{ height: 44, width: 'auto', display: 'block' }} />
+            {identidade.slogan && <Typography sx={{ ...estiloTitulo, mt: 1.75, color: 'marca.creme', fontSize: 20, lineHeight: 1.15 }}>{identidade.slogan}</Typography>}
+            <Typography sx={{ mt: 1, fontSize: 13.5, maxWidth: 320, lineHeight: 1.6 }}>Hering e John John originais, com estoque pronto em {cidade} (SC).</Typography>
+            <Stack direction="row" spacing={1} sx={{ mt: 2.5 }}>
+              {zap && <Box component="a" href={zap} target="_blank" rel="noopener" aria-label="WhatsApp da loja" sx={rede}><WhatsApp sx={{ fontSize: 19 }} /></Box>}
+              {insta && <Box component="a" href={insta} target="_blank" rel="noopener" aria-label={`Instagram @${loja?.instagram}`} sx={rede}><Instagram sx={{ fontSize: 19 }} /></Box>}
             </Stack>
-          ))}
-        </Box>
-        <Box sx={{ py: { xs: 6, sm: 8 }, display: 'grid', gap: 5, gridTemplateColumns: { md: '1.6fr 1fr 1fr' } }}>
-          <Box>
-            <Box component="img" src={identidade.logoClara.url} alt={identidade.nome} sx={{ height: 52, width: 'auto' }} />
-            {identidade.slogan && <Typography sx={{ ...estiloTitulo, mt: 2.5, color: 'marca.creme', fontSize: 26, lineHeight: 1.1 }}>{identidade.slogan}</Typography>}
-            <Typography sx={{ mt: 1.5, fontSize: 14, maxWidth: 380, lineHeight: 1.6 }}>Estoque pronto em {cidade} (SC). Monte sua sacola e envie pelo WhatsApp: uma pessoa da loja cuida do seu pedido.</Typography>
-            {loja && (
-              <Button href={linkWhatsApp(loja.whatsapp, mensagemLoja(identidade.nome))} target="_blank" rel="noopener" startIcon={<WhatsApp />} variant="contained" color="whatsapp" sx={{ mt: 3, borderRadius: 2.5, height: 48, px: 3 }}>
-                Falar com a loja
-              </Button>
-            )}
           </Box>
-          <Stack spacing={1.25}>
-            <Typography sx={titulo}>Comprar</Typography>
-            {LINKS.slice(0, 5).map(l => <LinkSimples key={l.href} href={l.href} sx={link}>{l.rotulo}</LinkSimples>)}
-          </Stack>
-          <Stack spacing={1.25}>
-            <Typography sx={titulo}>Atendimento</Typography>
-            {loja && <Box component="a" href={linkWhatsApp(loja.whatsapp, mensagemLoja(identidade.nome))} target="_blank" rel="noopener" sx={{ ...link, display: 'flex', gap: 1, alignItems: 'center' }}><WhatsApp sx={{ fontSize: 18 }} />WhatsApp da loja</Box>}
-            {loja?.instagram && <Box component="a" href={`https://instagram.com/${loja.instagram}`} target="_blank" rel="noopener" sx={{ ...link, display: 'flex', gap: 1, alignItems: 'center' }}><Instagram sx={{ fontSize: 18 }} />@{loja.instagram}</Box>}
+          {coluna('Comprar', LINKS.map(l => <LinkSimples key={l.href} href={l.href} sx={link}>{l.rotulo}</LinkSimples>))}
+          {coluna('Ajuda', <>
+            <LinkSimples href="/minha-conta" sx={link}>Minha conta</LinkSimples>
+            <LinkSimples href="/minha-conta/favoritos" sx={link}>Favoritos</LinkSimples>
+            <LinkSimples href="/sacola" sx={link}>Sacola</LinkSimples>
             <LinkSimples href="/trocas" sx={link}>Trocas e devoluções</LinkSimples>
-          </Stack>
+          </>)}
+          <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, minWidth: 0 }}>
+            {coluna('Atendimento', <>
+              <Typography sx={{ fontSize: 14, lineHeight: 1.5 }}>De pessoa para pessoa, pelo WhatsApp.{horario ? <><br />{horario}</> : null}</Typography>
+              {zap && (
+                <Box component="a" href={zap} target="_blank" rel="noopener" sx={{ mt: 0.5, display: 'inline-flex', alignItems: 'center', gap: 1, width: 'fit-content', height: 42, px: 2, borderRadius: 999, bgcolor: 'whatsapp.main', color: '#fff', fontSize: 14, fontWeight: 600, textDecoration: 'none', transition: 'background-color .2s', '&:hover': { bgcolor: 'whatsapp.dark' } }}>
+                  <WhatsApp sx={{ fontSize: 18 }} />Falar com a loja
+                </Box>
+              )}
+              {insta && <Box component="a" href={insta} target="_blank" rel="noopener" sx={link}>@{loja?.instagram}</Box>}
+            </>)}
+          </Box>
         </Box>
-      </Box>
-      <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: { xs: 2, sm: 4 }, pb: 4 }}>
-        <RodapeLegal escuro />
-        <Typography sx={{ mt: 1.5, fontSize: 12, color: 'marca.areia' }}>© {new Date().getFullYear()} {identidade.nome} · {cidade} (SC)</Typography>
+        <RodapeLegal escuro linha copyright={`© ${new Date().getFullYear()} ${identidade.nome}`} />
       </Box>
     </Box>
   );

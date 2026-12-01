@@ -50,7 +50,7 @@ export function Trilho({ itens, rotulo, larguras = { xs: '72%', sm: '42%', md: '
   return (
     <Box role="region" aria-roledescription="carrossel" aria-label={rotulo} sx={{ minWidth: 0 }}>
       {cabecalho ? cabecalho(setas) : <Stack direction="row" sx={{ justifyContent: 'flex-end', mb: 2 }}>{setas}</Stack>}
-      <Box ref={t.ref} sx={{ overflow: 'hidden', ...(sangrar ? { mx: { xs: -2, sm: -4, lg: 0 }, px: { xs: 2, sm: 4, lg: 0 } } : {}) }}>
+      <Box ref={t.ref} sx={{ overflow: 'hidden', ...(sangrar ? { mx: { xs: 'calc(var(--loja-margem) * -1)', lg: 0 }, px: { xs: 'var(--loja-margem)', lg: 0 } } : {}) }}>
         <Box sx={{ display: 'flex', touchAction: 'pan-y pinch-zoom', ml: { xs: `-${espaco.xs}px`, sm: gap(espaco.sm && -espaco.sm), lg: gap(espaco.lg && -espaco.lg) } }}>
           {itens.map(i => (
             <Box key={i.chave} sx={{ flex: '0 0 auto', minWidth: 0, width: larguras, pl: { xs: gap(espaco.xs), sm: gap(espaco.sm), lg: gap(espaco.lg) } }}>{i.no}</Box>

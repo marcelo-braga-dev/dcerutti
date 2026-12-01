@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Avatar, Badge, Box, Button, Card, CardActionArea, CardContent, Chip, LinearProgress, Link, Stack, Typography } from '@mui/material';
 import { AutoAwesome, Check, EmojiEvents, Insights, PersonAdd, PointOfSale, ReceiptLong, Timeline } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
@@ -9,10 +9,11 @@ import { brl } from '@/lib/dinheiro';
 import { formatarTelefone } from '@/lib/telefone';
 import { valoresDoPedido } from '@/lib/pedido';
 import { tempoDesde } from '@/lib/atividade';
-import { linkCompartilharWhatsApp, linkWhatsApp, mensagemContato, mensagemConvite } from '@/lib/whatsapp';
+import { linkWhatsApp, mensagemContato } from '@/lib/whatsapp';
 import { nomeDaLoja } from '@/lib/loja';
 import { corDaMeta } from '@/lib/metas';
 import { GraficoMes, type PontoDia } from '@/Components/painel/GraficoMes';
+import { ConviteCliente } from '@/Components/painel/ConviteCliente';
 import type { ResumoPedido } from '@/types/pedido';
 
 type Linha = { id: string; nome: string; clientes: number; meta: number; valor: number; n: number; numero: { apelido: string; telefone: string } | null };
@@ -44,26 +45,6 @@ function Numero({ icone, rotulo, valor, detalhe, href, alerta }: { icone: ReactN
     </CardContent>
   );
   return <Card sx={{ borderColor: alerta ? 'rgba(227,38,27,.3)' : 'divider', borderRadius: 4 }}>{href ? <CardActionArea href={href}>{corpo}</CardActionArea> : corpo}</Card>;
-}
-
-function Convite({ link, nome }: { link: string; nome: string }) {
-  const [copiado, setCopiado] = useState(false);
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(link); } catch { prompt('Copie seu link:', link); }
-    setCopiado(true);
-    setTimeout(() => setCopiado(false), 2000);
-  };
-  return (
-    <Box sx={{ bgcolor: 'marca.bege', p: 2.5, borderRadius: 3, display: 'grid', gap: 1.5 }}>
-      <Typography variant="overline" color="secondary">Seu link de convite</Typography>
-      <Typography variant="body2" color="text.secondary">Quem se cadastrar por este link fica vinculado a você e os pedidos chegam no seu WhatsApp.</Typography>
-      <Box component="code" sx={{ fontSize: 13, bgcolor: 'background.paper', px: 1.5, py: 1, wordBreak: 'break-all', borderRadius: 1 }}>{link}</Box>
-      <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-        <Button variant="contained" size="small" onClick={copiar}>{copiado ? 'Link copiado ✓' : 'Copiar link'}</Button>
-        <Button variant="contained" color="success" size="small" href={linkCompartilharWhatsApp(mensagemConvite(nome, link))} target="_blank" rel="noopener" data-acao="convite">Enviar no WhatsApp</Button>
-      </Stack>
-    </Box>
-  );
 }
 
 /** Início do painel (src/app/(painel)/painel/page.tsx). */
@@ -189,7 +170,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
         )}
 
         <Stack sx={{ gap: 3 }}>
-          {linkConvite && <Convite link={linkConvite} nome={u.nome} />}
+          {linkConvite && <ConviteCliente base={linkConvite.split('?')[0]} eu={{ id: u.id, nome: u.nome }} />}
           {interessados && (
             <Card><CardContent>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>

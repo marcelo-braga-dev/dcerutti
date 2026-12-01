@@ -1,10 +1,11 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Box, Button, Card, Link, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, IconButton, InputAdornment, Link, Paper, Stack, TextField, Typography } from '@mui/material';
+import { ArrowForward, Search } from '@mui/icons-material';
 
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Vazio, BotaoNovo, Pessoa } from '@/Components/ui/Basicos';
-import { LinhaFiltro, PainelFiltros } from '@/Components/ui/Filtros';
+import { SeletorFiltro } from '@/Components/ui/Filtros';
 import { comFiltros } from '@/lib/url';
 import { formatarData, formatarDataHora } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
@@ -12,21 +13,23 @@ import { tempoDesde } from '@/lib/atividade';
 import { linkWhatsApp } from '@/lib/whatsapp';
 import { nomeDaLoja } from '@/lib/loja';
 import { BotaoSacola } from '@/Components/painel/cliente/SacolaCliente';
+import { ConviteCliente } from '@/Components/painel/ConviteCliente';
 
 type Cliente = {
   id: string; nome: string; telefone: string; cidade: string | null; temConta: boolean; sacola: boolean; ultimoAcessoEm: string | null; pendentes: number;
   vendedor: { id: string; nome: string }; comprado: number | null; ultimaCompra: string | null;
 };
 type Filtros = Record<'q' | 'vendedor' | 'compra' | 'acesso' | 'recentes' | 'sacola' | 'ordem' | 'ver', string | null>;
-type Props = { clientes: Cliente[]; total: number; pagina: number; agrupar: boolean; filtros: Filtros; vendedores: { id: string; nome: string; ativo: boolean; n: number }[] };
+type Props = { clientes: Cliente[]; total: number; pagina: number; agrupar: boolean; filtros: Filtros; vendedores: { id: string; nome: string; ativo: boolean; n: number }[]; linkCadastro: string };
 
 const COMPRAS = [['nunca', 'Nunca compraram'], ['recente', 'Compraram em 30 dias'], ['parada', 'Sem comprar há 90 dias']] as const;
 const ORDENS = [['nome', 'Nome'], ['total', 'Total comprado'], ['compra', 'Última compra'], ['acesso', 'Último acesso']] as const;
 const COLUNAS = { lg: 'minmax(0,2fr) minmax(0,1fr) 7rem 7rem 7rem 22rem' };
 
 /** Porta de src/app/(painel)/painel/clientes/page.tsx. */
-export default function Clientes({ clientes, total, pagina, agrupar, filtros, vendedores }: Props) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+export default function Clientes({ clientes, total, pagina, agrupar, filtros, vendedores, linkCadastro }: Props) {
+  const usuario = usePage().props.usuario;
+  const gestor = usuario?.papel === 'gestor';
   const [busca, setBusca] = useState(filtros.q ?? '');
   const url = (mudar: Record<string, string | null>) => comFiltros('/painel/clientes', filtros, mudar);
   const algumFiltro = Object.entries(filtros).some(([k, v]) => v && k !== 'ordem' && k !== 'ver');
@@ -39,29 +42,31 @@ export default function Clientes({ clientes, total, pagina, agrupar, filtros, ve
       <CabecalhoPagina sobre={`${total} ${total === 1 ? 'cliente' : 'clientes'}${vendedorAtual ? ` de ${vendedorAtual.nome}` : ''}`}
         titulo={gestor ? (vendedorAtual ? `Clientes de ${vendedorAtual.nome.split(' ')[0]}` : 'Todos os clientes') : 'Meus clientes'}
         acoes={<>
+          <Box component="form" onSubmit={e => { e.preventDefault(); router.get(url({ q: busca.trim() || null })); }} sx={{ width: { xs: '100%', sm: 420 } }}>
+            <TextField size="small" fullWidth value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por nome, WhatsApp, CPF, cidade ou endereço"
+              slotProps={{ htmlInput: { 'aria-label': 'Buscar cliente' }, input: { startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment>, endAdornment: <InputAdornment position="end"><IconButton type="submit" size="small" aria-label="Buscar"><ArrowForward fontSize="small" /></IconButton></InputAdornment>, sx: { height: 44, bgcolor: 'background.paper' } } }} />
+          </Box>
           {vendedorAtual && <Button variant="outlined" href={`/painel/vendedores/${vendedorAtual.id}`}>Perfil de {vendedorAtual.nome.split(' ')[0]}</Button>}
           <BotaoNovo href="/painel/clientes/novo">Novo cliente</BotaoNovo>
         </>} />
-      <Box component="form" onSubmit={e => { e.preventDefault(); router.get(url({ q: busca.trim() || null })); }} sx={{ display: 'flex', gap: 1, mb: 2, maxWidth: 560 }}>
-        <TextField value={busca} onChange={e => setBusca(e.target.value)} placeholder="Nome, WhatsApp, CPF, cidade ou endereço" aria-label="Buscar cliente" />
-        <Button type="submit" variant="contained">Buscar</Button>
-      </Box>
-      <PainelFiltros limpar={algumFiltro ? '/painel/clientes' : null}>
-        {gestor && <LinhaFiltro rotulo="Vendedor" opcoes={[
+      <ConviteCliente base={linkCadastro} eu={gestor || !usuario ? null : { id: usuario.id, nome: usuario.nome }} vendedoras={gestor ? vendedores.filter(v => v.ativo).map(v => ({ id: v.id, nome: v.nome })) : undefined} />
+      <Paper variant="outlined" sx={{ p: 1.5, mb: 2, display: 'flex', flexWrap: 'wrap', gap: 1.25, alignItems: 'center' }}>
+        {gestor && <SeletorFiltro rotulo="Vendedor" largura={170} opcoes={[
           { rotulo: 'Todos', href: url({ vendedor: null }), ativo: !filtros.vendedor, n: vendedores.reduce((a, v) => a + v.n, 0) },
           ...vendedores.map(v => ({ rotulo: v.nome.split(' ')[0] + (v.ativo ? '' : ' (inativo)'), href: url({ vendedor: v.id, ver: null }), ativo: filtros.vendedor === v.id, n: v.n })),
         ]} />}
-        <LinhaFiltro rotulo="Compras" opcoes={[{ rotulo: 'Todas as clientes', href: url({ compra: null }), ativo: !filtros.compra }, ...COMPRAS.map(([k, r]) => ({ rotulo: r, href: url({ compra: k }), ativo: filtros.compra === k }))]} />
-        <LinhaFiltro rotulo="Na loja" opcoes={[
+        <SeletorFiltro rotulo="Compras" opcoes={[{ rotulo: 'Todas as clientes', href: url({ compra: null }), ativo: !filtros.compra }, ...COMPRAS.map(([k, r]) => ({ rotulo: r, href: url({ compra: k }), ativo: filtros.compra === k }))]} />
+        <SeletorFiltro rotulo="Na loja" opcoes={[
           { rotulo: 'Com e sem acesso', href: url({ acesso: null, recentes: null, sacola: null }), ativo: !filtros.acesso && !filtros.recentes && !filtros.sacola },
           { rotulo: 'Com acesso à loja', href: url({ acesso: 'com', recentes: null, sacola: null }), ativo: filtros.acesso === 'com' && !filtros.recentes && !filtros.sacola },
           { rotulo: 'Sem acesso à loja', href: url({ acesso: 'sem', recentes: null, sacola: null }), ativo: filtros.acesso === 'sem' },
           { rotulo: 'Acessaram em 7 dias', href: url({ acesso: null, recentes: '1', sacola: null }), ativo: !!filtros.recentes && !filtros.sacola },
           { rotulo: 'Com sacola aberta', href: url({ acesso: null, recentes: null, sacola: '1' }), ativo: !!filtros.sacola },
         ]} />
-        <LinhaFiltro rotulo="Ordenar por" opcoes={ORDENS.map(([k, r]) => ({ rotulo: r, href: url({ ordem: k === 'nome' ? null : k }), ativo: (filtros.ordem ?? 'nome') === k }))} />
-        {gestor && !filtros.vendedor && <LinhaFiltro rotulo="Mostrar" opcoes={[{ rotulo: 'Lista única', href: url({ ver: null }), ativo: !agrupar }, { rotulo: 'Agrupada por vendedor', href: url({ ver: 'vendedor' }), ativo: agrupar }]} />}
-      </PainelFiltros>
+        <SeletorFiltro rotulo="Ordenar por" largura={160} opcoes={ORDENS.map(([k, r]) => ({ rotulo: r, href: url({ ordem: k === 'nome' ? null : k }), ativo: (filtros.ordem ?? 'nome') === k }))} />
+        {gestor && !filtros.vendedor && <SeletorFiltro rotulo="Mostrar" largura={200} opcoes={[{ rotulo: 'Lista única', href: url({ ver: null }), ativo: !agrupar }, { rotulo: 'Agrupada por vendedor', href: url({ ver: 'vendedor' }), ativo: agrupar }]} />}
+        {algumFiltro && <Button href="/painel/clientes" size="small" sx={{ ml: 'auto' }}>Limpar filtros</Button>}
+      </Paper>
 
       {clientes.length === 0 ? <Vazio>{algumFiltro ? 'Nenhum cliente com esses filtros.' : 'Nenhum cliente cadastrado ainda.'}</Vazio> : (
         <Stack sx={{ gap: 3 }}>

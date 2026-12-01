@@ -43,6 +43,8 @@ class NotificacaoController extends Controller
             ]),
             'total' => (clone $base)->count(),
             'naoLidas' => Notificacao::query()->where('usuarioId', $u->id)->whereNull('lidaEm')->count(),
+            // Quantas de cada tipo (respeitando "só não lidas"), para o filtro mostrar onde há o quê.
+            'porTipo' => Notificacao::query()->where('usuarioId', $u->id)->when($naoLidas, fn ($q) => $q->whereNull('lidaEm'))->selectRaw('tipo, count(*) as n')->groupBy('tipo')->pluck('n', 'tipo'),
             'filtros' => ['tipo' => $tipo, 'naoLidas' => $naoLidas, 'pagina' => $pagina],
             'preferencias' => self::preferencias($u->preferenciasNotificacao),
         ]);

@@ -81,6 +81,8 @@ class ClienteController extends Controller
                 'q' => $q ?: null, 'vendedor' => $f['vendedor'], 'compra' => $f['compra'], 'acesso' => $f['acesso'], 'recentes' => $f['recentes'] ? '1' : null,
                 'sacola' => $f['sacola'] ? '1' : null, 'ordem' => $f['ordem'] === 'nome' ? null : $f['ordem'], 'ver' => $agrupar ? 'vendedor' : null,
             ],
+            // Link de convite (docs/31): /cadastro?v=<vendedora>; a cliente que se cadastra por ele fica com quem convidou.
+            'linkCadastro' => rtrim((string) config('app.url'), '/').'/cadastro',
             'vendedores' => $vendedores->filter(fn ($v) => $v->ativo || isset($porVendedor[$v->id]))->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name, 'ativo' => $v->ativo, 'n' => (int) ($porVendedor[$v->id] ?? 0)])->values()->all(),
         ]);
     }

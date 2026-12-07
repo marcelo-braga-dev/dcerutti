@@ -10,7 +10,8 @@ export type Acao =
   | 'numero_cadastrado' | 'numero_vinculado' | 'numero_desvinculado'
   | 'atendimento_criado' | 'atendimento_contato' | 'atendimento_fechado' | 'atendimento_encaminhado' | 'peca_enviada' | 'pos_venda_feito'
   | 'caixa_aberto' | 'caixa_fechado' | 'caixa_movimento' | 'desconto_autorizado'
-  | 'funcao_alterada' | 'produto_criado' | 'produto_editado' | 'preco_alterado' | 'estoque_ajustado' | 'cupom_criado' | 'cupom_editado' | 'cupom_apagado' | 'planilha_importada';
+  | 'funcao_alterada' | 'produto_criado' | 'produto_editado' | 'preco_alterado' | 'estoque_ajustado' | 'cupom_criado' | 'cupom_editado' | 'cupom_apagado' | 'planilha_importada'
+  | 'promocao_criada' | 'promocao_encerrada' | 'reajuste_aplicado';
 
 export type Grupo = 'acesso' | 'clientes' | 'pedidos' | 'contatos' | 'vendas' | 'catalogo';
 
@@ -54,6 +55,9 @@ export const ACOES: Record<Acao, { rotulo: string; grupo: Grupo }> = {
   cupom_editado: { rotulo: 'Alterou cupom', grupo: 'catalogo' },
   cupom_apagado: { rotulo: 'Apagou cupom', grupo: 'catalogo' },
   planilha_importada: { rotulo: 'Importou planilha', grupo: 'catalogo' },
+  promocao_criada: { rotulo: 'Criou promoção', grupo: 'catalogo' },
+  promocao_encerrada: { rotulo: 'Encerrou promoção', grupo: 'catalogo' },
+  reajuste_aplicado: { rotulo: 'Reajustou preços', grupo: 'catalogo' },
 };
 
 export const ehAcao = (v: unknown): v is Acao => typeof v === 'string' && v in ACOES;

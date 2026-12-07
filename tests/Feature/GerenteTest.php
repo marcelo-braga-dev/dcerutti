@@ -6,6 +6,7 @@ use App\Models\AtividadeEquipe;
 use App\Models\Cliente;
 use App\Models\Cupom;
 use App\Models\Custo;
+use App\Models\HistoricoPreco;
 use App\Models\Marca;
 use App\Models\Notificacao;
 use App\Models\Produto;
@@ -214,6 +215,8 @@ class GerenteTest extends TestCase
         $this->assertStringContainsString('100,00', $registro->descricao);
         $this->assertStringContainsString('40,00', $registro->descricao);
         $this->assertSame(0, $alertas()->count());
+        $h = HistoricoPreco::query()->where('produtoId', $p->id)->latest('id')->first();
+        $this->assertSame([100.0, 40.0, 100.0, 'painel', $this->gerente->id], [(float) $h->precoDe, (float) $h->precoPara, (float) $h->precoCheioPara, $h->origem->value, $h->usuarioId]);
 
         // 39: abaixo do custo. Só a gestora recebe; o gerente nunca.
         $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '39']))->assertSessionHasNoErrors();

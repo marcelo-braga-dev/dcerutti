@@ -4,12 +4,16 @@ namespace App\Http\Controllers\Painel;
 
 use App\Enums\AcaoEquipe;
 use App\Enums\MotivoEstoque;
+use App\Enums\OrigemPreco;
+use App\Enums\SituacaoItemPromocao;
+use App\Enums\StatusPromocao;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Custo;
 use App\Models\Marca;
 use App\Models\MovimentoEstoque;
 use App\Models\Produto;
+use App\Models\PromocaoItem;
 use App\Models\User;
 use App\Models\Variante;
 use App\Services\AlertaDePreco;
@@ -17,6 +21,8 @@ use App\Services\Arquivos;
 use App\Services\Catalogo;
 use App\Services\Equipe;
 use App\Services\Estoque;
+use App\Services\HistoricoDePreco;
+use App\Services\Promocoes;
 use App\Support\Dinheiro;
 use App\Support\Pecas;
 use Closure;
@@ -120,8 +126,20 @@ class ProdutoController extends Controller
             'movimentos' => $movimentos->map(fn ($m) => [
                 'id' => $m->id, 'delta' => $m->delta, 'motivo' => $m->motivo->value, 'observacao' => $m->observacao, 'tamanho' => $tamanhoDe[$m->varianteId] ?? '', 'criadoEm' => $m->criadoEm->toIso8601String(), 'usuario' => $m->usuario?->name,
             ])->all(),
+            'historicoPreco' => HistoricoDePreco::doProduto($p->id),
+            'promocao' => self::promocaoAtual($p->id),
             ...$this->listas(),
         ]);
+    }
+
+    /** A promoção agendada ou ativa em que a peça está, para o aviso na ficha. @return array{id: int, nome: string, ativa: bool, inicio: string, fim: ?string}|null */
+    private static function promocaoAtual(int $id): ?array
+    {
+        $i = PromocaoItem::query()->where('produtoId', $id)->whereIn('situacao', [SituacaoItemPromocao::Pendente, SituacaoItemPromocao::Aplicado])
+            ->whereHas('promocao', fn ($q) => $q->whereIn('status', [StatusPromocao::Agendada, StatusPromocao::Ativa]))->with('promocao')->first();
+
+        return $i ? ['id' => $i->promocao->id, 'nome' => $i->promocao->nome, 'ativa' => $i->promocao->status === StatusPromocao::Ativa,
+            'inicio' => Promocoes::dataHora($i->promocao->inicioEm), 'fim' => $i->promocao->fimEm ? Promocoes::dataHora($i->promocao->fimEm) : null] : null;
     }
 
     public function store(Request $request): RedirectResponse
@@ -266,6 +284,7 @@ class ProdutoController extends Controller
         $preco = (float) $dados['preco'];
         $cheio = (float) $dados['precoCheio'];
         $nome = "{$dados['referencia']} · {$dados['nome']}";
+        HistoricoDePreco::registrar([['produtoId' => $id, 'de' => $precoAntes, 'para' => [$preco, $cheio]]], OrigemPreco::Painel, $u->id);
         if ($precoAntes === null) {
             $this->equipe->registrar($u->id, AcaoEquipe::ProdutoCriado->value, ['descricao' => $nome, 'valor' => $preco]);
             $this->alertaDePreco->conferir([$id], $u);

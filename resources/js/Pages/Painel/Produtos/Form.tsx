@@ -22,6 +22,8 @@ type Produto = {
 type Props = {
   produto: Produto | null; marcas: { id: number; nome: string }[]; categorias: { id: number; nome: string }[];
   movimentos?: { id: number; delta: number; motivo: 'entrada' | 'ajuste' | 'venda' | 'estorno'; observacao: string | null; tamanho: string; criadoEm: string; usuario: string | null }[];
+  historicoPreco?: { em: string; de: string | null; para: string; origem: string; quem: string | null; promocao: { id: number; nome: string } | null }[];
+  promocao?: { id: number; nome: string; ativa: boolean; inicio: string; fim: string | null } | null;
 };
 
 const MOTIVOS = { entrada: 'Entrada', ajuste: 'Ajuste', venda: 'Venda', estorno: 'Venda desfeita' } as const;
@@ -44,7 +46,7 @@ function Secao({ numero, icone, titulo, descricao, children }: { numero: number;
  * Cadastro e edição de produto (src/components/painel/form-produto.tsx e src/app/(painel)/painel/produtos/[id]/page.tsx).
  * O gerente usa a mesma tela sem custo, lucro e margem (o servidor nem manda o custo) e sem excluir o produto.
  */
-export default function FormProduto({ produto: p, marcas, categorias, movimentos = [] }: Props) {
+export default function FormProduto({ produto: p, marcas, categorias, movimentos = [], historicoPreco = [], promocao = null }: Props) {
   const { flash, errors: errosDaPagina, usuario } = usePage().props as unknown as { flash: { sucesso?: string | null; erro?: string | null }; errors: Record<string, string>; usuario: { permissoes: { custo: boolean; verTudo: boolean } } };
   const verCusto = usuario.permissoes.custo;
   const form = useForm({
@@ -145,6 +147,13 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
           </Secao>
 
           <Secao numero={3} icone={<Paid fontSize="small" />} titulo="Preço" descricao="Preço cheio maior que o de venda vira promoção.">
+            {promocao && (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                {promocao.ativa ? 'Em promoção' : 'Vai entrar na promoção'} <Link href={`/painel/promocoes/${promocao.id}`}>{promocao.nome}</Link>
+                {promocao.ativa ? (promocao.fim ? ` até ${promocao.fim}: no fim, o preço volta sozinho.` : ' (sem data de fim).') : ` em ${promocao.inicio}.`}
+                {promocao.ativa && ' Se mudar o preço aqui, o fim da promoção não mexe nesta peça.'}
+              </Alert>
+            )}
             <Box sx={{ display: 'grid', gridTemplateColumns: { sm: verCusto ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' }, gap: 2 }}>
               {dinheiro('preco', 'Preço de venda *')}
               {dinheiro('precoCheio', 'Preço cheio (de)', desconto > 0 ? <Chip size="small" color="imperdivel" label={`−${desconto}%`} /> : undefined)}
@@ -226,13 +235,13 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
         </Paper>
       </Box>
 
-      {p && <EstoqueDoProduto produto={p} movimentos={movimentos} podeExcluir={usuario.permissoes.verTudo} />}
+      {p && <EstoqueDoProduto produto={p} movimentos={movimentos} historicoPreco={historicoPreco} podeExcluir={usuario.permissoes.verTudo} />}
     </PainelLayout>
   );
 }
 
 /** Tamanhos, estoque, histórico e exclusão (só na edição). */
-function EstoqueDoProduto({ produto: p, movimentos, podeExcluir }: { produto: Produto; movimentos: NonNullable<Props['movimentos']>; podeExcluir: boolean }) {
+function EstoqueDoProduto({ produto: p, movimentos, historicoPreco, podeExcluir }: { produto: Produto; movimentos: NonNullable<Props['movimentos']>; historicoPreco: NonNullable<Props['historicoPreco']>; podeExcluir: boolean }) {
   const mov = useForm({ varianteId: '', tipo: 'entrada', quantidade: '', observacao: '' });
   const tam = useForm({ tamanho: '', estoque: '0', codigoInterno: '', ean: '' });
   const em = mov.errors as Record<string, string>;
@@ -306,6 +315,22 @@ function EstoqueDoProduto({ produto: p, movimentos, podeExcluir }: { produto: Pr
                     {` · Tam. ${m.tamanho} · ${MOTIVOS[m.motivo]}`}{m.observacao && <Box component="span" sx={{ color: 'text.secondary' }}>{` · ${m.observacao}`}</Box>}
                   </span>
                   <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarDataHora(m.criadoEm)}{m.usuario && <><br />{m.usuario.split(' ')[0]}</>}</Typography>
+                </Stack>
+              ))}
+            </Stack>
+          )}
+        </CardContent></Card>
+        <Card><CardContent>
+          <Typography variant="h6" sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}><Paid color="secondary" />Histórico de preço</Typography>
+          {historicoPreco.length === 0 ? <Typography variant="body2" color="text.secondary">Sem mudanças de preço registradas.</Typography> : (
+            <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} sx={{ maxHeight: 260, overflowY: 'auto' }}>
+              {historicoPreco.map((h, i) => (
+                <Stack key={`${h.em}-${i}`} direction="row" sx={{ py: 1, justifyContent: 'space-between', gap: 1.5, fontSize: 14 }}>
+                  <span>
+                    {h.de ? <><Box component="span" sx={{ color: 'text.secondary' }}>{h.de}</Box> → </> : 'Cadastro: '}<strong>{h.para}</strong>
+                    <Box component="span" sx={{ color: 'text.secondary' }}> · {h.promocao ? <>{h.origem} <Link href={`/painel/promocoes/${h.promocao.id}`}>{h.promocao.nome}</Link></> : h.origem}</Box>
+                  </span>
+                  <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{formatarDataHora(h.em)}{h.quem && <><br />{h.quem.split(' ')[0]}</>}</Typography>
                 </Stack>
               ))}
             </Stack>

@@ -6,6 +6,7 @@ use App\Services\ImportacaoEstoque;
 use App\Services\Manutencao;
 use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pagamentos\Modo;
+use App\Services\Promocoes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -36,6 +37,13 @@ Artisan::command('sacolas:avisar', function (Manutencao $m) {
 })->purpose('Avisa a vendedora das sacolas paradas há o tempo de Configurações');
 
 Schedule::command('sacolas:avisar')->everyFifteenMinutes()->withoutOverlapping();
+
+/** Promoções agendadas (docs/06): liga as que chegaram ao início e volta os preços das que chegaram ao fim. */
+Artisan::command('promocoes:agenda', function (Promocoes $promocoes) {
+    $this->info(json_encode($promocoes->rodarAgenda()));
+})->purpose('Liga e encerra as promoções agendadas');
+
+Schedule::command('promocoes:agenda')->everyMinute()->withoutOverlapping();
 
 /** Importa a planilha de estoque (.xlsx do sistema da loja), o mesmo que Produtos → Importar estoque (docs/25). */
 Artisan::command('estoque:importar {arquivo} {--confirmar : Grava (sem isto, só mostra o que faria)}', function (ImportacaoEstoque $imp, Config $config) {

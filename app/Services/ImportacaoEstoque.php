@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OrigemPreco;
 use App\Models\Categoria;
 use App\Models\ImportacaoEstoque as Registro;
 use App\Models\Marca;
@@ -358,14 +359,20 @@ class ImportacaoEstoque
                     Variante::query()->where('codigoInterno', $v['codigoInterno'])->whereKeyNot($v['id'])->update(['codigoInterno' => null]);
                 }
             }
+            $precosAntes = Produto::query()->whereIn('id', array_column($p['produtosMudados'], 'id'))->get(['id', 'preco', 'precoCheio'])->keyBy('id');
+            $mudancasDePreco = [];
             foreach ($p['produtosMudados'] as $m) {
                 $dados = $m['dados'];
+                if ((array_key_exists('preco', $dados) || array_key_exists('precoCheio', $dados)) && ($antes = $precosAntes[$m['id']] ?? null)) {
+                    $mudancasDePreco[] = ['produtoId' => $m['id'], 'de' => [(float) $antes->preco, (float) $antes->precoCheio], 'para' => [(float) ($dados['preco'] ?? $antes->preco), (float) ($dados['precoCheio'] ?? $antes->precoCheio)]];
+                }
                 if (isset($dados['marca'])) {
                     $dados['marcaId'] = $marcas[self::chave($dados['marca'])];
                     unset($dados['marca']);
                 }
                 Produto::query()->whereKey($m['id'])->update($dados);
             }
+            HistoricoDePreco::registrar($mudancasDePreco, OrigemPreco::Planilha, $usuarioId);
             foreach ($p['variantesMudadas'] as $v) {
                 Variante::query()->whereKey($v['id'])->update(array_filter(['estoque' => $v['para'], 'codigoInterno' => $v['codigoInterno'] ?? null], fn ($x) => $x !== null) + (array_key_exists('ean', $v) ? ['ean' => $v['ean']] : []));
                 if ($v['para'] !== $v['de']) {

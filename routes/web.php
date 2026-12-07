@@ -39,6 +39,7 @@ use App\Http\Controllers\Painel\PedidoController;
 use App\Http\Controllers\Painel\PerfilController;
 use App\Http\Controllers\Painel\PosVendaController;
 use App\Http\Controllers\Painel\ProdutoController;
+use App\Http\Controllers\Painel\PromocaoController;
 use App\Http\Controllers\Painel\ResultadosController;
 use App\Http\Controllers\Painel\RodizioController;
 use App\Http\Controllers\Painel\SugestaoController;
@@ -300,6 +301,12 @@ Route::middleware(['auth', 'papel:gerente,gestor'])->group(function () {
     Route::put('/painel/cupons/{id}', [CupomController::class, 'update'])->whereNumber('id');
     Route::post('/painel/cupons/{id}/ativo', [CupomController::class, 'alternar'])->whereNumber('id');
     Route::delete('/painel/cupons/{id}', [CupomController::class, 'destroy'])->whereNumber('id');
+    Route::get('/painel/promocoes', [PromocaoController::class, 'index'])->name('painel.promocoes');
+    Route::get('/painel/promocoes/nova', [PromocaoController::class, 'create'])->name('painel.promocoes.nova');
+    Route::post('/painel/promocoes/previa', [PromocaoController::class, 'previa']);
+    Route::post('/painel/promocoes', [PromocaoController::class, 'store']);
+    Route::get('/painel/promocoes/{id}', [PromocaoController::class, 'show'])->whereNumber('id')->name('painel.promocoes.show');
+    Route::post('/painel/promocoes/{id}/encerrar', [PromocaoController::class, 'encerrar'])->whereNumber('id');
 });
 
 // ---------- Gestão (só o gestor) ----------

@@ -44,4 +44,7 @@ enum AcaoEquipe: string
     case CupomEditado = 'cupom_editado';
     case CupomApagado = 'cupom_apagado';
     case PlanilhaImportada = 'planilha_importada';
+    case PromocaoCriada = 'promocao_criada';
+    case PromocaoEncerrada = 'promocao_encerrada';
+    case ReajusteAplicado = 'reajuste_aplicado';
 }

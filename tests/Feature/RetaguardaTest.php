@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Controllers\Publico\PedidoController;
 use App\Models\Atividade;
 use App\Models\AtividadeEquipe;
+use App\Models\HistoricoPreco;
 use App\Models\Cliente;
 use App\Models\ImportacaoEstoque as Registro;
 use App\Models\Meta;
@@ -254,6 +255,8 @@ class RetaguardaTest extends TestCase
         $this->assertSame([7, 119.9, 119.9], [$e->variantes->first()->estoque, (float) $e->preco, (float) $e->precoCheio]);
         $this->assertSame(7, (int) MovimentoEstoque::query()->where('varianteId', $existente['v']['M'])->sum('delta'));
         $this->assertSame(1, Registro::query()->count());
+        $h = HistoricoPreco::query()->where('produtoId', $e->id)->sole();
+        $this->assertSame([100.0, 119.9, 'planilha'], [(float) $h->precoDe, (float) $h->precoPara, $h->origem->value]);
         $this->assertSame('estoque.xlsx · 1 novos, 1 preços, 1 estoques', AtividadeEquipe::query()->where('tipo', 'planilha_importada')->where('usuarioId', $this->gestora->id)->value('descricao'));
         $this->assertSame("Preço abaixo do custo: {$existente['ref']}", Notificacao::query()->where('usuarioId', $this->gestora->id)->where('tipo', 'preco_abaixo_custo')->value('titulo'));
         $this->assertSame('Garra', $this->lida()->get('fornecedores')['GARRA JEANS']['marca']);

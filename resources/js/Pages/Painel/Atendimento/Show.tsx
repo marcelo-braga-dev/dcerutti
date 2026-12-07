@@ -14,6 +14,7 @@ import { getJson, postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
 import { linkWhatsApp, mensagemDoVendedor, type ItemMensagem } from '@/lib/whatsapp';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
+import type { UsuarioLogado } from '@/types/inertia';
 
 type Peca = { id: number; varianteId: number; quantidade: number; nome: string; referencia: string; tamanho: string; preco: number; imagem: string | null; disponivel: number; tamanhos: string[] };
 type Props = {
@@ -25,8 +26,8 @@ const ROTULO_REGISTRO: Record<string, string> = { nota: 'Nota', contato_whatsapp
 
 /** O atendimento: falar com a cliente, as peças, o histórico, o próximo passo e a gestão (porta de painel/atendimento/[id]). */
 export default function Atendimento({ atendimento: a, pedido, meuNumero, respostas, vendedores, loja }: Props) {
-  const { usuario, flash, errors } = usePage().props as unknown as { usuario: { nome: string; papel: string }; flash: { sucesso: string | null }; errors: Record<string, string> };
-  const gestor = usuario.papel === 'gestor';
+  const { usuario, flash, errors } = usePage().props as unknown as { usuario: UsuarioLogado; flash: { sucesso: string | null }; errors: Record<string, string> };
+  const gestor = usuario.permissoes.verTudo;
   const aberto = !a.fechadoEm;
   const emAndamento = aberto && !a.pedidoId;
   const peca = a.pecas[0];

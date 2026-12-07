@@ -28,7 +28,7 @@ export default function Vitrines({ lista, contagem, emUso, status, site }: Props
     { href: '/painel/vitrines', rotulo: 'Em uso', n: emUso, ativo: !status },
     ...(Object.keys(STATUS_VITRINE) as StatusVitrine[]).filter(s => contagem[s] || status === s).map(s => ({ href: `/painel/vitrines?status=${s}`, rotulo: STATUS_VITRINE[s], n: contagem[s] ?? 0, ativo: status === s })),
   ];
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const gestor = !!usePage().props.usuario?.permissoes.verTudo;
 
   return (
     <PainelLayout>

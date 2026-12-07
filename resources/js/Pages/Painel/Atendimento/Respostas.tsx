@@ -143,7 +143,7 @@ function Cartao({ r, pode, aoEditar, aoCopiar, aoDuplicar }: { r: Resposta; pode
  */
 export default function Respostas({ respostas }: { respostas: Resposta[] }) {
   const { usuario } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const [aba, setAba] = useState<'todas' | 'loja' | 'minhas'>('todas');
   const [busca, setBusca] = useState('');
   const [editando, setEditando] = useState<{ r?: Resposta; base?: { titulo: string; texto: string } } | null>(null);

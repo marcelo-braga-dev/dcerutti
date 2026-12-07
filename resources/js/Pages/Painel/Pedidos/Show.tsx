@@ -53,7 +53,7 @@ const Linha = ({ rotulo, valor, cor }: { rotulo: ReactNode; valor: ReactNode; co
 /** Porta de src/app/(painel)/painel/pedidos/[id]/page.tsx. */
 export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdicao, diasExpiracao, pagamento }: Props) {
   const { usuario, flash } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const cond = p.tipo === 'condicional';
   const criado = new Date(p.criadoEm);
   const v = valoresDoPedido(p);
@@ -65,7 +65,7 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
   const contam = p.itens.filter(i => (cond && p.status === 'confirmado' ? i.situacao === 'vendido' : i.situacao !== 'devolvido'));
   const desconto = Math.round(contam.reduce((a, i) => a + Math.max(0, (i.precoTabela ?? i.precoUnitario) - i.precoUnitario) * i.quantidade, 0) * 100) / 100;
   const OrigemIcone = p.origem === 'balcao' ? PointOfSaleOutlined : p.origem === 'vendedor' ? PersonOutlined : StorefrontOutlined;
-  const nomeVendedor = usuario?.papel === 'vendedor' ? usuario.nome : p.vendedor.nome;
+  const nomeVendedor = usuario?.permissoes.carteira ? usuario.nome : p.vendedor.nome;
   const situacao = useForm({ pagamento: p.pagamentoSituacao === 'estornado' ? 'a_combinar' : p.pagamentoSituacao, entrega: p.entregaSituacao });
 
   // Linha do tempo: recebido → pagamento → venda → entrega (no balcão a venda já nasce paga e entregue).

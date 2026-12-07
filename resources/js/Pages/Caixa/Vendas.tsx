@@ -26,7 +26,7 @@ const COR_FORMA: Record<string, string> = { pix: '#16917a', debito: '#2f6fc4', c
 /** Vendas do caixa no dia (docs/32): números, gráfico por hora, formas, vendedoras, turnos com a conferência e a lista. */
 export default function Vendas({ r }: { r: R }) {
   const { usuario, identidade } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const hoje = diaDe();
   const meioDia = (d: string) => new Date(`${d}T12:00:00-03:00`);
   const ontem = diaDe(new Date(meioDia(r.dia).getTime() - 86_400_000));

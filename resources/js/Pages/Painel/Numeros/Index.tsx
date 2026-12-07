@@ -13,6 +13,7 @@ import { getJson } from '@/lib/http';
 import { LIMITE_APARELHOS, ROTULO_STATUS, type StatusNumero } from '@/lib/numeros';
 import { plural } from '@/lib/pedido';
 import { formatarTelefone } from '@/lib/telefone';
+import { temCarteira } from '@/lib/papeis';
 
 type Vinculo = { id: number; usuarioId: string; nome: string; papel: string; conexao: 'aguardando' | 'conectado'; principal: boolean; ultimoUso: string | null };
 type Numero = { id: number; telefone: string; apelido: string; status: StatusNumero; padrao: boolean; clientes: number; vinculos: Vinculo[] };
@@ -134,7 +135,7 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                       </Alca>
                       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5, alignItems: 'center' }}>
                         {v.conexao === 'aguardando' && <Button size="small" color="success" sx={link} onClick={() => postar(`/painel/numeros/vinculos/${v.id}/conexao`, { estado: 'conectado' })}>Já conectei</Button>}
-                        {!v.principal && v.papel !== 'gestor' && n.status === 'ativo' && <Button size="small" sx={link} onClick={() => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId })}>Tornar principal</Button>}
+                        {!v.principal && temCarteira(v.papel) && n.status === 'ativo' && <Button size="small" sx={link} onClick={() => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId })}>Tornar principal</Button>}
                         <Button size="small" color="error" sx={link} onClick={() => pedirRemocao(n, v)}>Remover</Button>
                         {emUso.length > 1 && (
                           <TextField select size="small" variant="standard" value="" onChange={e => { const alvo = emUso.find(x => x.id === Number(e.target.value)); if (alvo) setPerguntaMover({ origem: n, destino: alvo, vinculo: v }); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Mover ${v.nome} para outro número` } }} sx={{ fontSize: 12, minWidth: 90 }}>

@@ -76,7 +76,7 @@ function Indicador({ rotulo, valor, detalhe, icone, escuro = false, barra }: { r
  */
 export default function Condicionais({ lista, total, contagem, atencao, totalAtencao, conversao, filtros, vendedores, cliente }: Props) {
   const { usuario, identidade } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const atual = { vendedor: filtros.vendedor, situacao: filtros.situacao, q: filtros.q || null, cliente: filtros.cliente };
   const url = (m: Record<string, string | null>) => comFiltros('/painel/condicional', atual, m);
   const algum = !!(filtros.vendedor || filtros.situacao || filtros.q || filtros.cliente);

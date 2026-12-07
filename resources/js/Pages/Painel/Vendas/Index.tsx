@@ -91,7 +91,7 @@ function Barras({ titulo, linhas, vazio }: { titulo: string; linhas: { chave: st
  * pagas, quem vendeu (gestor) ou as melhores clientes, e a lista por dia com busca. Sem custo nem lucro (a vendedora vê).
  */
 export default function Vendas({ mes, atual, vendas, vendedores, vendedor, serie, meta, pecas, formas, periodo, canal }: Props) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const gestor = !!usePage().props.usuario?.permissoes.verTudo;
   const [busca, setBusca] = useState('');
   const total = vendas.reduce((a, v) => a + v.valor, 0);
   const ticket = vendas.length ? total / vendas.length : 0;

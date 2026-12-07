@@ -38,7 +38,7 @@ function Bloco({ titulo, acao, children }: { titulo: string; acao?: ReactNode; c
 /** Ficha da cliente (src/app/(painel)/painel/clientes/[id]/page.tsx). O "enviar uma peça" vem com a fase 5. */
 export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje, pedidos, vendas, sugestoes, atendimentos, cupons, interesse, vendedores, enviarPeca }: Props) {
   const { usuario, flash } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const venda = useForm({ valor: '', data: hoje, observacao: '' });
   const erros = venda.errors as Record<string, string>;
   return (

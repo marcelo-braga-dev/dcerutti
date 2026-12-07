@@ -25,7 +25,7 @@ const Termos = ({ itens }: { itens: Rank[] }) => <Stack direction="row" useFlexG
 
 /** Interesse na loja (porta de painel/interesse): peças vistas, buscas e sacolas das clientes no período. */
 export default function Interesse({ dias, historicoLigado, kpis, produtos, semResultado, maisBuscadas, porDia, aparelhos, porVendedor, maisAtivas }: Props) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const gestor = !!usePage().props.usuario?.permissoes.verTudo;
   const maxDia = Math.max(1, ...porDia.map(d => d.n));
   const kpi = (rotulo: string, valor: number, detalhe?: ReactNode, escuro = false) => (
     <Card variant="outlined" sx={{ p: 2.5, bgcolor: escuro ? 'marca.marrom-950' : undefined, color: escuro ? 'marca.creme' : undefined }}>

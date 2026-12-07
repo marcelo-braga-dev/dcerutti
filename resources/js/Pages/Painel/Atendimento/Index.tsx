@@ -265,7 +265,7 @@ function AcoesLembrete({ telefone, mensagem, ficha }: { telefone: string; mensag
  */
 export default function Atendimento({ atendimentos, vendedores, vitrines, filtros, hoje, interessados, sugestoes, posVenda, sacolas: sacolasParadas }: Props) {
   const { usuario, errors, identidade } = usePage().props as ReturnType<typeof usePage>['props'] & { errors: Record<string, string> };
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const nomeVendedor = (v: Extras['interessados'][number]['vendedor']) => (typeof v === 'string' ? v : v?.nome ?? '');
   const [soHoje, setSoHoje] = useState(false);
   const [arrastando, setArrastando] = useState<Cartao | null>(null);

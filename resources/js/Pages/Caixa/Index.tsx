@@ -37,7 +37,7 @@ const POR_VEZ = 48;
  */
 export default function Caixa({ produtos, vendedores, gestores, limiteDesconto, parcelasMax, cupons, pix, resumo, turno: turnoInicial, fundoSugerido }: Props) {
   const { usuario } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const v = useVenda(usuario?.id);
   const venda = v.atual;
   const [turno, setTurno] = useState<TurnoResumo | null>(turnoInicial);

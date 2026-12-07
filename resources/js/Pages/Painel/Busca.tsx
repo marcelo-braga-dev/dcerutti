@@ -29,7 +29,7 @@ const linha = { display: 'block', px: 2, py: 1.25, '&:hover': { bgcolor: 'marca.
 /** Porta de src/app/(painel)/painel/busca/page.tsx. */
 export default function Busca({ q, resultados: r }: Props) {
   const { usuario } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const catalogo = !!usuario?.permissoes.catalogo;
   const [texto, setTexto] = useState(q);
   return (

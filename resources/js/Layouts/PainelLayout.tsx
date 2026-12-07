@@ -48,7 +48,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
   const botaoMenu = useRef<HTMLButtonElement>(null);
   const [perfil, setPerfil] = useState<HTMLElement | null>(null);
   const [recolhida, setRecolhida] = useState(!!menuRecolhido);
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0, catalogo: usuario?.permissoes.catalogo, cupons: usuario?.permissoes.cupons });
   const ativo = paginaAtiva(menu, caminho);
   // Grupos abertos: o da página aberta sempre abre ao chegar; os outros ficam como a pessoa deixou (no navegador).

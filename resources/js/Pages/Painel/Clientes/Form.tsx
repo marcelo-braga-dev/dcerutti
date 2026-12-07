@@ -7,7 +7,7 @@ import { FormCliente } from '@/Components/painel/cliente/FormCliente';
 
 /** Cadastrar cliente (src/app/(painel)/painel/clientes/novo/page.tsx). */
 export default function NovoCliente({ vendedores }: { vendedores: { id: string; nome: string }[] | null }) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const gestor = !!usePage().props.usuario?.permissoes.verTudo;
   return (
     <PainelLayout titulo="Novo cliente">
       <Head title="Novo cliente" />

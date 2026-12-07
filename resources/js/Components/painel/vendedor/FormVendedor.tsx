@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Alert, Box, Button, TextField } from '@mui/material';
 import { formatarTelefone } from '@/lib/telefone';
+import { temCarteira } from '@/lib/papeis';
 
 /** O que cada função faz, para o gestor escolher no cadastro e em "Função na equipe". */
 export const FUNCOES = [
@@ -15,7 +16,7 @@ export function FormVendedor({ vendedor, meta, pedirSenha = false }: { vendedor?
   // Outro gestor: trocar o e-mail ou a senha dele pede a senha de quem está editando.
   const mudaAcesso = pedirSenha && (form.data.senha !== '' || form.data.email.trim().toLowerCase() !== (vendedor?.email ?? ''));
   const e = form.errors as Record<string, string>;
-  const comMeta = vendedor ? vendedor.papel !== 'gestor' : form.data.papel !== 'gestor';
+  const comMeta = temCarteira(vendedor ? vendedor.papel : form.data.papel);
   form.transform(dados => (vendedor ? Object.fromEntries(Object.entries(dados).filter(([k]) => k !== 'papel')) as typeof dados : dados));
   const enviar = () => (vendedor ? form.put(`/painel/vendedores/${vendedor.id}`, { preserveScroll: true, onSuccess: () => form.reset('senha', 'senhaAtual') }) : form.post('/painel/vendedores'));
   return (

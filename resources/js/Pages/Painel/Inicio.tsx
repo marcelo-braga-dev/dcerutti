@@ -50,7 +50,7 @@ function Numero({ icone, rotulo, valor, detalhe, href, alerta }: { icone: ReactN
 /** Início do painel (src/app/(painel)/painel/page.tsx). */
 export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas, pendentes, aResponder, recentes, interessados, linkConvite }: Props) {
   const u = usePage().props.usuario!;
-  const gestor = u.papel === 'gestor';
+  const gestor = u.permissoes.verTudo;
   const linhas = ranking.map(r => ({ ...r, pct: r.meta ? (r.valor / r.meta) * 100 : 0 }));
   const totalMeta = linhas.reduce((a, r) => a + r.meta, 0);
   const eu = linhas.find(r => r.id === u.id);

@@ -166,7 +166,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
                 })}
               </Stack>
             )}
-            {!gestor && <Typography variant="caption" color="text.secondary">Desconto de até {limite}% por peça; acima disso, só o gestor. Os preços especiais valem até o fim da validade.</Typography>}
+            {!gestor && <Typography variant="caption" color="text.secondary">Desconto de até {limite}% por peça; acima disso, só o gestor ou o gerente. Os preços especiais valem até o fim da validade.</Typography>}
             {erro && <Alert severity="error">{erro}</Alert>}
             <Button variant="contained" color="success" disabled={pendente} onClick={() => criar(true)}>{pendente ? 'Criando…' : 'Criar e enviar no WhatsApp'}</Button>
             <Button variant="outlined" disabled={pendente} onClick={() => criar(false)}>Só criar (enviar depois)</Button>

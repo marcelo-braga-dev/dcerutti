@@ -12,7 +12,7 @@ import { plural } from '@/lib/pedido';
 import { celularValido } from '@/lib/telefone';
 import { ACOES, type Acao } from '@/lib/equipe';
 import { corDaMeta } from '@/lib/metas';
-import { rotuloPapel } from '@/lib/papeis';
+import { rotuloPapel, temCarteira } from '@/lib/papeis';
 
 type Props = {
   vendedor: { id: string; nome: string; email: string; telefone: string | null; papel: 'vendedor' | 'gerente' | 'gestor'; ativo: boolean; clientes: number; pendentes: number; online: boolean; ultimoAcessoEm: string | null; ultimoLoginEm: string | null; metas: { id: string; mes: string; valor: number }[] };
@@ -46,7 +46,7 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
   const senhaNaFuncao = funcao.data.papel === 'gestor' || v.papel === 'gestor';
   const ef = funcao.errors as Record<string, string>;
   // Quem vira gestor deixa a carteira (D-14): escolher para quem vão os clientes e os pedidos em aberto.
-  const passaCarteira = funcao.data.papel === 'gestor' && v.papel !== 'gestor' && (v.clientes > 0 || v.pendentes > 0);
+  const passaCarteira = !temCarteira(funcao.data.papel) && temCarteira(v.papel) && (v.clientes > 0 || v.pendentes > 0);
   const em = formMeta.errors as Record<string, string>;
   const ed = desativar.errors as Record<string, string>;
   return (
@@ -153,7 +153,7 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
                 </Box>
               )}
             </Box>
-            {v.papel !== 'gestor' && <Box>
+            {temCarteira(v.papel) && <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Metas mensais</Typography>
               <Box component="form" onSubmit={e => { e.preventDefault(); formMeta.post(`/painel/vendedores/${v.id}/metas`, { preserveScroll: true, onSuccess: () => formMeta.reset('valor') }); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr auto' }, gap: 1.5, alignItems: 'start', mb: 2 }}>
                 <TextField name="mes" label="Mês" type="month" value={formMeta.data.mes} onChange={e => formMeta.setData('mes', e.target.value)} error={!!em.mes} helperText={em.mes} slotProps={{ inputLabel: { shrink: true } }} />

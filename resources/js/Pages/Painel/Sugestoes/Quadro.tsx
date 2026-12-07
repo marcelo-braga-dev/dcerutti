@@ -94,7 +94,7 @@ function ColunaQuadro({ chave, itens, gestor, loja, alvo }: { chave: Coluna; ite
  */
 export default function QuadroCondicional({ lista, vendedores, filtros }: Props) {
   const { usuario, identidade } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const [arrastando, setArrastando] = useState<ResumoSugestao | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [busca, setBusca] = useState('');

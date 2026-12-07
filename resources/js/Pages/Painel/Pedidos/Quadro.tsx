@@ -125,7 +125,7 @@ function Coluna({ etapa, pedidos, gestor, dias, aoMover, alvo }: { etapa: Etapa;
  */
 export default function Quadro({ pedidos, vendedores, filtros, diasExpiracao }: Props) {
   const { usuario, errors } = usePage().props as ReturnType<typeof usePage>['props'] & { errors: Record<string, string> };
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const [arrastando, setArrastando] = useState<PedidoQuadro | null>(null);
   const [cancelando, setCancelando] = useState<PedidoQuadro | null>(null);
   const [motivo, setMotivo] = useState('');

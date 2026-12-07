@@ -8,7 +8,7 @@ import { brl } from '@/lib/dinheiro';
 import { tempoDesde } from '@/lib/atividade';
 import { formatarTelefone } from '@/lib/telefone';
 import { corDaMeta } from '@/lib/metas';
-import { rotuloPapel } from '@/lib/papeis';
+import { rotuloPapel, temCarteira } from '@/lib/papeis';
 
 type Vendedor = { id: string; nome: string; email: string; papel: 'vendedor' | 'gerente' | 'gestor'; ativo: boolean; clientes: number; online: boolean; ultimoAcessoEm: string | null; ultimoLoginEm: string | null; numero: { apelido: string; telefone: string } | null; meta: number; vendido: number };
 
@@ -33,17 +33,17 @@ export default function Vendedores({ vendedores }: { vendedores: Vendedor[] }) {
                         : <><Box component="span" sx={{ color: 'text.secondary' }}>Último acesso:</Box> {v.ultimoAcessoEm ? <><strong>{formatarDataHora(v.ultimoAcessoEm)}</strong> <Box component="span" sx={{ color: 'text.secondary' }}>({tempoDesde(v.ultimoAcessoEm)})</Box></> : <Box component="span" sx={{ color: 'text.secondary' }}>sem registro</Box>}</>}
                     </Typography>
                     {v.ultimoLoginEm && <Typography variant="caption" color="text.secondary">Último login: {formatarDataHora(v.ultimoLoginEm)}</Typography>}
-                    {v.papel !== 'gestor' && <Link href="/painel/numeros" variant="body2" sx={{ display: 'block', color: v.numero ? 'success.main' : 'error.main' }}>{v.numero ? `${v.numero.apelido} · ${formatarTelefone(v.numero.telefone)}` : 'Sem número — ligar em Números de WhatsApp'}</Link>}
+                    {temCarteira(v.papel) && <Link href="/painel/numeros" variant="body2" sx={{ display: 'block', color: v.numero ? 'success.main' : 'error.main' }}>{v.numero ? `${v.numero.apelido} · ${formatarTelefone(v.numero.telefone)}` : 'Sem número — ligar em Números de WhatsApp'}</Link>}
                   </Box>
-                  {v.papel !== 'gestor' && <Link href={`/painel/clientes?vendedor=${v.id}`} variant="body2" color="text.secondary" sx={{ alignSelf: 'flex-start', whiteSpace: 'nowrap' }}>{v.clientes} clientes</Link>}
+                  {temCarteira(v.papel) && <Link href={`/painel/clientes?vendedor=${v.id}`} variant="body2" color="text.secondary" sx={{ alignSelf: 'flex-start', whiteSpace: 'nowrap' }}>{v.clientes} clientes</Link>}
                 </Stack>
-                {v.ativo && v.papel !== 'gestor' && <>
+                {v.ativo && temCarteira(v.papel) && <>
                   <Stack direction="row" sx={{ justifyContent: 'space-between', fontSize: 14 }}><span>{brl(v.vendido)} de {v.meta ? brl(v.meta) : 'sem meta'}</span><Box component="strong" sx={{ color: corDaMeta(pct) }}>{Math.round(pct)}%</Box></Stack>
                   <LinearProgress variant="determinate" value={Math.min(100, pct)} sx={{ height: 8, borderRadius: 1, '& .MuiLinearProgress-bar': { bgcolor: corDaMeta(pct) } }} />
                 </>}
                 <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
                   <Button size="small" variant="contained" href={`/painel/vendedores/${v.id}`}>Perfil</Button>
-                  {v.papel !== 'gestor' && <>
+                  {temCarteira(v.papel) && <>
                     <Button size="small" variant="outlined" href={`/painel/clientes?vendedor=${v.id}`}>Clientes</Button>
                     <Button size="small" variant="outlined" href={`/painel/pedidos?vendedor=${v.id}`}>Pedidos</Button>
                     <Button size="small" variant="outlined" href={`/painel/vendas?vendedor=${v.id}`}>Vendas</Button>

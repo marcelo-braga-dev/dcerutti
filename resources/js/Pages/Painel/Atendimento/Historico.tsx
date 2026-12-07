@@ -34,7 +34,7 @@ const rotulo = { fontSize: 11, fontWeight: 700, letterSpacing: '.08em', textTran
  * de 7 dias); aqui ficam a busca no banco inteiro, os filtros, a ordenação e os números do recorte.
  */
 export default function Historico({ filtros: f, total, lista, numeros: n, vendedores, vitrines }: Props) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const gestor = !!usePage().props.usuario?.permissoes.verTudo;
   const [busca, setBusca] = useState(f.q);
   const url = (m: Partial<Record<keyof F, string | null>>) => {
     const p = new URLSearchParams();

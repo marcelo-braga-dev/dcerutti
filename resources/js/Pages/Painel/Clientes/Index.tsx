@@ -29,7 +29,7 @@ const COLUNAS = { lg: 'minmax(0,2fr) minmax(0,1fr) 7rem 7rem 7rem 22rem' };
 /** Porta de src/app/(painel)/painel/clientes/page.tsx. */
 export default function Clientes({ clientes, total, pagina, agrupar, filtros, vendedores, linkCadastro }: Props) {
   const usuario = usePage().props.usuario;
-  const gestor = usuario?.papel === 'gestor';
+  const gestor = !!usuario?.permissoes.verTudo;
   const [busca, setBusca] = useState(filtros.q ?? '');
   const url = (mudar: Record<string, string | null>) => comFiltros('/painel/clientes', filtros, mudar);
   const algumFiltro = Object.entries(filtros).some(([k, v]) => v && k !== 'ordem' && k !== 'ver');

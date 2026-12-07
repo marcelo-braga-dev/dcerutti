@@ -26,7 +26,7 @@ const maisDeUmDia = (d: Date) => Date.now() - d.getTime() > 86_400_000;
 
 /** Porta de src/app/(painel)/painel/pedidos/page.tsx. */
 export default function Pedidos({ pedidos, contagens, total, filtros, cliente, vendedores, diasExpiracao }: Props) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const gestor = !!usePage().props.usuario?.permissoes.verTudo;
   const [busca, setBusca] = useState(filtros.q ?? '');
   const atual = { status: filtros.status, q: filtros.q, vendedor: filtros.vendedor, cliente: filtros.cliente, canal: filtros.canal ?? null };
   const url = (mudar: Record<string, string | null>) => comFiltros('/painel/pedidos', atual, mudar);

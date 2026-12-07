@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Papel;
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
 use App\Models\Produto;
@@ -10,16 +11,16 @@ use App\Services\Arquivos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Upload de fotos e vídeos de produto (src/app/api/upload). Gestor; vendedora só em peça que existe (docs/26). */
+/** Upload de fotos e vídeos de produto (src/app/api/upload). Gestor e gerente; vendedora só em peça que existe (docs/26). */
 class UploadController extends Controller
 {
     private function pode(?User $u, string $referencia): bool
     {
-        if ($u?->ehGestor()) {
+        if ($u?->podeEditarCatalogo()) {
             return true;
         }
 
-        return $u?->papel->value === 'vendedor' && Produto::query()->where('referencia', $referencia)->exists();
+        return $u?->papel === Papel::Vendedor && Produto::query()->where('referencia', $referencia)->exists();
     }
 
     public function foto(Request $request, Arquivos $arquivos): JsonResponse

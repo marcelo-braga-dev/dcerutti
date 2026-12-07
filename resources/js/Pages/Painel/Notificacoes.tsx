@@ -60,9 +60,10 @@ function grupoDaData(iso: string): string {
  */
 export default function Notificacoes({ lista, total, naoLidas: n, porTipo, filtros, preferencias }: Props) {
   const { usuario } = usePage().props;
-  const gestor = usuario?.papel === 'gestor';
+  // Peça esgotada: para quem cuida do estoque (gestor e gerente).
+  const catalogo = !!usuario?.permissoes.catalogo;
   const [prefs, setPrefs] = useState(false);
-  const tipos = (Object.keys(TIPOS_NOTIFICACAO) as TipoNotificacao[]).filter(t => gestor || !TIPOS_NOTIFICACAO[t].soGestor);
+  const tipos = (Object.keys(TIPOS_NOTIFICACAO) as TipoNotificacao[]).filter(t => catalogo || !TIPOS_NOTIFICACAO[t].soGestor);
   const url = (m: Record<string, string | null>) => comFiltros('/painel/notificacoes', { tipo: filtros.tipo, ver: filtros.naoLidas ? 'nao-lidas' : null }, m);
   const lidas = (id?: string, depois?: () => void) => router.post('/painel/notificacoes/lidas', id ? { id } : {}, { preserveScroll: true, onFinish: depois });
   const abrir = (x: Item) => { if (!x.link) return; if (x.lidaEm) router.visit(x.link); else lidas(x.id, () => router.visit(x.link!)); };

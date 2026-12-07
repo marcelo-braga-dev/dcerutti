@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Papel;
 use App\Enums\TipoNotificacao;
 use App\Models\Notificacao;
 use App\Models\User;
@@ -77,6 +78,12 @@ class Notificacoes
     /** @return list<string> */
     public static function gestoresAtivos(): array
     {
-        return User::query()->where('papel', 'gestor')->where('ativo', true)->pluck('id')->all();
+        return User::query()->where('papel', Papel::Gestor)->where('ativo', true)->pluck('id')->all();
+    }
+
+    /** Quem cuida do catálogo e do estoque (gestores e gerentes ativos). @return list<string> */
+    public static function catalogoAtivos(): array
+    {
+        return User::query()->whereIn('papel', [Papel::Gerente, Papel::Gestor])->where('ativo', true)->pluck('id')->all();
     }
 }

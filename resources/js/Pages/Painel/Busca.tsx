@@ -28,7 +28,9 @@ const linha = { display: 'block', px: 2, py: 1.25, '&:hover': { bgcolor: 'marca.
 
 /** Porta de src/app/(painel)/painel/busca/page.tsx. */
 export default function Busca({ q, resultados: r }: Props) {
-  const gestor = usePage().props.usuario?.papel === 'gestor';
+  const { usuario } = usePage().props;
+  const gestor = usuario?.papel === 'gestor';
+  const catalogo = !!usuario?.permissoes.catalogo;
   const [texto, setTexto] = useState(q);
   return (
     <PainelLayout titulo="Busca">
@@ -54,7 +56,7 @@ export default function Busca({ q, resultados: r }: Props) {
           <Bloco titulo={`Peças (${r.pecas.length}${r.pecas.length === 12 ? '+' : ''})`} mais={null} vazio={!r.pecas.length}>
             {r.pecas.map(p => (
               <Box key={p.id} sx={{ ...linha, display: 'flex', gap: 1.5, alignItems: 'center' }}>
-                <Link href={gestor ? `/painel/produtos/${p.id}` : `/produto/${p.referencia}`} underline="none" color="inherit" sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flex: 1, minWidth: 0 }}>
+                <Link href={catalogo ? `/painel/produtos/${p.id}` : `/produto/${p.referencia}`} underline="none" color="inherit" sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flex: 1, minWidth: 0 }}>
                   <Foto src={p.imagem} largura={36} />
                   <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" noWrap>{p.nome}</Typography><Typography variant="caption" color="text.secondary">Ref. {p.referencia} · {p.estoque} em estoque</Typography></Box>
                   <strong>{brl(p.preco)}</strong>

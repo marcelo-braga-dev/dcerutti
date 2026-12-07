@@ -14,7 +14,7 @@ use Inertia\Response;
 
 /**
  * Mídia da peça (docs/26): a equipe acrescenta fotos e vídeos sem tocar em preço ou estoque. A vendedora só acrescenta,
- * e só arquivos enviados ao servidor; remover e usar endereços externos é com o gestor.
+ * e só arquivos enviados ao servidor; remover e usar endereços externos é com o gestor e o gerente.
  */
 class MidiaController extends Controller
 {
@@ -34,7 +34,7 @@ class MidiaController extends Controller
         if (! $atual) {
             $this->falhar('Peça não encontrada.');
         }
-        $gestor = $request->user()->ehGestor();
+        $gestor = $request->user()->podeEditarCatalogo();
         $imagens = array_values(array_filter(array_map('trim', (array) $request->input('imagens', []))));
         $videos = (array) $request->input('videos', []);
         $local = fn ($x) => is_string($x) && preg_match('#^/arquivos/[\w./-]+$#', $x) && ! str_contains($x, '..');

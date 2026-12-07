@@ -90,7 +90,7 @@ class PagamentoController extends Controller
 
             return response()->json([
                 'ok' => true, 'link' => $link, 'valor' => $valor['valor'], 'telefone' => $p->telefoneCliente ?: null, 'nomeCliente' => $p->nomeCliente,
-                'nomeVendedor' => $u->papel->value === 'vendedor' ? $u->name : $p->vendedor->name, 'codigo' => $p->codigo, 'pix' => (bool) $cfg['pix'], 'cartao' => (bool) $cfg['cartao'],
+                'nomeVendedor' => $u->atendeClientes() ? $u->name : $p->vendedor->name, 'codigo' => $p->codigo, 'pix' => (bool) $cfg['pix'], 'cartao' => (bool) $cfg['cartao'],
             ]);
         } catch (ErroNegocio $e) {
             return response()->json(['ok' => false, 'erro' => $e->getMessage()]);

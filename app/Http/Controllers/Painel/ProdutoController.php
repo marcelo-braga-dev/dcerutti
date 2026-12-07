@@ -24,7 +24,10 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Produtos e estoque do gestor (src/app/(painel)/painel/produtos e src/server/acoes/produtos.ts). */
+/**
+ * Produtos e estoque (src/app/(painel)/painel/produtos e src/server/acoes/produtos.ts): gestor e gerente. Custo, margem
+ * e lucro só para o gestor (RN-16): para o gerente nada disso é carregado, e o custo que vier no formulário é ignorado.
+ */
 class ProdutoController extends Controller
 {
     public const POR_PAGINA = 40;
@@ -36,18 +39,20 @@ class ProdutoController extends Controller
     public function index(Request $request): Response
     {
         $q = trim((string) $request->query('q'));
-        $filtro = in_array($request->query('filtro', ''), self::FILTROS, true) ? (string) $request->query('filtro', '') : '';
+        $verCusto = $request->user()->podeVerCusto();
+        $filtros = $verCusto ? self::FILTROS : array_values(array_diff(self::FILTROS, ['sem-custo']));
+        $filtro = in_array($request->query('filtro', ''), $filtros, true) ? (string) $request->query('filtro', '') : '';
         $pagina = max(1, (int) $request->query('pagina', 1));
         $consulta = Produto::query()
             ->when($q !== '', fn ($x) => $x->where(fn ($y) => $y->where('nome', 'like', "%{$q}%")->orWhere('referencia', 'like', "%{$q}%")->orWhereHas('variantes', fn ($v) => $v->where('codigoInterno', $q))))
             ->when($filtro === 'sem-foto', fn ($x) => $x->whereDoesntHave('imagens'))->when($filtro === 'sem-custo', fn ($x) => $x->whereDoesntHave('custo'))
             ->when($filtro === 'esgotados', fn ($x) => $x->whereDoesntHave('variantes', fn ($v) => $v->where('estoque', '>', 0)))->when($filtro === 'inativos', fn ($x) => $x->where('ativo', false));
         $total = (clone $consulta)->count();
-        $produtos = $consulta->with(['marca:id,nome', 'categoria:id,nome', 'custo', 'imagens' => fn ($i) => $i->orderBy('ordem'), 'variantes:id,produtoId,tamanho,estoque,reservado'])
+        $produtos = $consulta->with(['marca:id,nome', 'categoria:id,nome', ...($verCusto ? ['custo'] : []), 'imagens' => fn ($i) => $i->orderBy('ordem'), 'variantes:id,produtoId,tamanho,estoque,reservado'])
             ->orderByDesc('ativo')->orderBy('nome')->limit(self::POR_PAGINA * $pagina)->get();
 
         // Indicadores do estoque ativo (src/server/relatorios.ts → indicadoresEstoque).
-        $ativos = Produto::query()->where('ativo', true)->with(['custo', 'variantes:id,produtoId,estoque'])->withCount('imagens')->get(['id', 'preco']);
+        $ativos = Produto::query()->where('ativo', true)->with([...($verCusto ? ['custo'] : []), 'variantes:id,produtoId,estoque'])->withCount('imagens')->get(['id', 'preco']);
         $pecas = 0;
         $aCusto = 0.0;
         $aVenda = 0.0;
@@ -57,17 +62,22 @@ class ProdutoController extends Controller
             $qtd = $p->variantes->sum(fn ($v) => max(0, $v->estoque));
             $pecas += $qtd;
             $aVenda += $qtd * (float) $p->preco;
-            $p->custo ? $aCusto += $qtd * (float) $p->custo->valor : $semCusto++;
+            if ($verCusto) {
+                $p->custo ? $aCusto += $qtd * (float) $p->custo->valor : $semCusto++;
+            }
             if (! $p->imagens_count) {
                 $semFoto++;
             }
         }
 
         return Inertia::render('Painel/Produtos/Index', [
-            'indicadores' => ['modelos' => $ativos->count(), 'pecas' => $pecas, 'aCusto' => $aCusto, 'aVenda' => $aVenda, 'lucro' => $aVenda - $aCusto, 'margem' => $aVenda ? ($aVenda - $aCusto) / $aVenda : 0, 'semCusto' => $semCusto, 'semFoto' => $semFoto],
+            'indicadores' => [
+                'modelos' => $ativos->count(), 'pecas' => $pecas, 'aVenda' => $aVenda, 'semFoto' => $semFoto,
+                ...($verCusto ? ['aCusto' => $aCusto, 'lucro' => $aVenda - $aCusto, 'margem' => $aVenda ? ($aVenda - $aCusto) / $aVenda : 0, 'semCusto' => $semCusto] : []),
+            ],
             'produtos' => $produtos->map(fn (Produto $p) => [
                 'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marca' => $p->marca->nome, 'categoria' => $p->categoria->nome, 'ativo' => $p->ativo, 'imperdivel' => $p->imperdivel,
-                'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio, 'custo' => $p->custo ? (float) $p->custo->valor : null, 'imagem' => $p->imagens->first()?->url,
+                'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio, ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imagem' => $p->imagens->first()?->url,
                 'variantes' => $p->variantes->sortBy(fn ($v) => Pecas::posicaoTamanho($v->tamanho))->map(fn ($v) => ['tamanho' => $v->tamanho, 'estoque' => $v->estoque, 'reservado' => $v->reservado])->values()->all(),
             ])->all(),
             'total' => $total, 'filtros' => ['q' => $q ?: null, 'filtro' => $filtro ?: null], 'pagina' => $pagina,
@@ -85,9 +95,10 @@ class ProdutoController extends Controller
         return Inertia::render('Painel/Produtos/Form', ['produto' => null, ...$this->listas()]);
     }
 
-    public function show(int $id): Response
+    public function show(Request $request, int $id): Response
     {
-        $p = Produto::query()->with(['imagens' => fn ($q) => $q->orderBy('ordem'), 'videos' => fn ($q) => $q->orderBy('ordem'), 'custo', 'variantes' => fn ($q) => $q->withCount('itens')])->findOrFail($id);
+        $verCusto = $request->user()->podeVerCusto();
+        $p = Produto::query()->with(['imagens' => fn ($q) => $q->orderBy('ordem'), 'videos' => fn ($q) => $q->orderBy('ordem'), ...($verCusto ? ['custo'] : []), 'variantes' => fn ($q) => $q->withCount('itens')])->findOrFail($id);
         $movimentos = MovimentoEstoque::query()->whereIn('varianteId', $p->variantes->pluck('id'))->with('usuario:id,name')->orderByDesc('criadoEm')->limit(30)->get();
         $tamanhoDe = $p->variantes->pluck('tamanho', 'id');
 
@@ -95,8 +106,8 @@ class ProdutoController extends Controller
             'produto' => [
                 'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marcaId' => $p->marcaId, 'categoriaId' => $p->categoriaId, 'subcategoria' => $p->subcategoria,
                 'genero' => $p->genero->value, 'estacao' => $p->estacao?->value, 'cor' => $p->cor, 'composicao' => $p->composicao, 'descricao' => $p->descricao,
-                'destaques' => is_array($p->destaques) ? $p->destaques : [], 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio, 'custo' => $p->custo ? (float) $p->custo->valor : null,
-                'imperdivel' => $p->imperdivel, 'ativo' => $p->ativo, 'atualizadoEm' => $p->atualizadoEm?->toIso8601String(),
+                'destaques' => is_array($p->destaques) ? $p->destaques : [], 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio,
+                ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imperdivel' => $p->imperdivel, 'ativo' => $p->ativo, 'atualizadoEm' => $p->atualizadoEm?->toIso8601String(),
                 'imagens' => $p->imagens->pluck('url')->all(), 'videos' => $p->videos->map(fn ($v) => ['url' => $v->url, 'capa' => $v->capa])->all(),
                 'variantes' => $p->variantes->sortBy(fn ($v) => Pecas::posicaoTamanho($v->tamanho))->map(fn ($v) => [
                     'id' => $v->id, 'tamanho' => $v->tamanho, 'estoque' => $v->estoque, 'reservado' => $v->reservado, 'codigoInterno' => $v->codigoInterno, 'ean' => $v->ean, 'pedidos' => $v->itens_count,
@@ -172,7 +183,9 @@ class ProdutoController extends Controller
         if (! ($precoCheio >= $preco)) {
             $erro('precoCheio', 'O preço cheio deve ser maior ou igual ao preço de venda.');
         }
-        $custo = trim((string) ($d['custo'] ?? '')) !== '' ? Dinheiro::lerValor((string) $d['custo']) : null;
+        // Custo: só o gestor grava. Para o gerente o campo não existe: o custo que já estiver cadastrado fica como está.
+        $gravaCusto = $request->user()->podeVerCusto();
+        $custo = $gravaCusto && trim((string) ($d['custo'] ?? '')) !== '' ? Dinheiro::lerValor((string) $d['custo']) : null;
         if ($custo !== null && ! ($custo >= 0)) {
             $erro('custo', 'Custo inválido.');
         }
@@ -206,13 +219,15 @@ class ProdutoController extends Controller
         $antes = $id ? Produto::query()->with(['imagens', 'videos'])->find($id) : null;
         $anteriores = $antes ? [...$antes->imagens->pluck('url')->all(), ...$antes->videos->flatMap(fn ($v) => array_filter([$v->url, $v->capa]))->all()] : [];
         $atuais = [...$imagens, ...collect($videos)->flatMap(fn ($v) => array_filter([$v['url'], $v['capa']]))->all()];
-        $salvo = DB::transaction(function () use ($id, $dados, $imagens, $videos, $custo) {
+        $salvo = DB::transaction(function () use ($id, $dados, $imagens, $videos, $custo, $gravaCusto) {
             $p = $id ? tap(Produto::query()->findOrFail($id))->update($dados) : Produto::query()->create($dados);
             $p->imagens()->delete();
             $p->imagens()->createMany(array_map(fn ($url, $ordem) => ['url' => $url, 'ordem' => $ordem], $imagens, array_keys($imagens)));
             $p->videos()->delete();
             $p->videos()->createMany(array_map(fn ($v, $ordem) => [...$v, 'ordem' => $ordem], $videos, array_keys($videos)));
-            $custo === null ? Custo::query()->where('produtoId', $p->id)->delete() : Custo::query()->updateOrCreate(['produtoId' => $p->id], ['valor' => number_format($custo, 2, '.', '')]);
+            if ($gravaCusto) {
+                $custo === null ? Custo::query()->where('produtoId', $p->id)->delete() : Custo::query()->updateOrCreate(['produtoId' => $p->id], ['valor' => number_format($custo, 2, '.', '')]);
+            }
 
             return $p->id;
         });

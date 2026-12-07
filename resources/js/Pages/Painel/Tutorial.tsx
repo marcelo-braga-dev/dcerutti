@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Box, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta } from '@/Components/ui/Basicos';
@@ -8,6 +8,10 @@ type Topico = { id: string; titulo: string; resumo: string; onde: string[][]; pa
 
 /** Tutorial da equipe (src/app/(painel)/painel/tutorial/page.tsx): o essencial de cada área, com o atalho para a página. */
 export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { gestor: boolean; atendimento: boolean; vitrines: boolean; cupons: boolean }) {
+  // Gerente: atende como a vendedora e também cuida do catálogo e dos cupons (sem custo).
+  const permissoes = usePage().props.usuario?.permissoes;
+  const catalogo = !!permissoes?.catalogo;
+  const gereCupons = !!permissoes?.cupons;
   const topicos: (Topico | false)[] = [
     {
       id: 'inicio', titulo: gestor ? 'Início' : 'Meu painel', resumo: 'É a tela que abre quando você entra. Ela reúne o que precisa da sua atenção hoje e mostra como estão as vendas, para você saber por onde começar.',
@@ -94,16 +98,16 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
       links: [{ href: '/painel/vitrines', rotulo: 'Vitrines' }, { href: '/painel/vitrines/nova', rotulo: 'Nova vitrine' }],
     },
     cupons && {
-      id: 'cupons', titulo: 'Cupons', resumo: gestor ? 'Aqui você cria os descontos da loja e as campanhas que mandam cupons sozinhas. Ajuda a trazer clientes novas e a fazer quem já comprou voltar.' : 'Mostra os cupons de desconto ativos na loja. Use para incentivar a cliente a fechar a compra.',
-      onde: [['Menu lateral', 'Divulgação', gestor ? 'Cupons · Campanhas' : 'Cupons']],
-      passos: gestor
+      id: 'cupons', titulo: 'Cupons', resumo: gereCupons ? 'Aqui você cria os descontos da loja e as campanhas que mandam cupons sozinhas. Ajuda a trazer clientes novas e a fazer quem já comprou voltar.' : 'Mostra os cupons de desconto ativos na loja. Use para incentivar a cliente a fechar a compra.',
+      onde: [['Menu lateral', 'Divulgação', gereCupons ? 'Cupons · Campanhas' : 'Cupons']],
+      passos: gereCupons
         ? ['Crie cupons de porcentagem, de valor ou de frete grátis, com prazo e limite de uso.', 'Em “Campanhas”, ligue o cupom de primeira compra e o de próxima compra, que são enviados sozinhos.', 'Veja quantas vezes cada cupom foi usado e quanto de desconto ele deu.']
         : ['Veja os cupons ativos e copie o código para mandar à cliente.', 'A cliente usa o código na sacola. Você também pode aplicá-lo no pedido.'],
       links: [{ href: '/painel/cupons', rotulo: 'Cupons' }],
     },
-    gestor && {
-      id: 'produtos', titulo: 'Produtos e estoque', resumo: 'É o catálogo da loja: as peças, os preços, as fotos e o estoque de cada tamanho. O que estiver aqui e ativo aparece para as clientes.', soGestor: true,
-      onde: [['Menu lateral', 'Catálogo', 'Produtos e estoque · Importar planilha · Editar página inicial']],
+    catalogo && {
+      id: 'produtos', titulo: 'Produtos e estoque', resumo: 'É o catálogo da loja: as peças, os preços, as fotos e o estoque de cada tamanho. O que estiver aqui e ativo aparece para as clientes.', soGestor: gestor,
+      onde: [['Menu lateral', 'Catálogo', `Produtos e estoque · Importar planilha${gestor ? ' · Editar página inicial' : ''}`]],
       passos: [
         'Cadastre ou edite peças: fotos, vídeos, preço, tamanhos e estoque.',
         'Em “Importar planilha” (menu Catálogo), envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
@@ -119,13 +123,13 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'equipe', titulo: 'Equipe', resumo: 'Aqui você cuida da equipe: cadastra vendedoras, define as metas, acompanha o que cada uma fez e organiza os números de WhatsApp da loja.', soGestor: true,
-      onde: [['Menu lateral', 'Equipe', 'Vendedores · Acompanhamento · Rodízio de clientes · Atendimento da equipe · Números de WhatsApp']],
+      onde: [['Menu lateral', 'Equipe', 'Pessoas da equipe · Acompanhamento · Rodízio de clientes · Atendimento da equipe · Números de WhatsApp']],
       passos: [
-        'Cadastre vendedoras e defina a meta do mês de cada uma.',
+        'Cadastre vendedoras, gerentes e gestores, mude a função de cada um e defina a meta do mês de quem vende.',
         'Em “Acompanhamento”, veja o que cada uma fez: logins, pedidos, contatos.',
         'Em “Números de WhatsApp”, decida quem usa cada número da loja.',
       ],
-      links: [{ href: '/painel/vendedores', rotulo: 'Vendedores' }, { href: '/painel/equipe', rotulo: 'Acompanhamento' }, { href: '/painel/numeros', rotulo: 'Números' }],
+      links: [{ href: '/painel/vendedores', rotulo: 'Pessoas da equipe' }, { href: '/painel/equipe', rotulo: 'Acompanhamento' }, { href: '/painel/numeros', rotulo: 'Números' }],
     },
     gestor && {
       id: 'configuracoes', titulo: 'Configurações', resumo: 'Reúne as regras e a aparência da loja: frete, prazos, pagamento online, cores, logo e os textos da página inicial. Mexa só quando precisar mudar algo da loja toda.', soGestor: true,
@@ -156,7 +160,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
         <Card sx={{ mb: 3 }}><CardContent>
           <Typography variant="overline" color="secondary">Como achar as coisas</Typography>
           <Stack component="ul" sx={{ m: 0, pl: 2.5, gap: 1, fontSize: 14 }}>
-            <li><strong>Menu lateral:</strong> à esquerda, em grupos (Vendas, Atendimento, Clientes, Divulgação{gestor ? ', Catálogo, Equipe e Configurações' : ''}). Toque no grupo para abrir as páginas dele; o grupo da página aberta já vem aberto. No celular, toque no ícone de menu no canto superior esquerdo.</li>
+            <li><strong>Menu lateral:</strong> à esquerda, em grupos (Vendas, Atendimento, Clientes, Divulgação{gestor ? ', Catálogo, Equipe e Configurações' : catalogo ? ' e Catálogo' : ''}). Toque no grupo para abrir as páginas dele; o grupo da página aberta já vem aberto. No celular, toque no ícone de menu no canto superior esquerdo.</li>
             <li><strong>Menu recolhido:</strong> a seta no topo do menu deixa só os ícones; tocando no ícone de um grupo, as páginas dele abrem ao lado.</li>
             <li><strong>Onde você está:</strong> acima do título de cada página aparece o caminho, por exemplo "Vendas › Pedidos".</li>
             <li><strong>Este tutorial:</strong> Menu lateral › Ajuda › Como usar.</li>

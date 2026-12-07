@@ -158,14 +158,14 @@ class Manutencao
         }
     }
 
-    /** Tamanhos que zeraram o estoque por venda nas últimas 2 horas: avisa os gestores uma vez por tamanho e dia. */
+    /** Tamanhos que zeraram o estoque por venda nas últimas 2 horas: avisa gestores e gerentes uma vez por tamanho e dia. */
     private function pecasEsgotadas(CarbonImmutable $agora): void
     {
         $ids = MovimentoEstoque::query()->where('motivo', 'venda')->where('criadoEm', '>=', $agora->subHours(2))->distinct()->take(200)->pluck('varianteId');
         if ($ids->isEmpty()) {
             return;
         }
-        $gestores = Notificacoes::gestoresAtivos();
+        $gestores = Notificacoes::catalogoAtivos();
         $dia = $agora->setTimezone(Datas::FUSO)->toDateString();
         Variante::query()->with('produto:id,nome,referencia,ativo')->whereIn('id', $ids)->whereHas('produto', fn ($q) => $q->where('ativo', true))->get()
             ->filter(fn ($v) => $v->estoque - $v->reservado <= 0)
@@ -178,7 +178,7 @@ class Manutencao
     {
         $mes = Datas::mes($agora);
         [$de, $ate] = Datas::intervaloDoMes($mes);
-        $vendedores = User::query()->where('papel', 'vendedor')->where('ativo', true)->get(['id', 'name']);
+        $vendedores = User::query()->atendem()->where('ativo', true)->get(['id', 'name']);
         $vendido = Venda::query()->where('data', '>=', $de)->where('data', '<', $ate)->groupBy('vendedorId')->selectRaw('vendedorId, sum(valor) v')->pluck('v', 'vendedorId');
         $metas = Meta::query()->whereIn('vendedorId', $vendedores->pluck('id'))->where('mes', '<=', $mes)->orderByDesc('mes')->get();
         $gestores = Notificacoes::gestoresAtivos();

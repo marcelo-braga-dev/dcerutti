@@ -47,7 +47,7 @@ class EquipeController extends Controller
         $pagina = min(20, max(1, (int) $request->query('pagina', 1)));
         [$de, $dias] = self::intervalo($periodo);
 
-        $pessoas = User::query()->where('papel', 'vendedor')->where('ativo', true)->orderBy('name')->get(['id', 'name', 'ultimoAcessoEm', 'ultimoLoginEm']);
+        $pessoas = User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name', 'ultimoAcessoEm', 'ultimoLoginEm']);
         $resumo = [];
         $vazio = fn () => ['segundos' => 0, 'porDia' => [], 'logins' => 0, 'clientes' => 0, 'pedidos' => 0, 'contatos' => 0, 'vendasConfirmadas' => 0, 'cancelamentos' => 0, 'diasAtivos' => 0];
         foreach (SessaoEquipe::query()->where('fimEm', '>=', $de)->get(['usuarioId', 'inicioEm', 'segundos']) as $s) {
@@ -87,7 +87,7 @@ class EquipeController extends Controller
                     'vendido' => (float) ($vendas[$p->id]->v ?? 0), 'vendas' => (int) ($vendas[$p->id]->n ?? 0), 'carteira' => (int) ($carteira[$p->id] ?? 0),
                 ];
             }),
-            'pessoas' => User::query()->where('papel', 'vendedor')->orderBy('name')->get(['id', 'name', 'ativo']),
+            'pessoas' => User::query()->atendem()->orderBy('name')->get(['id', 'name', 'ativo']),
             'acoes' => (clone $hist)->with('usuario:id,name,papel')->orderByDesc('criadoEm')->orderByDesc('id')->take(self::POR_PAGINA * $pagina)->get()->map(fn ($a) => [
                 'id' => (string) $a->id, 'tipo' => $a->tipo->value, 'criadoEm' => $a->criadoEm->toIso8601String(), 'descricao' => $a->descricao, 'clienteId' => $a->clienteId,
                 'pedidoId' => $a->pedidoId, 'valor' => $a->valor === null ? null : (float) $a->valor, 'aparelho' => $a->aparelho,

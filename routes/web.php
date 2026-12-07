@@ -168,7 +168,7 @@ Route::middleware(['auth', 'papel:gestor', 'loja'])->group(function () {
 });
 
 // ---------- Painel e caixa (equipe) ----------
-Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
+Route::middleware(['auth', 'papel:vendedor,gerente,gestor'])->group(function () {
     Route::get('/painel', PainelInicio::class)->name('painel.inicio');
     Route::get('/caixa', [CaixaController::class, 'index'])->name('caixa');
     Route::get('/caixa/vendas', [CaixaController::class, 'vendas'])->name('caixa.vendas');
@@ -278,6 +278,30 @@ Route::middleware(['auth', 'papel:vendedor,gestor'])->group(function () {
     Route::post('/painel/pedidos/{id}/situacao', [DetalhePedidoController::class, 'situacao']);
 });
 
+// ---------- Catálogo, estoque, promoções e cupons (gerente e gestor; custo só o gestor vê, docs/06) ----------
+Route::middleware(['auth', 'papel:gerente,gestor'])->group(function () {
+    Route::get('/painel/produtos', [ProdutoController::class, 'index'])->name('painel.produtos');
+    Route::get('/painel/produtos/novo', [ProdutoController::class, 'create'])->name('painel.produtos.novo');
+    Route::get('/painel/produtos/importar', [ImportacaoController::class, 'index'])->name('painel.produtos.importar');
+    Route::post('/painel/produtos/importar', [ImportacaoController::class, 'enviar']);
+    Route::post('/painel/produtos/importar/previa', [ImportacaoController::class, 'previa']);
+    Route::post('/painel/produtos/importar/confirmar', [ImportacaoController::class, 'confirmar']);
+    Route::post('/painel/produtos', [ProdutoController::class, 'store']);
+    Route::get('/painel/produtos/{id}', [ProdutoController::class, 'show'])->whereNumber('id')->name('painel.produtos.show');
+    Route::put('/painel/produtos/{id}', [ProdutoController::class, 'update'])->whereNumber('id');
+    Route::post('/painel/produtos/{id}/variantes', [ProdutoController::class, 'adicionarVariante'])->whereNumber('id');
+    Route::delete('/painel/produtos/{id}/variantes/{varianteId}', [ProdutoController::class, 'removerVariante'])->whereNumber(['id', 'varianteId']);
+    Route::post('/painel/produtos/{id}/estoque', [ProdutoController::class, 'ajustarEstoque'])->whereNumber('id');
+    Route::get('/painel/cupons/novo', [CupomController::class, 'create'])->name('painel.cupons.novo');
+    Route::get('/painel/cupons/campanhas', [CupomController::class, 'campanhas'])->name('painel.cupons.campanhas');
+    Route::post('/painel/cupons/campanhas', [CupomController::class, 'salvarCampanha']);
+    Route::post('/painel/cupons', [CupomController::class, 'store']);
+    Route::get('/painel/cupons/{id}', [CupomController::class, 'show'])->whereNumber('id')->name('painel.cupons.show');
+    Route::put('/painel/cupons/{id}', [CupomController::class, 'update'])->whereNumber('id');
+    Route::post('/painel/cupons/{id}/ativo', [CupomController::class, 'alternar'])->whereNumber('id');
+    Route::delete('/painel/cupons/{id}', [CupomController::class, 'destroy'])->whereNumber('id');
+});
+
 // ---------- Gestão (só o gestor) ----------
 Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::get('/painel/pagamentos', [PagamentoPainel::class, 'index'])->name('painel.pagamentos');
@@ -292,27 +316,7 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::get('/painel/configuracoes/pagamento', [PagamentoPainel::class, 'configuracao'])->name('painel.configuracoes.pagamento');
     Route::put('/painel/configuracoes/pagamento', [PagamentoPainel::class, 'salvarConfiguracao']);
     Route::post('/painel/configuracoes/pagamento/testar', [PagamentoPainel::class, 'testar']);
-    Route::get('/painel/produtos', [ProdutoController::class, 'index'])->name('painel.produtos');
-    Route::get('/painel/produtos/novo', [ProdutoController::class, 'create'])->name('painel.produtos.novo');
-    Route::get('/painel/produtos/importar', [ImportacaoController::class, 'index'])->name('painel.produtos.importar');
-    Route::post('/painel/produtos/importar', [ImportacaoController::class, 'enviar']);
-    Route::post('/painel/produtos/importar/previa', [ImportacaoController::class, 'previa']);
-    Route::post('/painel/produtos/importar/confirmar', [ImportacaoController::class, 'confirmar']);
-    Route::post('/painel/produtos', [ProdutoController::class, 'store']);
-    Route::get('/painel/produtos/{id}', [ProdutoController::class, 'show'])->whereNumber('id')->name('painel.produtos.show');
-    Route::put('/painel/produtos/{id}', [ProdutoController::class, 'update'])->whereNumber('id');
     Route::delete('/painel/produtos/{id}', [ProdutoController::class, 'destroy'])->whereNumber('id');
-    Route::post('/painel/produtos/{id}/variantes', [ProdutoController::class, 'adicionarVariante'])->whereNumber('id');
-    Route::delete('/painel/produtos/{id}/variantes/{varianteId}', [ProdutoController::class, 'removerVariante'])->whereNumber(['id', 'varianteId']);
-    Route::post('/painel/produtos/{id}/estoque', [ProdutoController::class, 'ajustarEstoque'])->whereNumber('id');
-    Route::get('/painel/cupons/novo', [CupomController::class, 'create'])->name('painel.cupons.novo');
-    Route::get('/painel/cupons/campanhas', [CupomController::class, 'campanhas'])->name('painel.cupons.campanhas');
-    Route::post('/painel/cupons/campanhas', [CupomController::class, 'salvarCampanha']);
-    Route::post('/painel/cupons', [CupomController::class, 'store']);
-    Route::get('/painel/cupons/{id}', [CupomController::class, 'show'])->whereNumber('id')->name('painel.cupons.show');
-    Route::put('/painel/cupons/{id}', [CupomController::class, 'update'])->whereNumber('id');
-    Route::post('/painel/cupons/{id}/ativo', [CupomController::class, 'alternar'])->whereNumber('id');
-    Route::delete('/painel/cupons/{id}', [CupomController::class, 'destroy'])->whereNumber('id');
     Route::get('/painel/numeros', [NumeroController::class, 'index'])->name('painel.numeros');
     Route::post('/painel/numeros', [NumeroController::class, 'salvar']);
     Route::get('/painel/numeros/{id}', [NumeroController::class, 'show'])->whereNumber('id')->name('painel.numeros.show');
@@ -334,6 +338,7 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::post('/painel/vendedores', [VendedorController::class, 'store']);
     Route::get('/painel/vendedores/{id}', [VendedorController::class, 'show'])->name('painel.vendedores.show');
     Route::put('/painel/vendedores/{id}', [VendedorController::class, 'update']);
+    Route::post('/painel/vendedores/{id}/funcao', [VendedorController::class, 'funcao']);
     Route::post('/painel/vendedores/{id}/desativar', [VendedorController::class, 'desativar']);
     Route::post('/painel/vendedores/{id}/reativar', [VendedorController::class, 'reativar']);
     Route::post('/painel/vendedores/{id}/metas', [VendedorController::class, 'meta']);

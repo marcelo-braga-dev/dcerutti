@@ -41,7 +41,7 @@ class NumeroController extends Controller
     {
         $numeros = NumeroWhatsApp::query()->orderByDesc('padrao')->orderBy('apelido')
             ->with(['vinculos' => fn ($q) => $q->whereNull('fimEm')->orderBy('inicioEm')->with('usuario:id,name,papel')])->get();
-        $pessoas = User::query()->where('ativo', true)->whereIn('papel', [Papel::Vendedor, Papel::Gestor])->orderByDesc('papel')->orderBy('name')
+        $pessoas = User::query()->where('ativo', true)->whereIn('papel', Papel::equipe())->orderByDesc('papel')->orderBy('name')
             ->with('numeroPrincipal:id,status')->get(['id', 'name', 'papel', 'numeroPrincipalId']);
         $clientes = Cliente::query()->where('telefone', '<>', '')->selectRaw('vendedorId, count(*) as n')->groupBy('vendedorId')->pluck('n', 'vendedorId');
         $usos = AtividadeEquipe::query()->whereNotNull('numeroId')->selectRaw('numeroId, usuarioId, max(criadoEm) as ultimo')->groupBy('numeroId', 'usuarioId')->get()
@@ -53,13 +53,13 @@ class NumeroController extends Controller
             'numeros' => $numeros->map(fn (NumeroWhatsApp $n) => [
                 'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'status' => $n->status->value, 'padrao' => $n->padrao,
                 // As clientes que falam com este número: as de quem o tem como principal e, no padrão, as de quem está sem número.
-                'clientes' => $n->status->value !== 'ativo' ? 0 : $pessoas->filter(fn ($p) => $p->papel === Papel::Vendedor && ($p->numeroPrincipalId === $n->id || ($n->padrao && ! $emUso($p))))->sum(fn ($p) => (int) ($clientes[$p->id] ?? 0)),
+                'clientes' => $n->status->value !== 'ativo' ? 0 : $pessoas->filter(fn ($p) => $p->atendeClientes() && ($p->numeroPrincipalId === $n->id || ($n->padrao && ! $emUso($p))))->sum(fn ($p) => (int) ($clientes[$p->id] ?? 0)),
                 'vinculos' => $n->vinculos->map(fn ($v) => [
                     'id' => $v->id, 'usuarioId' => $v->usuarioId, 'nome' => $v->usuario->name, 'papel' => $v->usuario->papel->value, 'conexao' => $v->conexao->value,
                     'principal' => $pessoas->firstWhere('id', $v->usuarioId)?->numeroPrincipalId === $n->id, 'ultimoUso' => $usos["{$n->id}:{$v->usuarioId}"] ?? null,
                 ])->values(),
             ])->values(),
-            'equipe' => $pessoas->map(fn (User $p) => ['id' => $p->id, 'nome' => $p->name, 'papel' => $p->papel->value, 'clientes' => (int) ($clientes[$p->id] ?? 0), 'semNumero' => $p->papel === Papel::Vendedor && ! $emUso($p)])->values(),
+            'equipe' => $pessoas->map(fn (User $p) => ['id' => $p->id, 'nome' => $p->name, 'papel' => $p->papel->value, 'clientes' => (int) ($clientes[$p->id] ?? 0), 'semNumero' => $p->atendeClientes() && ! $emUso($p)])->values(),
             'pendencias' => $pendentes->map(fn ($p) => ['id' => $p->id, 'nome' => $p->usuario->name, 'numero' => $p->numero->apelido, 'telefone' => $p->numero->telefone, 'desde' => $p->fimEm->toIso8601String()])->values(),
         ]);
     }
@@ -173,12 +173,12 @@ class NumeroController extends Controller
         $clientes = Cliente::query()->where('vendedorId', $usuarioId)->where('telefone', '<>', '')->count();
         $pendentes = Pedido::query()->where('vendedorId', $usuarioId)->where('status', 'pendente')->count();
         $outros = VinculoNumero::query()->where('usuarioId', $usuarioId)->whereNull('fimEm')->where('numeroId', '<>', $id)->whereHas('numero', fn ($q) => $q->where('status', 'ativo'))->count();
-        $vendedora = $pessoa?->papel === Papel::Vendedor;
+        $vendedora = (bool) $pessoa?->atendeClientes();
 
         return response()->json([
             'clientes' => $clientes, 'pendentes' => $pendentes, 'principal' => $pessoa?->numeroPrincipalId === $id,
             'ficaSemNumero' => $vendedora && $pessoa->numeroPrincipalId === $id && $outros === 0, 'podeTransferir' => $vendedora && $clientes + $pendentes > 0,
-            'vendedoras' => User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->where('id', '<>', $usuarioId)->orderBy('name')->get(['id', 'name']),
+            'vendedoras' => User::query()->atendem()->where('ativo', true)->where('id', '<>', $usuarioId)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 }

@@ -81,6 +81,6 @@ class Equipe
     /** @return list<array{id: string, nome: string}> */
     public static function vendedoresAtivos(): array
     {
-        return User::query()->where('papel', 'vendedor')->where('ativo', true)->orderBy('name')->get(['id', 'name'])->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->all();
+        return User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name'])->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->all();
     }
 }

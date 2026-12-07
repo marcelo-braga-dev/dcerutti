@@ -18,14 +18,16 @@ type CupomForm = {
 };
 type Props = {
   opcoes: { categorias: Opcao[]; marcas: Opcao[]; clientes: Opcao[] }; usado: boolean; cupom: CupomForm | null;
+  /** Gerente: quantas clientes de outras carteiras já estão no cupom (não aparecem aqui e continuam ao salvar). */
+  clientesOcultos: number;
   resumo: { situacao: SituacaoCupom; limiteTotal: number | null; ativo: boolean; usos: number; desconto: number } | null;
   pedidos: { id: string; codigo: string; nomeCliente: string; status: 'pendente' | 'confirmado' | 'cancelado'; criadoEm: string; descontoCupom: number; freteCupom: boolean; total: number; vendedor: string | null }[];
 };
 
 const VAZIO: CupomForm = { codigo: '', descricao: '', tipo: 'percentual', valor: '', tetoDesconto: '', minimoCompra: '', inicio: '', fim: '', limiteTotal: '', limitePorCliente: '1', quemAplica: 'ambos', somentePrimeiraCompra: false, valePromocao: false, ativo: true, categorias: [], marcas: [], clientes: [], referencias: '' };
 
-/** Cadastro e edição de cupom, só gestor (porta de painel/cupons/novo, [id] e components/painel/form-cupom.tsx). */
-export default function FormCupom({ opcoes, usado, cupom, resumo, pedidos }: Props) {
+/** Cadastro e edição de cupom, gestor e gerente (porta de painel/cupons/novo, [id] e components/painel/form-cupom.tsx). */
+export default function FormCupom({ opcoes, usado, cupom, resumo, pedidos, clientesOcultos = 0 }: Props) {
   const { flash, errors } = usePage().props as unknown as { flash: { sucesso: string | null }; errors: Record<string, string> };
   const form = useForm<CupomForm>(cupom ?? VAZIO);
   const [apagar, setApagar] = useState(false);
@@ -81,7 +83,9 @@ export default function FormCupom({ opcoes, usado, cupom, resumo, pedidos }: Pro
               {Object.entries(QUEM_APLICA).map(([v, r]) => <option key={v} value={v}>{r}</option>)}
             </TextField>
             <FormControlLabel control={<Checkbox name="somentePrimeiraCompra" checked={d.somentePrimeiraCompra} onChange={x => form.setData('somentePrimeiraCompra', x.target.checked)} />} label="Só na primeira compra da cliente" />
-            <SeletorMultiplo rotulo="Só para estas clientes (opcional)" opcoes={opcoes.clientes} escolhidos={d.clientes} mudar={v => form.setData('clientes', v)} vazio="Todas as clientes" />
+            <SeletorMultiplo rotulo="Só para estas clientes (opcional)" opcoes={opcoes.clientes} escolhidos={d.clientes} mudar={v => form.setData('clientes', v)} vazio={clientesOcultos ? 'Nenhuma da sua carteira' : 'Todas as clientes'} />
+            {e.clientes && <FormHelperText error>{e.clientes}</FormHelperText>}
+            {clientesOcultos > 0 && <Alert severity="info">Este cupom também vale para {clientesOcultos === 1 ? '1 cliente' : `${clientesOcultos} clientes`} de outras carteiras. Elas continuam no cupom quando você salvar.</Alert>}
           </Secao>
           <Stack spacing={2} sx={{ borderTop: 1, borderColor: 'divider', pt: 3 }}>
             <Box>

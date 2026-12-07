@@ -104,7 +104,7 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
               <Box key={p.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
                 <Alca id={`pessoa:${p.id}`} rotulo={`Arrastar ${p.nome}`} nome={p.nome}>
                   <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>{p.nome} {p.semNumero && <Box component="span" title="Sem número" sx={{ color: 'secondary.main' }}>⚠</Box>}</Typography>
-                  <Typography variant="caption" color="text.secondary">{p.papel === 'gestor' ? 'Gestor' : plural(p.clientes, 'cliente', 'clientes')}</Typography>
+                  <Typography variant="caption" color="text.secondary">{p.papel === 'gestor' ? 'Gestor' : `${p.papel === 'gerente' ? 'Gerente · ' : ''}${plural(p.clientes, 'cliente', 'clientes')}`}</Typography>
                 </Alca>
                 <TextField select size="small" fullWidth value="" onChange={e => { const n = emUso.find(x => x.id === Number(e.target.value)); if (n) ligar(n, p); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Ligar ${p.nome} a um número` } }} sx={{ mt: 1 }}>
                   <option value="">Ligar a um número…</option>
@@ -134,7 +134,7 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                       </Alca>
                       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5, alignItems: 'center' }}>
                         {v.conexao === 'aguardando' && <Button size="small" color="success" sx={link} onClick={() => postar(`/painel/numeros/vinculos/${v.id}/conexao`, { estado: 'conectado' })}>Já conectei</Button>}
-                        {!v.principal && v.papel === 'vendedor' && n.status === 'ativo' && <Button size="small" sx={link} onClick={() => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId })}>Tornar principal</Button>}
+                        {!v.principal && v.papel !== 'gestor' && n.status === 'ativo' && <Button size="small" sx={link} onClick={() => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId })}>Tornar principal</Button>}
                         <Button size="small" color="error" sx={link} onClick={() => pedirRemocao(n, v)}>Remover</Button>
                         {emUso.length > 1 && (
                           <TextField select size="small" variant="standard" value="" onChange={e => { const alvo = emUso.find(x => x.id === Number(e.target.value)); if (alvo) setPerguntaMover({ origem: n, destino: alvo, vinculo: v }); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Mover ${v.nome} para outro número` } }} sx={{ fontSize: 12, minWidth: 90 }}>

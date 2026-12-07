@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Painel;
 
-use App\Enums\Papel;
 use App\Enums\TipoNotificacao;
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
@@ -197,7 +196,7 @@ class AtendimentoController extends Controller
                 'primeiroContatoMin' => $minutos->count() ? (int) round($minutos->median()) : null,
                 'motivos' => $motivos->map(fn ($m) => ['motivo' => $m->motivo, 'n' => (int) $m->n])->values(),
             ],
-            'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
+            'vendedores' => $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
             'vitrines' => Vitrine::query()->orderByDesc('criadoEm')->take(30)->get(['id', 'titulo']),
         ]);
     }
@@ -216,7 +215,7 @@ class AtendimentoController extends Controller
      */
     private function dadosDoQuadro(Request $request, User $u): array
     {
-        $vendedores = $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
+        $vendedores = $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
         $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
         $semResponsavel = $u->ehGestor() && $request->query('vendedor') === 'nenhum';
         $canal = in_array($request->query('canal'), self::CANAIS, true) ? (string) $request->query('canal') : null;
@@ -256,7 +255,7 @@ class AtendimentoController extends Controller
         $this->exigirLigado();
 
         return Inertia::render('Painel/Atendimento/Novo', [
-            'vendedores' => $request->user()->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
+            'vendedores' => $request->user()->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
             'telefone' => (string) $request->query('telefone', ''), 'nome' => (string) $request->query('nome', ''),
         ]);
     }
@@ -356,7 +355,7 @@ class AtendimentoController extends Controller
             'numero' => $a->numeroId ? NumeroWhatsApp::query()->find($a->numeroId, ['apelido', 'telefone']) : null,
             'meuNumero' => $eu?->numeroPrincipal?->status->value === 'ativo' ? ['apelido' => $eu->numeroPrincipal->apelido, 'telefone' => $eu->numeroPrincipal->telefone] : null,
             'respostas' => self::respostasPara($u),
-            'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
+            'vendedores' => $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
             'loja' => $this->config->nomeDaLoja()['nome'],
         ]);
     }
@@ -518,7 +517,7 @@ class AtendimentoController extends Controller
         $recentes = Atendimento::query()->where('criadoEm', '>=', $agora->copy()->subDays(30))->take(5000)->get(['responsavelId', 'etapa', 'criadoEm', 'primeiroContatoEm']);
 
         return Inertia::render('Painel/Atendimento/Equipe', [
-            'linhas' => User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->with('numeroPrincipal:id,apelido,status')->get(['id', 'name', 'numeroPrincipalId'])
+            'linhas' => User::query()->atendem()->where('ativo', true)->orderBy('name')->with('numeroPrincipal:id,apelido,status')->get(['id', 'name', 'numeroPrincipalId'])
                 ->map(fn ($p) => [...self::desempenho($recentes->where('responsavelId', $p->id)), 'id' => $p->id, 'nome' => $p->name, 'numero' => $p->numeroPrincipal?->status->value === 'ativo' ? $p->numeroPrincipal->apelido : null,
                     'abertos' => (int) ($abertos[$p->id] ?? 0), 'novos' => (int) ($novos[$p->id] ?? 0), 'vencidos' => (int) ($vencidos[$p->id] ?? 0), 'hoje' => (int) ($hoje[$p->id] ?? 0)])->values(),
             'semResponsavel' => Atendimento::query()->whereNull('fechadoEm')->whereNull('responsavelId')->with(['cliente:id,nome,telefone,instagram', 'responsavel:id,name', 'vitrine:id,titulo'])->orderBy('criadoEm')->take(self::LIMITE_POR_GRUPO)->get()->map(self::linha(...))->values(),

@@ -29,7 +29,7 @@ class PedidoController extends Controller
         $q = trim((string) $request->query('q'));
         $pagina = min(50, max(1, (int) $request->query('pagina', 1)));
         $cliente = $this->clienteDoFiltro($u, $request->query('cliente'));
-        $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
+        $vendedores = $u->ehGestor() ? User::query()->atendem()->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
         $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
 
         $canal = Canal::doRequest($request);
@@ -63,7 +63,7 @@ class PedidoController extends Controller
     {
         /** @var User $u */
         $u = $request->user();
-        $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
+        $vendedores = $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : collect();
         $vendedor = $u->ehGestor() ? $vendedores->firstWhere('id', $request->query('vendedor')) : null;
         $base = fn () => Escopo::vendedor(Pedido::query(), $u)->when($vendedor, fn ($x) => $x->where('vendedorId', $vendedor->id))
             ->with(['vendedor:id,name', 'itens:id,pedidoId,produtoId,imagem,nome,quantidade,situacao,precoUnitario,descontoCupom']);

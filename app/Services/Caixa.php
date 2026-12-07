@@ -40,7 +40,7 @@ class Caixa
         if ($ja) {
             return $ja;
         }
-        $vendedor = User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('createdAt')->value('id');
+        $vendedor = User::query()->atendem()->where('ativo', true)->orderBy('createdAt')->value('id');
         if (! $vendedor) {
             throw new ErroNegocio('Cadastre um vendedor antes de usar o caixa.');
         }
@@ -133,7 +133,7 @@ class Caixa
 
     private function vendedorValido(?string $id): ?string
     {
-        return $id ? User::query()->whereKey($id)->where('papel', Papel::Vendedor)->where('ativo', true)->value('id') : null;
+        return $id ? User::query()->whereKey($id)->atendem()->where('ativo', true)->value('id') : null;
     }
 
     /**
@@ -169,7 +169,7 @@ class Caixa
             return 'Os cupons estão desligados em Configurações.';
         }
 
-        return $u->papel === Papel::Vendedor && ! $this->config->get('cupons.vendedorAplica') ? 'A loja não liberou vendedores para aplicar cupons.' : null;
+        return ! $u->podeGerirCupons() && ! $this->config->get('cupons.vendedorAplica') ? 'A loja não liberou vendedores para aplicar cupons.' : null;
     }
 
     /**

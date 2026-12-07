@@ -10,7 +10,7 @@ type Props = { produto: { id: number; referencia: string; nome: string; imagens:
 /** Só fotos e vídeos da peça (docs/26): a vendedora acrescenta; remover é com o gestor. */
 export default function MidiaDaPeca({ produto: p }: Props) {
   const { usuario, flash } = usePage().props;
-  const restrito = usuario?.papel !== 'gestor';
+  const restrito = !usuario?.permissoes.catalogo;
   const form = useForm({ imagens: p.imagens, videos: p.videos });
   const erro = (form.errors as Record<string, string>).erro;
   return (

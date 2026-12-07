@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Painel;
 
-use App\Enums\Papel;
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
@@ -38,7 +37,7 @@ class SugestaoController extends Controller
         return Inertia::render('Painel/Sugestoes/Index', [
             ...$this->sugestoes->listar($u, $f), 'filtros' => $f,
             'conversao' => $this->sugestoes->conversao($u, now()->subDays(30)),
-            'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
+            'vendedores' => $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
             'cliente' => $f['cliente'] ? Escopo::vendedor(Cliente::query(), $u)->find($f['cliente'], ['id', 'nome']) : null,
         ]);
     }
@@ -55,7 +54,7 @@ class SugestaoController extends Controller
 
         return Inertia::render('Painel/Sugestoes/Quadro', [
             'lista' => $lista,
-            'vendedores' => $u->ehGestor() ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
+            'vendedores' => $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : [],
             'filtros' => ['vendedor' => $f['vendedor']],
         ]);
     }

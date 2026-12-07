@@ -6,6 +6,7 @@ import { brl } from '@/lib/dinheiro';
 import { definirMudo, estaMudo } from './som';
 import { hora, type TurnoResumo } from './Turno';
 import type { Venda } from './useVenda';
+import { rotuloPapel } from '@/lib/papeis';
 
 /**
  * Topo do caixa (docs/32): voltar, a marca, o turno (aberto desde… / fechado) que abre o painel do turno (F9), o total de
@@ -77,7 +78,7 @@ export function Topo({ turno, resumo, espera, resumir, retomar, descartar, abrir
       </Tooltip>
       <Tooltip title="Atalhos do teclado (?)"><IconButton onClick={abrirAtalhos} aria-label="Atalhos do teclado" sx={{ color: 'marca.creme', display: { xs: 'none', lg: 'inline-flex' } }}><KeyboardOutlined /></IconButton></Tooltip>
       <Tooltip title="Tela cheia"><IconButton onClick={alternarTela} aria-label="Tela cheia" sx={{ color: 'marca.creme', display: { xs: 'none', lg: 'inline-flex' } }}>{cheia ? <FullscreenExit /> : <Fullscreen />}</IconButton></Tooltip>
-      <Tooltip title={`${usuario?.nome} · ${usuario?.papel === 'gestor' ? 'gestor' : 'vendedora'}`}>
+      <Tooltip title={`${usuario?.nome} · ${rotuloPapel(usuario?.papel).toLowerCase()}`}>
         <Avatar src={usuario?.foto ?? undefined} alt="" sx={{ width: 34, height: 34, fontSize: 14, fontWeight: 700, bgcolor: 'secondary.main', display: { xs: 'none', sm: 'flex' } }}>{usuario?.nome?.trim()[0]?.toUpperCase()}</Avatar>
       </Tooltip>
     </Stack>

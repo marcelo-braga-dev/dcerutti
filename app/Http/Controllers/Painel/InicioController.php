@@ -27,7 +27,7 @@ class InicioController extends Controller
         $gestor = $u->ehGestor();
         $mes = Datas::mes();
         [$de, $ate] = Datas::intervaloDoMes($mes);
-        $vendedores = User::query()->where('papel', 'vendedor')->where('ativo', true)->when(! $gestor, fn ($q) => $q->whereKey($u->id))
+        $vendedores = User::query()->atendem()->where('ativo', true)->when(! $gestor, fn ($q) => $q->whereKey($u->id))
             ->with('numeroPrincipal:id,apelido,telefone,status')->withCount('clientes')->orderBy('name')->get();
         $metas = $equipe->metasDoMes($vendedores->pluck('id')->all(), $mes);
         $vendido = $equipe->vendidoPorVendedor($mes, $gestor ? null : $u->id);

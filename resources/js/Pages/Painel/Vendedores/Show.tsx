@@ -4,7 +4,7 @@ import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card
 import { ArrowBack, ExpandMore } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, EtiquetaTipo } from '@/Components/ui/Basicos';
-import { FormVendedor } from '@/Components/painel/vendedor/FormVendedor';
+import { FormVendedor, FUNCOES } from '@/Components/painel/vendedor/FormVendedor';
 import { formatarData, nomeDoMes } from '@/lib/datas';
 import { brl } from '@/lib/dinheiro';
 import { tempoDesde } from '@/lib/atividade';
@@ -12,10 +12,11 @@ import { plural } from '@/lib/pedido';
 import { celularValido } from '@/lib/telefone';
 import { ACOES, type Acao } from '@/lib/equipe';
 import { corDaMeta } from '@/lib/metas';
+import { rotuloPapel } from '@/lib/papeis';
 
 type Props = {
-  vendedor: { id: string; nome: string; email: string; telefone: string | null; ativo: boolean; clientes: number; pendentes: number; online: boolean; ultimoAcessoEm: string | null; ultimoLoginEm: string | null; metas: { id: string; mes: string; valor: number }[] };
-  meta: number | null; mes: string; proximoMes: string; outros: { id: string; nome: string }[];
+  vendedor: { id: string; nome: string; email: string; telefone: string | null; papel: 'vendedor' | 'gerente' | 'gestor'; ativo: boolean; clientes: number; pendentes: number; online: boolean; ultimoAcessoEm: string | null; ultimoLoginEm: string | null; metas: { id: string; mes: string; valor: number }[] };
+  meta: number | null; mes: string; proximoMes: string; outros: { id: string; nome: string }[]; euMesmo: boolean;
   perfil: {
     vendidoMes: number; vendasMes: number; clientes: number; comAcesso: number; compraram: number; nuncaCompraram: number; paradas: number; nAbertos: number;
     melhores: { id: string; nome: string; total: number; ultima: string | null }[];
@@ -33,20 +34,26 @@ function Bloco({ titulo, link, children }: { titulo: string; link?: ReactNode; c
 }
 const Lista = ({ children }: { children: ReactNode }) => <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} sx={{ fontSize: 14 }}>{children}</Stack>;
 
-/** Perfil do vendedor para o gestor (src/app/(painel)/painel/vendedores/[id]/page.tsx). */
-export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, outros, perfil: p, acoes }: Props) {
+/** Perfil de quem é da equipe para o gestor (src/app/(painel)/painel/vendedores/[id]/page.tsx), com a troca de função. */
+export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, outros, euMesmo, perfil: p, acoes }: Props) {
   const { flash } = usePage().props;
   const pct = meta ? (p.vendidoMes / meta) * 100 : 0;
   const primeiro = v.nome.split(' ')[0];
   const formMeta = useForm({ mes: proximoMes, valor: '' });
-  const desativar = useForm({ transferirPara: '' });
+  const desativar = useForm({ transferirPara: '', senhaAtual: '' });
+  const funcao = useForm({ papel: v.papel as string, transferirPara: '', senhaAtual: '' });
+  // Dar ou tirar acesso de gestor pede a senha de quem está fazendo.
+  const senhaNaFuncao = funcao.data.papel === 'gestor' || v.papel === 'gestor';
+  const ef = funcao.errors as Record<string, string>;
+  // Quem vira gestor deixa a carteira (D-14): escolher para quem vão os clientes e os pedidos em aberto.
+  const passaCarteira = funcao.data.papel === 'gestor' && v.papel !== 'gestor' && (v.clientes > 0 || v.pendentes > 0);
   const em = formMeta.errors as Record<string, string>;
   const ed = desativar.errors as Record<string, string>;
   return (
     <PainelLayout titulo={v.nome}>
       <Head title={v.nome} />
-      <Link href="/painel/vendedores" variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Vendedores</Link>
-      <CabecalhoPagina sobre="Vendedor" titulo={v.nome} acoes={<>
+      <Link href="/painel/vendedores" variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Pessoas da equipe</Link>
+      <CabecalhoPagina sobre={rotuloPapel(v.papel)} titulo={v.nome} acoes={<>
         <Button variant="outlined" href={`/painel/clientes?vendedor=${v.id}`}>Clientes</Button><Button variant="outlined" href={`/painel/pedidos?vendedor=${v.id}`}>Pedidos</Button><Button variant="outlined" href={`/painel/vendas?vendedor=${v.id}`}>Vendas</Button>
       </>}>
         {!v.ativo && <><Etiqueta cor="cinza">Inativo</Etiqueta> · </>}
@@ -115,9 +122,32 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
       <Accordion defaultExpanded={!v.ativo} sx={{ mt: 4 }}>
         <AccordionSummary expandIcon={<ExpandMore />}><Typography variant="h6">Dados, metas e acesso</Typography></AccordionSummary>
         <AccordionDetails sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: '1.3fr 1fr' }, gap: 3 }}>
-          <Box><FormVendedor vendedor={v} meta={meta} /></Box>
+          <Box><FormVendedor vendedor={v} meta={meta} pedirSenha={v.papel === 'gestor' && !euMesmo} /></Box>
           <Stack sx={{ gap: 3 }}>
             <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Função na equipe</Typography>
+              {euMesmo ? <Typography variant="body2" color="text.secondary">Você não pode mudar a sua própria função. Peça a outro gestor.</Typography> : <>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{FUNCOES.find(f => f[0] === funcao.data.papel)?.[2]}</Typography>
+                <Box component="form" onSubmit={e => { e.preventDefault(); funcao.post(`/painel/vendedores/${v.id}/funcao`, { preserveScroll: true, onFinish: () => funcao.reset('senhaAtual') }); }} sx={{ display: 'grid', gap: 1.5 }}>
+                  <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="papel" select label="Função" value={funcao.data.papel} onChange={e => funcao.setData('papel', e.target.value)} error={!!ef.papel} helperText={ef.papel}>
+                    {FUNCOES.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+                  </TextField>
+                  {passaCarteira && (
+                    <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="transferirPara" select label={`O gestor não tem carteira: passar ${[v.clientes && plural(v.clientes, 'cliente', 'clientes'), v.pendentes && plural(v.pendentes, 'pedido em aberto', 'pedidos em aberto')].filter(Boolean).join(' e ')} para`}
+                      value={funcao.data.transferirPara} onChange={e => funcao.setData('transferirPara', e.target.value)} error={!!ef.transferirPara} helperText={ef.transferirPara}>
+                      <option value="">Escolha…</option>
+                      {outros.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
+                    </TextField>
+                  )}
+                  {senhaNaFuncao && funcao.data.papel !== v.papel && (
+                    <TextField name="senhaAtual" type="password" autoComplete="current-password" label="Sua senha, para confirmar" value={funcao.data.senhaAtual} onChange={e => funcao.setData('senhaAtual', e.target.value)} error={!!ef.senhaAtual} helperText={ef.senhaAtual ?? 'Mudanças que envolvem o acesso de gestor pedem a sua senha.'} />
+                  )}
+                  {ef.erro && <Alert severity="error">{ef.erro}</Alert>}
+                  <Box><Button type="submit" variant="contained" disabled={funcao.data.papel === v.papel} loading={funcao.processing}>Mudar função</Button></Box>
+                </Box>
+              </>}
+            </Box>
+            {v.papel !== 'gestor' && <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Metas mensais</Typography>
               <Box component="form" onSubmit={e => { e.preventDefault(); formMeta.post(`/painel/vendedores/${v.id}/metas`, { preserveScroll: true, onSuccess: () => formMeta.reset('valor') }); }} sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr auto' }, gap: 1.5, alignItems: 'start', mb: 2 }}>
                 <TextField name="mes" label="Mês" type="month" value={formMeta.data.mes} onChange={e => formMeta.setData('mes', e.target.value)} error={!!em.mes} helperText={em.mes} slotProps={{ inputLabel: { shrink: true } }} />
@@ -126,12 +156,12 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
               </Box>
               {v.metas.length === 0 ? <Typography variant="body2" color="text.secondary">Nenhuma meta cadastrada.</Typography> : <Lista>{v.metas.map(m => <Stack key={m.id} direction="row" sx={{ py: 1, justifyContent: 'space-between' }}><span>{nomeDoMes(m.mes)}</span><strong>{brl(m.valor)}</strong></Stack>)}</Lista>}
               <Typography variant="caption" color="text.secondary">Mês sem meta própria usa a meta mais recente anterior.</Typography>
-            </Box>
-            <Box>
+            </Box>}
+            {!euMesmo && <Box>
               {v.ativo ? (
                 <>
                   <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Desativar acesso</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>O vendedor deixa de entrar no painel. Vendas e pedidos continuam registrados.</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>A pessoa deixa de entrar no painel. Vendas e pedidos continuam registrados.</Typography>
                   <Box component="form" onSubmit={e => { e.preventDefault(); desativar.post(`/painel/vendedores/${v.id}/desativar`, { preserveScroll: true }); }} sx={{ display: 'grid', gap: 1.5 }}>
                     {(v.clientes > 0 || v.pendentes > 0) && (
                       <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="transferirPara" select label={`Transferir ${[v.clientes && plural(v.clientes, 'cliente', 'clientes'), v.pendentes && plural(v.pendentes, 'pedido em aberto', 'pedidos em aberto')].filter(Boolean).join(' e ')} para`}
@@ -140,14 +170,17 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
                         {outros.map(o => <option key={o.id} value={o.id}>{o.nome}</option>)}
                       </TextField>
                     )}
+                    {v.papel === 'gestor' && (
+                      <TextField name="senhaAtual" type="password" autoComplete="current-password" label="Sua senha, para confirmar" value={desativar.data.senhaAtual} onChange={e => desativar.setData('senhaAtual', e.target.value)} error={!!ed.senhaAtual} helperText={ed.senhaAtual} />
+                    )}
                     {ed.erro && <Alert severity="error">{ed.erro}</Alert>}
-                    <Box><Button type="submit" variant="outlined" color="error" loading={desativar.processing}>Desativar vendedor</Button></Box>
+                    <Box><Button type="submit" variant="outlined" color="error" loading={desativar.processing}>Desativar acesso</Button></Box>
                   </Box>
                 </>
               ) : (
-                <><Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Vendedor inativo</Typography><Button variant="contained" color="success" onClick={() => router.post(`/painel/vendedores/${v.id}/reativar`, {}, { preserveScroll: true })}>Reativar acesso</Button></>
+                <><Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Acesso desativado</Typography><Button variant="contained" color="success" onClick={() => router.post(`/painel/vendedores/${v.id}/reativar`, {}, { preserveScroll: true })}>Reativar acesso</Button></>
               )}
-            </Box>
+            </Box>}
           </Stack>
         </AccordionDetails>
       </Accordion>

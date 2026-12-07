@@ -55,7 +55,7 @@ class DetalhePedidoController extends Controller
         $ativos = Produto::query()->whereIn('id', $p->itens->pluck('produtoId'))->where('ativo', true)->pluck('id')->all();
         $gerado = Cupom::query()->with(CupomNoPedido::COM_ALVOS)->where('pedidoOrigemId', $p->id)->first();
         $pendente = $p->status->value === 'pendente';
-        $podeAplicar = $this->config->get('cupons.ligados') && ($u->ehGestor() || $this->config->get('cupons.vendedorAplica'));
+        $podeAplicar = $this->config->get('cupons.ligados') && ($u->podeGerirCupons() || $this->config->get('cupons.vendedorAplica'));
         $beneficio = $p->cupom ? AvaliadorDeCupom::beneficio(['tipo' => $p->cupom->tipo->value, 'valor' => $p->cupom->valor, 'tetoDesconto' => $p->cupom->tetoDesconto]) : '';
 
         $pgto = $p->origem->value === 'balcao' ? null : app(Pagamentos::class)->doPedido($u, $p->id);
@@ -79,7 +79,7 @@ class DetalhePedidoController extends Controller
                     'cor' => $i->cor, 'imagem' => $i->imagem, 'tamanho' => $i->tamanho, 'codigoInterno' => $i->codigoInterno, 'quantidade' => $i->quantidade,
                     'precoUnitario' => (float) $i->precoUnitario, 'precoTabela' => $i->precoTabela === null ? null : (float) $i->precoTabela,
                     'descontoCupom' => (float) $i->descontoCupom, 'situacao' => $i->situacao->value,
-                    'linkProduto' => in_array($i->produtoId, $ativos, true) ? "/produto/{$i->referencia}" : ($u->ehGestor() ? "/painel/produtos/{$i->produtoId}" : null),
+                    'linkProduto' => in_array($i->produtoId, $ativos, true) ? "/produto/{$i->referencia}" : ($u->podeEditarCatalogo() ? "/painel/produtos/{$i->produtoId}" : null),
                 ])->all(),
                 'historico' => $p->historico->map(fn ($h) => [
                     'id' => $h->id, 'acao' => $h->acao->value, 'autor' => $h->autor, 'nomeUsuario' => $h->nomeUsuario, 'mudancas' => $h->mudancas, 'itens' => $h->itens,
@@ -179,7 +179,7 @@ class DetalhePedidoController extends Controller
             if (! $this->config->get('cupons.ligados')) {
                 $this->falhar('Os cupons estão desligados em Configurações.');
             }
-            if (! $u->ehGestor() && ! $this->config->get('cupons.vendedorAplica')) {
+            if (! $u->podeGerirCupons() && ! $this->config->get('cupons.vendedorAplica')) {
                 $this->falhar('A loja não liberou vendedores para aplicar cupons.');
             }
         }

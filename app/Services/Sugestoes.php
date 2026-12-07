@@ -193,7 +193,7 @@ class Sugestoes
         if (! $this->config->get('cupons.ligados')) {
             throw new ErroNegocio('Os cupons estão desligados em Configurações.');
         }
-        if ($u->papel === Papel::Vendedor && ! $this->config->get('cupons.vendedorAplica')) {
+        if (! $u->podeGerirCupons() && ! $this->config->get('cupons.vendedorAplica')) {
             throw new ErroNegocio('A loja não liberou vendedores para aplicar cupons.');
         }
         $c = $this->cupons->buscar($codigo);

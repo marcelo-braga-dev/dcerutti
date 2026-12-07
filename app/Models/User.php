@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\Papel;
 use App\Models\Concerns\TemCuid;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -49,12 +51,54 @@ class User extends Authenticatable
 
     public function ehEquipe(): bool
     {
-        return in_array($this->papel, [Papel::Vendedor, Papel::Gestor], true);
+        return in_array($this->papel, Papel::equipe(), true);
     }
 
+    /** Vê a loja toda (sem escopo de carteira) e entra na gestão: resultados, configurações e equipe. */
     public function ehGestor(): bool
     {
         return $this->papel === Papel::Gestor;
+    }
+
+    /** Tem carteira de clientes, meta, rodízio e aparece no "vendido por" (vendedor e gerente). */
+    public function atendeClientes(): bool
+    {
+        return in_array($this->papel, Papel::comCarteira(), true);
+    }
+
+    /** Produtos, preços, promoções, fotos, estoque e importação da planilha (gerente e gestor). */
+    public function podeEditarCatalogo(): bool
+    {
+        return in_array($this->papel, [Papel::Gerente, Papel::Gestor], true);
+    }
+
+    /** Criar, editar, desativar e apagar cupons e campanhas (gerente e gestor). */
+    public function podeGerirCupons(): bool
+    {
+        return in_array($this->papel, [Papel::Gerente, Papel::Gestor], true);
+    }
+
+    /** Custo, margem e lucro (RN-16): só o gestor. */
+    public function podeVerCusto(): bool
+    {
+        return $this->papel === Papel::Gestor;
+    }
+
+    /**
+     * Permissões que o painel usa para mostrar telas e botões (o servidor confere de novo em cada ação).
+     *
+     * @return array{verTudo: bool, carteira: bool, catalogo: bool, cupons: bool, custo: bool}
+     */
+    public function permissoes(): array
+    {
+        return ['verTudo' => $this->ehGestor(), 'carteira' => $this->atendeClientes(), 'catalogo' => $this->podeEditarCatalogo(), 'cupons' => $this->podeGerirCupons(), 'custo' => $this->podeVerCusto()];
+    }
+
+    /** Quem atende clientes (vendedor e gerente). */
+    #[Scope]
+    protected function atendem(Builder $query): void
+    {
+        $query->whereIn('papel', Papel::comCarteira());
     }
 
     protected function casts(): array

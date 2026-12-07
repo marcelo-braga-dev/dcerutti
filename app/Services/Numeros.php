@@ -42,7 +42,7 @@ class Numeros
     /** Clientes, pedidos em aberto e atendimentos abertos passam para outra vendedora ativa. */
     public function transferirCarteira(string $de, string $para): void
     {
-        if ($de === $para || ! User::query()->whereKey($para)->where('papel', 'vendedor')->where('ativo', true)->exists()) {
+        if ($de === $para || ! User::query()->whereKey($para)->atendem()->where('ativo', true)->exists()) {
             throw new ErroNegocio('Escolha uma vendedora ativa para receber a carteira.');
         }
         Cliente::query()->where('vendedorId', $de)->update(['vendedorId' => $para]);
@@ -70,7 +70,7 @@ class Numeros
 
     private function abrir(int $numeroId, string $usuarioId, string $porId): User
     {
-        $pessoa = User::query()->whereKey($usuarioId)->where('ativo', true)->whereIn('papel', [Papel::Vendedor, Papel::Gestor])->with('numeroPrincipal:id,status')->first();
+        $pessoa = User::query()->whereKey($usuarioId)->where('ativo', true)->whereIn('papel', Papel::equipe())->with('numeroPrincipal:id,status')->first();
         if (! $pessoa) {
             throw new ErroNegocio('Pessoa não encontrada ou inativa.');
         }
@@ -91,7 +91,7 @@ class Numeros
             }
             $pessoa = $this->abrir($numeroId, $usuarioId, $porId);
             // Vendedora sem número em uso: este passa a ser o principal. A gestora tem acesso, mas não carteira (Q-08).
-            if ($pessoa->papel === Papel::Vendedor && $n->status->value === 'ativo' && $pessoa->numeroPrincipal?->status->value !== 'ativo') {
+            if ($pessoa->atendeClientes() && $n->status->value === 'ativo' && $pessoa->numeroPrincipal?->status->value !== 'ativo') {
                 $pessoa->update(['numeroPrincipalId' => $numeroId]);
             }
 
@@ -144,7 +144,7 @@ class Numeros
             $pessoa = $this->abrir($destinoId, $usuarioId, $porId);
             $pendente = $v->conexao->value === 'conectado';
             $this->encerrar($v, $porId, "Mudou para {$destino->apelido}");
-            if ($pessoa->papel === Papel::Vendedor && User::query()->whereKey($usuarioId)->value('numeroPrincipalId') === $origemId) {
+            if ($pessoa->atendeClientes() && User::query()->whereKey($usuarioId)->value('numeroPrincipalId') === $origemId) {
                 User::query()->whereKey($usuarioId)->update(['numeroPrincipalId' => $destino->status->value === 'ativo' ? $destinoId : $this->outroPrincipal($usuarioId, $origemId)]);
             }
 
@@ -159,7 +159,7 @@ class Numeros
             if ($n->status->value !== 'ativo') {
                 throw new ErroNegocio('Só um número ativo pode ser o principal.');
             }
-            if (User::query()->whereKey($usuarioId)->value('papel') !== Papel::Vendedor) {
+            if (! User::query()->whereKey($usuarioId)->first(['id', 'papel'])?->atendeClientes()) {
                 throw new ErroNegocio('Só quem vende tem número principal: o gestor não fica com carteira.');
             }
             if (! VinculoNumero::query()->where('numeroId', $numeroId)->where('usuarioId', $usuarioId)->whereNull('fimEm')->exists()) {

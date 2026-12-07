@@ -36,7 +36,7 @@ class FichaClienteController extends Controller
     /** @return list<array{id: string, nome: string}> */
     private function vendedoresAtivos(?string $incluir = null): array
     {
-        return User::query()->where('papel', 'vendedor')->where(fn ($q) => $q->where('ativo', true)->when($incluir, fn ($x) => $x->orWhere('id', $incluir)))
+        return User::query()->atendem()->where(fn ($q) => $q->where('ativo', true)->when($incluir, fn ($x) => $x->orWhere('id', $incluir)))
             ->orderBy('name')->get(['id', 'name'])->map(fn ($v) => ['id' => $v->id, 'nome' => $v->name])->all();
     }
 
@@ -139,7 +139,7 @@ class FichaClienteController extends Controller
 
         // Só o gestor escolhe (ou troca) a vendedora; a vendedora cadastra sempre para si (Q-08: sempre uma vendedora ativa).
         $vendedorId = $u->ehGestor() ? (($d['vendedorId'] ?? null) ?: $atual?->vendedorId) : ($atual?->vendedorId ?? $u->id);
-        if ($u->ehGestor() && (! $vendedorId || ! User::query()->whereKey($vendedorId)->where('papel', 'vendedor')->where('ativo', true)->exists())) {
+        if ($u->ehGestor() && (! $vendedorId || ! User::query()->whereKey($vendedorId)->atendem()->where('ativo', true)->exists())) {
             $erro('vendedorId', 'Escolha o vendedor.');
         }
         $temConta = (bool) $atual?->userId;

@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Papel;
 use App\Exceptions\ErroNegocio;
 use App\Exceptions\ErroPedido;
 use App\Models\Atendimento;
@@ -81,13 +80,13 @@ class Atendimentos
 
     private function vendedoraAtiva(?string $id): ?string
     {
-        return $id ? User::query()->whereKey($id)->where('papel', Papel::Vendedor)->where('ativo', true)->value('id') : null;
+        return $id ? User::query()->whereKey($id)->atendem()->where('ativo', true)->value('id') : null;
     }
 
     /** Vendedora para um contato sem dona: quem registrou; se foi o gestor, a escolhida ou a padrão. */
     private function responsavelSemFicha(User $u, ?string $escolhido): ?string
     {
-        if ($u->papel === Papel::Vendedor) {
+        if ($u->atendeClientes()) {
             return $u->id;
         }
 
@@ -125,7 +124,7 @@ class Atendimentos
                 if ($nota) {
                     AtendimentoRegistro::query()->create(['atendimentoId' => $aberto->id, 'tipo' => 'nota', 'texto' => $nota, 'usuarioId' => $u->id]);
                 }
-                if (! $aberto->responsavelId && $u->papel === Papel::Vendedor) {
+                if (! $aberto->responsavelId && $u->atendeClientes()) {
                     $aberto->update(['responsavelId' => $u->id]);
                 } elseif ($aberto->responsavelId && ! self::podeAtender($u, $aberto->responsavelId)) {
                     return ['tipo' => 'encaminhado', 'id' => $aberto->id, 'codigo' => $aberto->codigo, 'para' => self::primeiroNome($aberto->responsavel->name), 'responsavelId' => $aberto->responsavelId];
@@ -350,7 +349,7 @@ class Atendimentos
     {
         return DB::transaction(function () use ($u, $id, $para) {
             $a = $this->doEscopo($u, $id);
-            $destino = User::query()->whereKey($para)->where('papel', Papel::Vendedor)->where('ativo', true)->first(['id', 'name']);
+            $destino = User::query()->whereKey($para)->atendem()->where('ativo', true)->first(['id', 'name']);
             if (! $destino) {
                 throw new ErroNegocio('Escolha uma vendedora ativa.');
             }

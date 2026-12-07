@@ -17,6 +17,7 @@ use App\Services\Cupons\Campanhas;
 use App\Services\Cupons\CupomNoPedido;
 use App\Support\Datas;
 use App\Support\Dinheiro;
+use App\Support\Escopo;
 use App\Support\Telefone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,19 +26,19 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** Cupons (docs/20-cupons.md; src/app/(painel)/painel/cupons e acoes/cupons.ts). Só o gestor cria, edita e apaga. */
+/** Cupons (docs/20-cupons.md; src/app/(painel)/painel/cupons e acoes/cupons.ts). Só o gestor e o gerente criam, editam e apagam. */
 class CupomController extends Controller
 {
     public function __construct(private Cupons $cupons, private Config $config) {}
 
-    /** Gestor: todos os cupons, com usos e desconto concedido. Vendedora: os disponíveis para divulgar (P-13). */
+    /** Gestor e gerente: todos os cupons, com usos e desconto concedido. Vendedora: os disponíveis para divulgar (P-13). */
     public function index(Request $request): Response
     {
         /** @var User $u */
         $u = $request->user();
         $site = rtrim((string) config('app.url'), '/');
         $ligados = (bool) $this->config->get('cupons.ligados');
-        if (! $u->ehGestor()) {
+        if (! $u->podeGerirCupons()) {
             return Inertia::render('Painel/Cupons/Index', ['gestor' => false, 'ligados' => $ligados, 'site' => $site, 'cupons' => $ligados ? $this->cupons->paraDivulgar($u) : []]);
         }
         $lista = Cupom::query()->with(CupomNoPedido::COM_ALVOS)->where('modelo', false)->where('origem', '<>', 'proximaCompra')->orderByDesc('ativo')->orderByDesc('criadoEm')->get();
@@ -59,32 +60,41 @@ class CupomController extends Controller
         ]);
     }
 
-    /** @return array<string, list<array{valor: string, rotulo: string, detalhe?: string}>> */
-    private function opcoes(): array
+    /**
+     * Opções do formulário. Clientes: o gerente só vê (e só escolhe) as da própria carteira; o gestor, todas (docs/06).
+     *
+     * @return array<string, list<array{valor: string, rotulo: string, detalhe?: string}>>
+     */
+    private function opcoes(User $u): array
     {
         return [
             'categorias' => Categoria::query()->orderBy('nome')->get(['id', 'nome'])->map(fn ($x) => ['valor' => (string) $x->id, 'rotulo' => $x->nome])->all(),
             'marcas' => Marca::query()->orderBy('nome')->get(['id', 'nome'])->map(fn ($x) => ['valor' => (string) $x->id, 'rotulo' => $x->nome])->all(),
-            'clientes' => Cliente::query()->where('telefone', '<>', '')->orderBy('nome')->get(['id', 'nome', 'telefone'])->map(fn ($x) => ['valor' => $x->id, 'rotulo' => $x->nome, 'detalhe' => Telefone::formatar($x->telefone)])->all(),
+            'clientes' => Escopo::vendedor(Cliente::query(), $u)->where('telefone', '<>', '')->orderBy('nome')->get(['id', 'nome', 'telefone'])->map(fn ($x) => ['valor' => $x->id, 'rotulo' => $x->nome, 'detalhe' => Telefone::formatar($x->telefone)])->all(),
         ];
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Painel/Cupons/Form', ['opcoes' => $this->opcoes(), 'usado' => false, 'cupom' => null, 'pedidos' => [], 'resumo' => null]);
+        return Inertia::render('Painel/Cupons/Form', ['opcoes' => $this->opcoes($request->user()), 'usado' => false, 'cupom' => null, 'pedidos' => [], 'resumo' => null, 'clientesOcultos' => 0]);
     }
 
-    public function show(int $id): Response
+    public function show(Request $request, int $id): Response
     {
+        /** @var User $u */
+        $u = $request->user();
         $c = Cupom::query()->with(CupomNoPedido::COM_ALVOS)->find($id);
         abort_if(! $c || $c->modelo || $c->origem->value !== 'manual', 404); // campanhas têm a tela própria
         $uso = $this->cupons->usos([$id])[$id] ?? ['usos' => 0, 'desconto' => 0];
-        $pedidos = Pedido::query()->where('cupomId', $id)->with('vendedor:id,name')->latest('criadoEm')->take(50)
+        $pedidos = Escopo::vendedor(Pedido::query(), $u)->where('cupomId', $id)->with('vendedor:id,name')->latest('criadoEm')->take(50)
             ->get(['id', 'codigo', 'nomeCliente', 'status', 'criadoEm', 'descontoCupom', 'freteCupom', 'total', 'vendedorId']);
         $texto = fn ($v) => $v === null ? '' : str_replace('.', ',', (string) (float) $v);
+        // Clientes de outras carteiras ficam fora do formulário do gerente (ele vê só quantas são; ao salvar, continuam no cupom).
+        $todos = $c->clientes->pluck('clienteId')->all();
+        $visiveis = $todos ? Escopo::vendedor(Cliente::query(), $u)->whereIn('id', $todos)->pluck('id')->all() : [];
 
         return Inertia::render('Painel/Cupons/Form', [
-            'opcoes' => $this->opcoes(), 'usado' => $pedidos->isNotEmpty(),
+            'opcoes' => $this->opcoes($u), 'usado' => Pedido::query()->where('cupomId', $id)->exists(), 'clientesOcultos' => count($todos) - count($visiveis),
             'resumo' => ['situacao' => Cupons::situacao(CupomNoPedido::regraDe($c), $uso['usos']), 'limiteTotal' => $c->limiteTotal, 'ativo' => $c->ativo, ...$uso],
             'cupom' => [
                 'id' => $c->id, 'codigo' => $c->codigo, 'descricao' => $c->descricao ?? '', 'tipo' => $c->tipo->value, 'valor' => $texto($c->valor), 'tetoDesconto' => $texto($c->tetoDesconto),
@@ -92,7 +102,7 @@ class CupomController extends Controller
                 'limiteTotal' => $c->limiteTotal === null ? '' : (string) $c->limiteTotal, 'limitePorCliente' => $c->limitePorCliente === null ? '' : (string) $c->limitePorCliente,
                 'quemAplica' => $c->quemAplica->value, 'somentePrimeiraCompra' => $c->somentePrimeiraCompra, 'valePromocao' => $c->valePromocao, 'ativo' => $c->ativo,
                 'categorias' => $c->categorias->map(fn ($x) => (string) $x->categoriaId)->values(), 'marcas' => $c->marcas->map(fn ($x) => (string) $x->marcaId)->values(),
-                'clientes' => $c->clientes->pluck('clienteId')->values(), 'referencias' => $c->produtos->map(fn ($x) => $x->produto->referencia)->implode(', '),
+                'clientes' => array_values($visiveis), 'referencias' => $c->produtos->map(fn ($x) => $x->produto->referencia)->implode(', '),
             ],
             'pedidos' => $pedidos->map(fn ($p) => [
                 'id' => $p->id, 'codigo' => $p->codigo, 'nomeCliente' => $p->nomeCliente, 'status' => $p->status->value, 'criadoEm' => $p->criadoEm->toIso8601String(),
@@ -181,6 +191,11 @@ class CupomController extends Controller
         $categorias = array_map('intval', $ids('categorias'));
         $marcas = array_map('intval', $ids('marcas'));
         $clientes = $ids('clientes');
+        // Cada um só direciona o cupom a clientes que pode ver (o gerente, às da carteira dele).
+        $permitidos = $clientes ? Escopo::vendedor(Cliente::query(), $request->user())->whereIn('id', $clientes)->count() : 0;
+        if ($permitidos !== count($clientes)) {
+            throw ValidationException::withMessages(['clientes' => 'Escolha clientes da sua carteira.']);
+        }
         $refs = array_values(array_unique(array_filter(preg_split('/[\s,;]+/', mb_strtoupper((string) $request->input('referencias'))) ?: [])));
         $produtos = $refs ? Produto::query()->whereIn('referencia', $refs)->get(['id', 'referencia']) : collect();
         $faltam = array_filter($refs, fn ($r) => ! $produtos->contains(fn ($p) => mb_strtoupper($p->referencia) === $r));
@@ -198,6 +213,7 @@ class CupomController extends Controller
         }
 
         return DB::transaction(function () use ($id, $dados, $categorias, $marcas, $clientes, $produtos, $request) {
+            /** @var list<string> $clientes */
             if ($id) {
                 $atual = Cupom::query()->with(['categorias', 'marcas', 'produtos'])->find($id);
                 abort_unless($atual, 404);
@@ -218,6 +234,12 @@ class CupomController extends Controller
                 $atual->categorias()->delete();
                 $atual->marcas()->delete();
                 $atual->produtos()->delete();
+                // O gerente não vê as clientes de outras carteiras: as que já estavam no cupom continuam.
+                $atuais = $atual->clientes()->pluck('clienteId')->all();
+                $ocultas = $atuais && ! $request->user()->ehGestor()
+                    ? array_values(array_diff($atuais, Escopo::vendedor(Cliente::query(), $request->user())->whereIn('id', $atuais)->pluck('id')->all()))
+                    : [];
+                $clientes = array_values(array_unique([...$clientes, ...$ocultas]));
                 $atual->clientes()->delete();
                 $c = $atual;
             } else {

@@ -6,6 +6,7 @@ import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 import { formatarData } from '@/lib/datas';
+import { rotuloPapel } from '@/lib/papeis';
 
 type Props = { perfil: { nome: string; email: string; telefone: string | null; foto: string | null; papel: string; desde: string | null } };
 
@@ -48,7 +49,7 @@ export default function Perfil({ perfil }: Props) {
           <input ref={entrada} type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={escolher} aria-label="Foto do perfil" />
           <Box>
             <Typography variant="h6">{perfil.nome}</Typography>
-            <Chip size="small" label={perfil.papel === 'gestor' ? 'Gestor' : 'Vendedor'} sx={{ mt: 0.5, fontWeight: 700 }} />
+            <Chip size="small" label={rotuloPapel(perfil.papel)} sx={{ mt: 0.5, fontWeight: 700 }} />
           </Box>
           <Stack direction="row" spacing={1}>
             <Button size="small" variant="outlined" startIcon={<PhotoCamera />} onClick={() => entrada.current?.click()} disabled={enviando}>{perfil.foto ? 'Trocar foto' : 'Enviar foto'}</Button>

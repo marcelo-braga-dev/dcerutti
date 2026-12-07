@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Papel;
 use App\Models\RodizioEncaminhamento;
 use App\Models\RodizioVendedor;
 use App\Models\User;
@@ -30,7 +29,7 @@ class Rodizio
     /** Garante uma linha para cada vendedora ativa (as novas entram participando). */
     public function sincronizar(): void
     {
-        $ativas = User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->pluck('id');
+        $ativas = User::query()->atendem()->where('ativo', true)->pluck('id');
         $tem = RodizioVendedor::query()->pluck('vendedorId');
         foreach ($ativas->diff($tem) as $id) {
             RodizioVendedor::query()->create(['vendedorId' => $id]);
@@ -42,7 +41,7 @@ class Rodizio
     {
         return RodizioVendedor::query()->where('participa', true)
             ->where(fn ($q) => $q->whereNull('pausadoAte')->orWhere('pausadoAte', '<=', now()))
-            ->whereHas('vendedor', fn ($q) => $q->where('papel', Papel::Vendedor)->where('ativo', true));
+            ->whereHas('vendedor', fn ($q) => $q->atendem()->where('ativo', true));
     }
 
     /** A fila, na ordem em que vão receber (a primeira é a próxima). @return Collection<int, RodizioVendedor> */

@@ -37,12 +37,12 @@ class CaixaController extends Controller
 
         return Inertia::render('Caixa/Index', [
             'produtos' => $consultas->produtos(),
-            'vendedores' => $gestor ? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
+            'vendedores' => $gestor ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
             // Quem pode autorizar desconto acima do limite (docs/32).
             'gestores' => $gestor ? [] : User::query()->where('papel', Papel::Gestor)->where('ativo', true)->orderBy('name')->get(['id', 'name']),
             'limiteDesconto' => (float) $config->get('caixa.descontoMaxVendedor'),
             'parcelasMax' => (int) $config->get('caixa.parcelasMax'),
-            'cupons' => (bool) $config->get('cupons.ligados') && ($gestor || $config->get('cupons.vendedorAplica')),
+            'cupons' => (bool) $config->get('cupons.ligados') && ($u->podeGerirCupons() || $config->get('cupons.vendedorAplica')),
             'pix' => ['chave' => (string) $config->get('caixa.chavePix'), 'cidade' => (string) $config->get('caixa.cidadePix')],
             'resumo' => $consultas->resumo($u),
             'turno' => $turno ? $turnos->resumo($turno, $gestor) : null,

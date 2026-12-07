@@ -2,6 +2,7 @@
 
 namespace App\Queries;
 
+use App\Enums\Papel;
 use App\Http\Controllers\Painel\AtendimentoController;
 use App\Models\Atendimento;
 use App\Models\Cupom;
@@ -25,12 +26,13 @@ class Relatorios
     }
 
     /**
-     * Série diária de um mês (gráficos do Início e de Resultados, docs/31 P5): o vendido e o lucro de cada dia, do dia 1
-     * ao último dia do mês (ou até hoje, no mês corrente). `vendedorId`: só as vendas daquela pessoa.
+     * Série diária de um mês (gráficos do Início, de Vendas e de Resultados, docs/31 P5): o vendido de cada dia, do dia
+     * 1 ao último dia do mês (ou até hoje, no mês corrente). `vendedorId`: só as vendas daquela pessoa. O lucro só vem com
+     * `comLucro` (Resultados, só o gestor): com o vendido do dia, ele revelaria o custo (RN-16).
      *
-     * @return list<array{dia: int, valor: float, lucro: float}>
+     * @return list<array{dia: int, valor: float, lucro?: float}>
      */
-    public static function serieDoMes(string $mes, ?string $vendedorId = null, ?string $canal = null): array
+    public static function serieDoMes(string $mes, ?string $vendedorId = null, ?string $canal = null, bool $comLucro = false): array
     {
         [$de, $ate] = Datas::intervaloDoMes($mes);
         $vendas = Canal::vendas(Venda::query(), $canal)->where('data', '>=', $de)->where('data', '<', $ate)->when($vendedorId, fn ($q) => $q->where('vendedorId', $vendedorId))
@@ -44,7 +46,7 @@ class Relatorios
         }
         $ultimo = $mes === Datas::mes() ? (int) now(Datas::FUSO)->format('j') : (int) $de->setTimezone(Datas::FUSO)->endOfMonth()->format('j');
 
-        return array_map(fn ($d) => ['dia' => $d, 'valor' => round($porDia[$d]['valor'] ?? 0, 2), 'lucro' => round($porDia[$d]['lucro'] ?? 0, 2)], range(1, max(1, $ultimo)));
+        return array_map(fn ($d) => ['dia' => $d, 'valor' => round($porDia[$d]['valor'] ?? 0, 2), ...($comLucro ? ['lucro' => round($porDia[$d]['lucro'] ?? 0, 2)] : [])], range(1, max(1, $ultimo)));
     }
 
     /** @param list<array{chave: string, nome: string, n: int, receita: float, receitaComCusto: float, custo: float}> $grupos */
@@ -63,7 +65,7 @@ class Relatorios
         $vendas = self::noPeriodo(Canal::vendas(Venda::query(), $canal), $periodo, 'data')->get(['vendedorId', 'valor', 'custo', 'pedidoId']);
         $itens = PedidoItem::query()->where('situacao', 'vendido')->whereHas('pedido', fn ($q) => self::noPeriodo(Canal::pedidos($q->where('status', 'confirmado'), $canal), $periodo, 'confirmadoEm'))
             ->get(['produtoId', 'referencia', 'nome', 'marca', 'categoria', 'imagem', 'quantidade', 'precoUnitario', 'custoUnitario', 'descontoCupom']);
-        $nomes = User::query()->whereIn('papel', ['vendedor', 'gestor'])->pluck('name', 'id');
+        $nomes = User::query()->whereIn('papel', Papel::equipe())->pluck('name', 'id');
         $receita = (float) $vendas->sum('valor');
         $comCusto = $vendas->whereNotNull('custo');
         $receitaComCusto = (float) $comCusto->sum('valor');

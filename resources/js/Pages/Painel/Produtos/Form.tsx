@@ -16,7 +16,7 @@ import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 type Variante = { id: number; tamanho: string; estoque: number; reservado: number; codigoInterno: string | null; ean: string | null; pedidos: number };
 type Produto = {
   id: number; referencia: string; nome: string; marcaId: number; categoriaId: number; subcategoria: string | null; genero: string; estacao: string | null; cor: string | null;
-  composicao: string | null; descricao: string | null; destaques: string[]; preco: number; precoCheio: number; custo: number | null; imperdivel: boolean; ativo: boolean;
+  composicao: string | null; descricao: string | null; destaques: string[]; preco: number; precoCheio: number; custo?: number | null; imperdivel: boolean; ativo: boolean;
   atualizadoEm: string | null; imagens: string[]; videos: VideoProduto[]; variantes: Variante[];
 };
 type Props = {
@@ -40,9 +40,13 @@ function Secao({ numero, icone, titulo, descricao, children }: { numero: number;
   );
 }
 
-/** Cadastro e edição de produto (src/components/painel/form-produto.tsx e src/app/(painel)/painel/produtos/[id]/page.tsx). */
+/**
+ * Cadastro e edição de produto (src/components/painel/form-produto.tsx e src/app/(painel)/painel/produtos/[id]/page.tsx).
+ * O gerente usa a mesma tela sem custo, lucro e margem (o servidor nem manda o custo) e sem excluir o produto.
+ */
 export default function FormProduto({ produto: p, marcas, categorias, movimentos = [] }: Props) {
-  const { flash, errors: errosDaPagina } = usePage().props as unknown as { flash: { sucesso?: string | null; erro?: string | null }; errors: Record<string, string> };
+  const { flash, errors: errosDaPagina, usuario } = usePage().props as unknown as { flash: { sucesso?: string | null; erro?: string | null }; errors: Record<string, string>; usuario: { permissoes: { custo: boolean; verTudo: boolean } } };
+  const verCusto = usuario.permissoes.custo;
   const form = useForm({
     referencia: p?.referencia ?? '', nome: p?.nome ?? '', marcaId: p?.marcaId ? String(p.marcaId) : '', categoriaId: p?.categoriaId ? String(p.categoriaId) : '', novaCategoria: '',
     subcategoria: p?.subcategoria ?? '', genero: p?.genero ?? '', estacao: p?.estacao ?? '', cor: p?.cor ?? '', composicao: p?.composicao ?? '', descricao: p?.descricao ?? '',
@@ -52,6 +56,8 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
   const d = form.data;
   const erros = form.errors as Record<string, string>;
   const [destaque, setDestaque] = useState('');
+  // Sem permissão de custo, o campo nem vai (o servidor também ignora).
+  form.transform(dados => (verCusto ? dados : Object.fromEntries(Object.entries(dados).filter(([k]) => k !== 'custo')) as typeof dados));
   const salvar = () => (p ? form.put(`/painel/produtos/${p.id}`, { preserveScroll: true }) : form.post('/painel/produtos'));
 
   const venda = lerValor(d.preco);
@@ -135,17 +141,19 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
           </Secao>
 
           <Secao numero={3} icone={<Paid fontSize="small" />} titulo="Preço" descricao="Preço cheio maior que o de venda vira promoção.">
-            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(3, 1fr)' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: verCusto ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' }, gap: 2 }}>
               {dinheiro('preco', 'Preço de venda *')}
               {dinheiro('precoCheio', 'Preço cheio (de)', desconto > 0 ? <Chip size="small" color="imperdivel" label={`−${desconto}%`} /> : undefined)}
-              {dinheiro('custo', 'Custo · só gestor')}
+              {verCusto && dinheiro('custo', 'Custo · só gestor')}
             </Box>
             {okVenda && Number.isFinite(cheio) && cheio < venda && <Alert severity="error" sx={{ mt: 1.5 }}>O preço cheio está menor que o de venda. Aumente o preço cheio ou deixe em branco.</Alert>}
             <Paper variant="outlined" sx={{ mt: 1.5, px: 2, py: 1.25, display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center', bgcolor: 'background.default' }} aria-live="polite">
               <span><Typography component="span" variant="caption" color="text.secondary">Na loja </Typography>{okVenda ? <><Box component="strong" sx={{ color: desconto ? 'imperdivel.main' : 'text.primary' }}>{brl(venda)}</Box>{desconto > 0 && <Box component="s" sx={{ ml: 0.5, fontSize: 12, color: 'text.secondary' }}>{brl(cheio)}</Box>}</> : '—'}</span>
-              <span><Typography component="span" variant="caption" color="text.secondary">Lucro </Typography><Box component="strong" sx={{ color: corMargem }}>{Number.isFinite(lucro) ? brl(lucro) : '—'}</Box></span>
-              <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}><Typography variant="caption" color="text.secondary">Margem</Typography><Box component="strong" sx={{ color: corMargem }}>{Number.isFinite(margem) ? `${Math.round(margem)}%` : '—'}</Box>
-                {Number.isFinite(margem) && <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, margem))} sx={{ width: 64, height: 6, borderRadius: 1 }} />}</Stack>
+              {verCusto && <>
+                <span><Typography component="span" variant="caption" color="text.secondary">Lucro </Typography><Box component="strong" sx={{ color: corMargem }}>{Number.isFinite(lucro) ? brl(lucro) : '—'}</Box></span>
+                <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}><Typography variant="caption" color="text.secondary">Margem</Typography><Box component="strong" sx={{ color: corMargem }}>{Number.isFinite(margem) ? `${Math.round(margem)}%` : '—'}</Box>
+                  {Number.isFinite(margem) && <LinearProgress variant="determinate" value={Math.max(0, Math.min(100, margem))} sx={{ width: 64, height: 6, borderRadius: 1 }} />}</Stack>
+              </>}
             </Paper>
             {Number.isFinite(margem) && margem < 0 && <Typography variant="body2" color="error" sx={{ mt: 1 }}>Vendendo abaixo do custo: prejuízo de {brl(-lucro)} por peça.</Typography>}
           </Secao>
@@ -214,13 +222,13 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
         </Paper>
       </Box>
 
-      {p && <EstoqueDoProduto produto={p} movimentos={movimentos} />}
+      {p && <EstoqueDoProduto produto={p} movimentos={movimentos} podeExcluir={usuario.permissoes.verTudo} />}
     </PainelLayout>
   );
 }
 
 /** Tamanhos, estoque, histórico e exclusão (só na edição). */
-function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movimentos: NonNullable<Props['movimentos']> }) {
+function EstoqueDoProduto({ produto: p, movimentos, podeExcluir }: { produto: Produto; movimentos: NonNullable<Props['movimentos']>; podeExcluir: boolean }) {
   const mov = useForm({ varianteId: '', tipo: 'entrada', quantidade: '', observacao: '' });
   const tam = useForm({ tamanho: '', estoque: '0', codigoInterno: '', ean: '' });
   const em = mov.errors as Record<string, string>;
@@ -299,11 +307,11 @@ function EstoqueDoProduto({ produto: p, movimentos }: { produto: Produto; movime
             </Stack>
           )}
         </CardContent></Card>
-        <Card sx={{ borderColor: 'error.light' }}><CardContent>
+        {podeExcluir && <Card sx={{ borderColor: 'error.light' }}><CardContent>
           <Typography variant="h6" color="error" sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}><DeleteOutlined />Excluir produto</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>Apaga fotos, tamanhos, custo e histórico. Se já entrou em pedido, não dá: desligue &quot;Ativo no catálogo&quot;.</Typography>
           <Button variant="outlined" color="error" size="small" onClick={async () => (await pedirConfirmacao({ titulo: `Excluir ${p.referencia}?`, texto: 'A peça, as fotos, os tamanhos e o estoque são apagados de vez. Não dá para desfazer.', acao: 'Excluir produto', perigo: true })) && router.delete(`/painel/produtos/${p.id}`)}>Excluir produto</Button>
-        </CardContent></Card>
+        </CardContent></Card>}
       </Stack>
     </Box>
   );

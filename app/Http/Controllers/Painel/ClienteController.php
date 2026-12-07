@@ -68,7 +68,7 @@ class ClienteController extends Controller
             $lista = $lista->sort(fn ($a, $b) => ($f['ordem'] === 'total' ? $valor($b) <=> $valor($a) : $ultima($b) <=> $ultima($a)) ?: strcoll($a->nome, $b->nome))->take(self::POR_PAGINA * $pagina)->values();
         }
         $porVendedor = $gestor ? $semVendedor()->selectRaw('vendedorId, count(*) as n')->groupBy('vendedorId')->pluck('n', 'vendedorId') : collect();
-        $vendedores = $gestor ? User::query()->where('papel', 'vendedor')->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
+        $vendedores = $gestor ? User::query()->atendem()->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
 
         return Inertia::render('Painel/Clientes/Index', [
             'clientes' => $lista->map(fn (Cliente $c) => [

@@ -1,7 +1,7 @@
 /**
  * Menu do painel (D-35, refeito em 29/11/2026). Agrupado por tarefa: poucos itens diretos (Início, Caixa, Como usar) e
  * grupos com submenus que abrem e fecham (Vendas, Atendimento, Clientes, Divulgação e, para o gestor, Catálogo, Equipe e
- * Configurações). O grupo da página aberta abre sozinho; os outros lembram se a pessoa deixou abertos. O mesmo desenho
+ * Configurações; o gerente vê o Catálogo e as Campanhas, sem Equipe nem Configurações). O grupo da página aberta abre sozinho; os outros lembram se a pessoa deixou abertos. O mesmo desenho
  * alimenta a coluna, a faixa recolhida (submenu flutuante) e a gaveta do celular.
  */
 
@@ -29,7 +29,11 @@ export type ItemMenu = {
 
 export type SecaoMenu = { titulo?: string; itens: ItemMenu[] };
 
-type Opcoes = { atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean; avisos?: number };
+type Opcoes = {
+  atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean; avisos?: number;
+  /** Gerente e gestor: produtos, estoque e importação; cupons e campanhas. */
+  catalogo?: boolean; cupons?: boolean;
+};
 
 const direto = (chave: string, href: string, rotulo: string, icone: string, extra: Partial<ItemMenu> = {}): ItemMenu => ({ chave, href, rotulo, icone, ...extra });
 
@@ -82,11 +86,21 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         grupo('divulgacao', 'Divulgação', 'divulgacao', [
           o.vitrines && { href: '/painel/vitrines', rotulo: 'Vitrines' },
           { href: '/painel/cupons', rotulo: 'Cupons' },
-          gestor && { href: '/painel/cupons/campanhas', rotulo: 'Campanhas' },
+          (gestor || o.cupons) && { href: '/painel/cupons/campanhas', rotulo: 'Campanhas' },
         ]),
       ],
     },
   ];
+  if (!gestor && o.catalogo)
+    secoes.push({
+      titulo: 'Gestão',
+      itens: [
+        grupo('catalogo', 'Catálogo', 'produtos', [
+          { href: '/painel/produtos', rotulo: 'Produtos e estoque' },
+          { href: '/painel/produtos/importar', rotulo: 'Importar planilha' },
+        ]),
+      ],
+    });
   if (gestor)
     secoes.push({
       titulo: 'Gestão',
@@ -97,7 +111,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           { href: '/editar/inicio', rotulo: 'Editar página inicial' },
         ]),
         grupo('equipe', 'Equipe', 'equipe', [
-          { href: '/painel/vendedores', rotulo: 'Vendedores' },
+          { href: '/painel/vendedores', rotulo: 'Pessoas da equipe' },
           // D-26: o que a equipe fez; e a carteira de atendimento de cada uma.
           { href: '/painel/equipe', rotulo: 'Acompanhamento' },
           // docs/31: quem recebe as clientes que chegam sozinhas, e o que cada uma fez com elas.

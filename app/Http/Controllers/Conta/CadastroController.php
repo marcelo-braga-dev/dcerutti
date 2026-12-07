@@ -31,7 +31,7 @@ class CadastroController extends Controller
 {
     public function show(Request $request): Response
     {
-        $vendedores = User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('name')->get(['id', 'name']);
+        $vendedores = User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']);
         $convite = $vendedores->firstWhere('id', $request->query('v'));
 
         return Inertia::render('Conta/Cadastro', [
@@ -66,7 +66,7 @@ class CadastroController extends Controller
         }
         // Para quem vai (docs/31): telefone já conhecido → convite → rodízio → padrão → primeira ativa.
         $existente = Cliente::query()->whereNull('userId')->whereIn('telefone', [$pessoa['telefone'], Telefone::digitos($d['telefone'])])->value('vendedorId');
-        $ativa = fn (?string $id) => $id ? User::query()->whereKey($id)->where('papel', Papel::Vendedor)->where('ativo', true)->value('id') : null;
+        $ativa = fn (?string $id) => $id ? User::query()->whereKey($id)->atendem()->where('ativo', true)->value('id') : null;
         [$vendedor, $motivo] = match (true) {
             (bool) $ativa($existente) => [$existente, 'telefone'],
             (bool) $ativa($d['vendedorId'] ?? null) => [$d['vendedorId'], 'convite'],
@@ -104,9 +104,9 @@ class CadastroController extends Controller
     /** Vendedora ativa para a cliente nova: convite → escolha → padrão da loja → a primeira ativa. */
     private function vendedorParaNovoCliente(?string $escolhido, string $padrao): ?string
     {
-        $ativa = fn (?string $id) => $id ? User::query()->whereKey($id)->where('papel', Papel::Vendedor)->where('ativo', true)->value('id') : null;
+        $ativa = fn (?string $id) => $id ? User::query()->whereKey($id)->atendem()->where('ativo', true)->value('id') : null;
 
         return $ativa($escolhido) ?? $ativa($padrao ?: null)
-            ?? User::query()->where('papel', Papel::Vendedor)->where('ativo', true)->orderBy('createdAt')->value('id');
+            ?? User::query()->atendem()->where('ativo', true)->orderBy('createdAt')->value('id');
     }
 }

@@ -169,7 +169,7 @@ class Vitrines
         if (! $u->ehGestor()) {
             return $u->id;
         }
-        if ($escolhido && User::query()->whereKey($escolhido)->where('papel', 'vendedor')->where('ativo', true)->exists()) {
+        if ($escolhido && User::query()->whereKey($escolhido)->atendem()->where('ativo', true)->exists()) {
             return $escolhido;
         }
         throw new ErroNegocio('Escolha a pessoa responsável.');

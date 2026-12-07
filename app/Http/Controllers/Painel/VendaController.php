@@ -31,7 +31,7 @@ class VendaController extends Controller
         $per = Periodo::doRequest($request);
         $canal = Canal::doRequest($request);
         $mes = $per['mes'] ?? $atual;
-        $vendedores = $u->ehGestor() ? User::query()->where('papel', 'vendedor')->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
+        $vendedores = $u->ehGestor() ? User::query()->atendem()->orderByDesc('ativo')->orderBy('name')->get(['id', 'name', 'ativo']) : collect();
         $vendedor = $vendedores->firstWhere('id', $request->query('vendedor'));
         [$de, $ate] = $per['intervalo'];
         $doMes = fn () => Canal::vendas(Escopo::vendedor(Venda::query(), $u), $canal)->where('data', '>=', $de)->where('data', '<', $ate);
@@ -41,8 +41,7 @@ class VendaController extends Controller
 
         // Resumos do mês (docs/31): série por dia, meta, peças, formas de pagamento e origem. Nada de custo ou lucro aqui.
         $quem = $vendedor?->id ?? ($u->ehGestor() ? null : $u->id);
-        $semLucro = fn (array $l) => array_map(fn ($d) => ['dia' => $d['dia'], 'valor' => $d['valor'], 'lucro' => 0], $l);
-        $idsMeta = $quem ? [$quem] : User::query()->where('papel', 'vendedor')->where('ativo', true)->pluck('id')->all();
+        $idsMeta = $quem ? [$quem] : User::query()->atendem()->where('ativo', true)->pluck('id')->all();
         $pedidoIds = $vendas->pluck('pedidoId')->filter()->unique()->values()->all();
         $pecas = $pedidoIds ? (int) PedidoItem::query()->whereIn('pedidoId', $pedidoIds)->where('situacao', 'vendido')->sum('quantidade') : 0;
         $formas = $pedidoIds ? Pagamento::query()->whereIn('pedidoId', $pedidoIds)->selectRaw('forma, sum(valor) as total, count(*) as n')->groupBy('forma')->get()
@@ -61,7 +60,7 @@ class VendaController extends Controller
             'vendedor' => $vendedor ? ['id' => $vendedor->id, 'nome' => $vendedor->name] : null,
             'periodo' => Periodo::paraTela($per), 'canal' => $canal,
             // Gráfico contra o mês anterior e a meta só fazem sentido no mês.
-            'serie' => $per['tipo'] === 'mes' ? ['atual' => $semLucro(Relatorios::serieDoMes($mes, $quem, $canal)), 'anterior' => $semLucro(Relatorios::serieDoMes(Datas::somarMeses($mes, -1), $quem, $canal))] : null,
+            'serie' => $per['tipo'] === 'mes' ? ['atual' => Relatorios::serieDoMes($mes, $quem, $canal), 'anterior' => Relatorios::serieDoMes(Datas::somarMeses($mes, -1), $quem, $canal)] : null,
             'meta' => $per['tipo'] === 'mes' ? array_sum($equipeQ->metasDoMes($idsMeta, $mes)) : 0,
             'pecas' => $pecas,
             'formas' => $formas,

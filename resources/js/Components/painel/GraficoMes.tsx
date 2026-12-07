@@ -2,12 +2,13 @@ import { useId, useMemo, useState, type MouseEvent } from 'react';
 import { Box, Stack, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material';
 import { brl } from '@/lib/dinheiro';
 
-export type PontoDia = { dia: number; valor: number; lucro: number };
+/** O lucro só vem em Resultados (gestor); nas outras telas o servidor nem manda. */
+export type PontoDia = { dia: number; valor: number; lucro?: number };
 
 /** Valor curto para o eixo: "R$ 12 mil". */
 const curto = (n: number) => (n >= 1000 ? `R$ ${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: n >= 10000 ? 0 : 1 })} mil` : brl(n).replace(',00', ''));
 
-const acumular = (l: PontoDia[], campo: 'valor' | 'lucro') => l.reduce<number[]>((a, p) => [...a, (a.at(-1) ?? 0) + p[campo]], []);
+const acumular = (l: PontoDia[], campo: 'valor' | 'lucro') => l.reduce<number[]>((a, p) => [...a, (a.at(-1) ?? 0) + (p[campo] ?? 0)], []);
 
 /**
  * Gráfico do mês (docs/31, P5), em SVG próprio (sem biblioteca): linha do acumulado do mês contra o mês anterior,
@@ -25,7 +26,7 @@ export function GraficoMes({ atual, anterior, meta, titulo = 'Vendido no mês', 
     const acAnterior = acumular(anterior, campo);
     const metaAqui = campo === 'valor' ? meta ?? 0 : 0;
     const max = Math.max(1, ...acAtual, ...acAnterior, metaAqui) * 1.08;
-    const maxDia = Math.max(1, ...atual.map(p => p[campo]));
+    const maxDia = Math.max(1, ...atual.map(p => p[campo] ?? 0));
     const x = (d: number) => M.e + ((d - 1) / (dias - 1)) * (L - M.e - M.d);
     const y = (v: number) => A - M.b - (v / max) * (A - M.t - M.b);
     const linha = (ac: number[]) => ac.map((v, i) => `${i ? 'L' : 'M'}${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
@@ -84,7 +85,7 @@ export function GraficoMes({ atual, anterior, meta, titulo = 'Vendido no mês', 
           ))}
           {/* Barras: quanto entrou em cada dia (escala própria, ao fundo). */}
           {atual.map(p => {
-            const h = (p[campo] / maxDia) * (A - M.t - M.b) * 0.35;
+            const h = ((p[campo] ?? 0) / maxDia) * (A - M.t - M.b) * 0.35;
             return <rect key={p.dia} x={x(p.dia) - 4} y={A - M.b - h} width={8} height={Math.max(0, h)} rx={2} fill={cor} opacity={foco === p.dia ? 0.55 : 0.18} />;
           })}
           {metaAqui > 0 && (

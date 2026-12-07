@@ -19,7 +19,7 @@ const STATUS: Record<string, string> = { pendente: 'Pendente', confirmado: 'Conf
  * Busca instantânea do painel (docs/31, P6): clientes, pedidos e peças enquanto digita, com o escopo de quem busca.
  * Enter abre a página com todos os resultados. Atalho: "/".
  */
-export function BuscaPainel({ aberta, fechar, gestor }: { aberta: boolean; fechar: () => void; gestor: boolean }) {
+export function BuscaPainel({ aberta, fechar, gestor, catalogo }: { aberta: boolean; fechar: () => void; gestor: boolean; catalogo: boolean }) {
   const tema = useTheme();
   const celular = useMediaQuery(tema.breakpoints.down('md'));
   const [termo, setTermo] = useState('');
@@ -75,7 +75,7 @@ export function BuscaPainel({ aberta, fechar, gestor }: { aberta: boolean; fecha
               </ListItemButton>
             )))}
             {grupo('Peças', r.pecas.map(p => (
-              <ListItemButton key={p.id} onClick={() => ir(gestor ? `/painel/produtos/${p.id}` : `/painel/busca?q=${encodeURIComponent(p.referencia)}`)}>
+              <ListItemButton key={p.id} onClick={() => ir(catalogo ? `/painel/produtos/${p.id}` : `/painel/busca?q=${encodeURIComponent(p.referencia)}`)}>
                 <Box sx={{ position: 'relative', width: 32, height: 42, mr: 1.5, borderRadius: 1, overflow: 'hidden', bgcolor: 'marca.bege', flexShrink: 0 }}><FotoCheia src={p.imagem} /></Box>
                 <ListItemText primary={p.nome} secondary={`Ref. ${p.referencia} · ${brl(p.preco)} · ${p.estoque} em estoque`} />
               </ListItemButton>

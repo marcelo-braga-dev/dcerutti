@@ -49,7 +49,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
   const [perfil, setPerfil] = useState<HTMLElement | null>(null);
   const [recolhida, setRecolhida] = useState(!!menuRecolhido);
   const gestor = usuario?.papel === 'gestor';
-  const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0 });
+  const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0, catalogo: usuario?.permissoes.catalogo, cupons: usuario?.permissoes.cupons });
   const ativo = paginaAtiva(menu, caminho);
   // Grupos abertos: o da página aberta sempre abre ao chegar; os outros ficam como a pessoa deixou (no navegador).
   // Menu em sanfona: abre só o grupo da página atual; abrir outro grupo fecha o anterior (nada fica guardado).
@@ -262,7 +262,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
             </Popover>
           </Toolbar>
         </AppBar>
-        <BuscaPainel aberta={busca} fechar={() => setBusca(false)} gestor={gestor} />
+        <BuscaPainel aberta={busca} fechar={() => setBusca(false)} gestor={gestor} catalogo={!!usuario?.permissoes.catalogo} />
         <Box component="main" aria-busy={trocando} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
           {!trocando && children}
           {trocando && (

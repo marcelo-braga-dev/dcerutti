@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Box, Button, Card, CardContent, Chip, Link, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 
@@ -8,11 +8,12 @@ import { brl } from '@/lib/dinheiro';
 import { plural } from '@/lib/pedido';
 
 type Produto = {
-  id: number; referencia: string; nome: string; marca: string; categoria: string; ativo: boolean; imperdivel: boolean; preco: number; precoCheio: number; custo: number | null; imagem: string | null;
+  id: number; referencia: string; nome: string; marca: string; categoria: string; ativo: boolean; imperdivel: boolean; preco: number; precoCheio: number; custo?: number | null; imagem: string | null;
   variantes: { tamanho: string; estoque: number; reservado: number }[];
 };
 type Props = {
-  indicadores: { modelos: number; pecas: number; aCusto: number; aVenda: number; lucro: number; margem: number; semCusto: number; semFoto: number };
+  /** aCusto, lucro, margem e semCusto só vêm para quem vê custo (o gestor). */
+  indicadores: { modelos: number; pecas: number; aVenda: number; semFoto: number; aCusto?: number; lucro?: number; margem?: number; semCusto?: number };
   produtos: Produto[]; total: number; pagina: number; filtros: { q: string | null; filtro: string | null };
 };
 
@@ -28,8 +29,9 @@ function Kpi({ rotulo, valor, detalhe, escuro }: { rotulo: string; valor: string
   );
 }
 
-/** Porta de src/app/(painel)/painel/produtos/page.tsx. */
+/** Porta de src/app/(painel)/painel/produtos/page.tsx. O gerente vê o mesmo, sem custo, margem e lucro. */
 export default function Produtos({ indicadores: ind, produtos, total, pagina, filtros }: Props) {
+  const verCusto = !!usePage().props.usuario?.permissoes.custo;
   const [busca, setBusca] = useState(filtros.q ?? '');
   const url = (m: Record<string, string | null>) => {
     const p = new URLSearchParams();
@@ -39,16 +41,16 @@ export default function Produtos({ indicadores: ind, produtos, total, pagina, fi
   return (
     <PainelLayout>
       <Head title="Produtos" />
-      <CabecalhoPagina sobre="Catálogo e estoque" titulo="Produtos e custos" acoes={<><BotaoNovo href="/painel/produtos/novo">Novo produto</BotaoNovo></>} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(4, 1fr)' }, gap: 1.5, mb: 4 }}>
+      <CabecalhoPagina sobre="Catálogo e estoque" titulo={verCusto ? 'Produtos e custos' : 'Produtos e estoque'} acoes={<><BotaoNovo href="/painel/produtos/novo">Novo produto</BotaoNovo></>} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: verCusto ? 'repeat(4, 1fr)' : 'repeat(2, 1fr)' }, gap: 1.5, mb: 4 }}>
         <Kpi rotulo="Peças em estoque" valor={ind.pecas.toLocaleString('pt-BR')} detalhe={`${ind.modelos} modelos ativos · ${ind.semFoto} sem foto`} />
-        <Kpi rotulo="Estoque a preço de custo" valor={brl(ind.aCusto)} detalhe={ind.semCusto ? `${plural(ind.semCusto, 'produto', 'produtos')} sem custo` : 'Capital parado em mercadoria'} />
+        {verCusto && <Kpi rotulo="Estoque a preço de custo" valor={brl(ind.aCusto ?? 0)} detalhe={ind.semCusto ? `${plural(ind.semCusto, 'produto', 'produtos')} sem custo` : 'Capital parado em mercadoria'} />}
         <Kpi rotulo="Estoque a preço de venda" valor={brl(ind.aVenda)} detalhe="Receita potencial" />
-        <Kpi rotulo="Lucro potencial" valor={brl(ind.lucro)} detalhe={`${Math.round(ind.margem * 100)}% de margem média`} escuro />
+        {verCusto && <Kpi rotulo="Lucro potencial" valor={brl(ind.lucro ?? 0)} detalhe={`${Math.round((ind.margem ?? 0) * 100)}% de margem média`} escuro />}
       </Box>
       <Stack direction={{ xs: 'column', md: 'row' }} sx={{ gap: 1.5, justifyContent: 'space-between', mb: 2 }}>
         <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap' }}>
-          {FILTROS.map(([f, rotulo]) => <Chip key={f} component="a" href={url({ filtro: f || null, pagina: null })} clickable label={rotulo} color={(filtros.filtro ?? '') === f ? 'primary' : 'default'} variant={(filtros.filtro ?? '') === f ? 'filled' : 'outlined'} />)}
+          {FILTROS.filter(([f]) => verCusto || f !== 'sem-custo').map(([f, rotulo]) => <Chip key={f} component="a" href={url({ filtro: f || null, pagina: null })} clickable label={rotulo} color={(filtros.filtro ?? '') === f ? 'primary' : 'default'} variant={(filtros.filtro ?? '') === f ? 'filled' : 'outlined'} />)}
         </Stack>
         <Box component="form" onSubmit={e => { e.preventDefault(); router.get(url({ q: busca.trim() || null, pagina: null })); }} sx={{ display: 'flex', gap: 1 }}>
           <TextField value={busca} onChange={e => setBusca(e.target.value)} placeholder="Nome, referência ou código" aria-label="Buscar produto" />
@@ -59,7 +61,7 @@ export default function Produtos({ indicadores: ind, produtos, total, pagina, fi
       {produtos.length === 0 ? <Vazio>Nenhum produto encontrado.</Vazio> : (
         <TableContainer component={Card}>
           <Table size="small" sx={{ minWidth: 860 }}>
-            <TableHead><TableRow><TableCell>Produto</TableCell><TableCell>Preço</TableCell><TableCell>Custo</TableCell><TableCell>Margem</TableCell><TableCell>Estoque</TableCell><TableCell /></TableRow></TableHead>
+            <TableHead><TableRow><TableCell>Produto</TableCell><TableCell>Preço</TableCell>{verCusto && <><TableCell>Custo</TableCell><TableCell>Margem</TableCell></>}<TableCell>Estoque</TableCell><TableCell /></TableRow></TableHead>
             <TableBody>
               {produtos.map(p => {
                 const margem = p.custo != null && p.preco ? Math.round(((p.preco - p.custo) / p.preco) * 100) : null;
@@ -77,8 +79,10 @@ export default function Produtos({ indicadores: ind, produtos, total, pagina, fi
                       </Stack>
                     </TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{brl(p.preco)}{p.precoCheio > p.preco && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textDecoration: 'line-through' }}>{brl(p.precoCheio)}</Typography>}</TableCell>
-                    <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.custo != null ? brl(p.custo) : <Box component="span" sx={{ color: 'error.main' }}>—</Box>}</TableCell>
-                    <TableCell sx={{ fontWeight: 700, color: cor }}>{margem != null ? `${margem}%` : '—'}</TableCell>
+                    {verCusto && <>
+                      <TableCell sx={{ whiteSpace: 'nowrap' }}>{p.custo != null ? brl(p.custo) : <Box component="span" sx={{ color: 'error.main' }}>—</Box>}</TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: cor }}>{margem != null ? `${margem}%` : '—'}</TableCell>
+                    </>}
                     <TableCell sx={{ fontSize: 12 }}>{estoque || <Box component="span" sx={{ color: 'error.main' }}>Esgotado</Box>}</TableCell>
                     <TableCell align="right"><Button size="small" href={`/painel/produtos/${p.id}`}>Editar</Button></TableCell>
                   </TableRow>

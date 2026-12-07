@@ -9,6 +9,7 @@ use App\Models\Custo;
 use App\Models\Marca;
 use App\Models\Notificacao;
 use App\Models\Produto;
+use App\Models\Sugestao;
 use App\Models\User;
 use App\Services\Config;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,7 +46,7 @@ class GerenteTest extends TestCase
             ->where('filtros.filtro', null)->where('indicadores.pecas', 3)->where('indicadores.aVenda', 300)
             ->missing('indicadores.aCusto')->missing('indicadores.lucro')->missing('indicadores.margem')->missing('indicadores.semCusto')
             ->where('produtos.0.preco', 100)->missing('produtos.0.custo')
-            ->where('usuario.permissoes', ['verTudo' => false, 'carteira' => true, 'catalogo' => true, 'cupons' => true, 'custo' => false]));
+            ->where('usuario.permissoes', ['verTudo' => false, 'carteira' => true, 'catalogo' => true, 'cupons' => true, 'custo' => false, 'desconto' => true]));
         $this->actingAs($this->gerente)->get("/painel/produtos/{$p->id}")->assertOk()->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Produtos/Form')
             ->where('produto.preco', 100)->missing('produto.custo'));
 
@@ -252,5 +253,22 @@ class GerenteTest extends TestCase
         $nova = $p->fresh()->atualizadoEm->format('Y-m-d H:i:s.v');
         $this->actingAs($this->gerente)->get("/painel/produtos/{$p->id}")->assertInertia(fn (AssertableInertia $x) => $x->where('produto.versao', $nova));
         $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['versao' => $nova, 'preco' => '70']))->assertSessionHasNoErrors();
+    }
+
+    public function test_condicional_do_gerente_fica_na_carteira_dele_e_sem_limite_de_desconto(): void
+    {
+        ['produto' => $p] = $this->produtoDeTeste(['M' => 2], 100);
+        $dele = Cliente::query()->create(['vendedorId' => $this->gerente->id, 'nome' => 'Cliente do Gil', 'telefone' => '(49) 99111-2233']);
+        $condicional = fn (Cliente $c, User $quem, ?float $oferta = null) => $this->actingAs($quem)->postJson('/painel/condicional', ['clienteId' => $c->id, 'titulo' => 'Novidades', 'enviar' => false, 'itens' => [['produtoId' => $p->id, 'precoOferta' => $oferta]]])->json();
+
+        // Cliente de outra carteira: não pode. Da própria, com 30% de desconto (o limite da vendedora é 10%): pode.
+        $this->assertSame('Escolha a cliente.', $condicional($this->cliente, $this->gerente)['erro']);
+        $r = $condicional($dele, $this->gerente, 70);
+        $this->assertTrue($r['ok']);
+        $this->assertSame($this->gerente->id, Sugestao::query()->find($r['id'])->vendedorId);
+
+        // Na lista, só os condicionais dele.
+        $condicional($this->cliente, $this->vendedora);
+        $this->actingAs($this->gerente)->get('/painel/condicional')->assertInertia(fn (AssertableInertia $x) => $x->where('lista', fn ($l) => collect($l)->pluck('id')->all() === [$r['id']]));
     }
 }

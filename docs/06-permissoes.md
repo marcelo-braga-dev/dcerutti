@@ -11,6 +11,7 @@
 7. **Função na equipe**: o gestor muda a função de qualquer pessoa da equipe (Pessoas da equipe → perfil), menos a própria. Quem vira gestor passa a carteira para outra pessoa (D-14); entre vendedor e gerente a carteira fica. Dar ou tirar acesso de gestor, desativar um gestor e trocar o e-mail ou a senha de outro gestor pedem a senha de quem está fazendo (5 tentativas por minuto). A pessoa recebe um aviso (painel e e-mail) com o que a nova função permite, e a troca fica no histórico do perfil e no Acompanhamento.
 8. **Rastro do catálogo**: o Acompanhamento da equipe registra quem cadastrou ou editou produto, mudou preço (de → para), ajustou estoque, criou, alterou ou apagou cupom e importou a planilha. Quando quem não vê o custo (o gerente ou a planilha) deixa um preço abaixo do custo, os gestores recebem o aviso "Preço abaixo do custo" (`App\Services\AlertaDePreco`). O aviso nunca vai para quem mudou o preço, porque revelaria o custo.
 9. **Edição simultânea de produto**: o formulário manda a versão que abriu (`versao`, a hora da última gravação). Se outra pessoa salvou antes, o servidor recusa e pede para recarregar, em vez de apagar o que a outra fez.
+10. **Desconto acima do limite** (caixa, condicional e vitrine): o gerente e o gestor dão sem limite; no caixa, a vendedora pede a autorização de um deles, que digita a própria senha (`User::podeAutorizarDesconto()`, `usuario.permissoes.desconto`).
 
 ## Matriz de acesso
 
@@ -61,7 +62,7 @@
 | Acompanhamento da equipe: presença, tempo de uso e histórico de ações ([24](24-acompanhamento-da-equipe.md)) | — | — | — | — | ✅ |
 | Ligar os cupons; criar, editar, desativar e apagar cupom ([Cupons](20-cupons.md)) | — | — | — | Criar, editar, desativar e apagar | ✅ |
 | Ver os cupons disponíveis e divulgar (com os cupons ligados; sem números de uso) | — | — | ✅ | ✅ | ✅ |
-| Caixa da loja: registrar venda, cadastro rápido de cliente, vendas do dia ([22](22-caixa.md)) | — | — | Suas | Suas (aplica cupom mesmo sem a liberação) | Todas (escolhe o "vendido por"; desconto sem limite) |
+| Caixa da loja: registrar venda, cadastro rápido de cliente, vendas do dia ([22](22-caixa.md)) | — | — | Suas (desconto até o limite das Configurações; acima, pede a senha do gestor ou do gerente) | Suas (aplica cupom mesmo sem a liberação; desconto sem limite e autoriza o da vendedora com a senha) | Todas (escolhe o "vendido por"; desconto sem limite e autoriza o da vendedora) |
 | Guardar favoritos, "Comprar de novo" dos próprios pedidos | — | ✅ | — | — | — |
 | Ver interesse e histórico de navegação das clientes ([21](21-historico-do-cliente.md)) | — | — | Seus clientes | Seus clientes | Todos |
 | Ligar o registro de navegação e o aviso de sacola parada | — | — | — | — | ✅ |

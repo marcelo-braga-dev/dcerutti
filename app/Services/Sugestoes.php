@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Papel;
 use App\Enums\TipoNotificacao;
 use App\Exceptions\ErroNegocio;
 use App\Exceptions\ErroPedido;
@@ -92,7 +91,7 @@ class Sugestoes
     /** @return Builder<Sugestao> */
     private static function escopo(User $u): Builder
     {
-        return Sugestao::query()->when($u->papel === Papel::Vendedor, fn ($q) => $q->where('vendedorId', $u->id));
+        return Sugestao::query()->when($u->atendeClientes(), fn ($q) => $q->where('vendedorId', $u->id));
     }
 
     private function daEquipe(User $u, string $id): Sugestao
@@ -128,7 +127,7 @@ class Sugestoes
     public function criar(User $u, array $d): array
     {
         $cliente = Cliente::query()->find($d['clienteId'], ['id', 'nome', 'telefone', 'vendedorId']);
-        if (! $cliente || ($u->papel === Papel::Vendedor && $cliente->vendedorId !== $u->id)) {
+        if (! $cliente || ($u->atendeClientes() && $cliente->vendedorId !== $u->id)) {
             throw new ErroNegocio('Escolha a cliente.');
         }
         if (! Telefone::celularValido($cliente->telefone)) {
@@ -162,8 +161,8 @@ class Sugestoes
                 throw new ErroNegocio("O preço especial de {$p['nome']} precisa ser menor que o do catálogo.");
             }
             // O limite vale sobre o preço arredondado ao centavo (10% de R$ 79,99 = R$ 71,99).
-            if ($oferta !== null && ! $u->ehGestor() && $oferta < round($p['preco'] * (100 - $limite)) / 100) {
-                throw new ErroNegocio('Desconto acima de '.rtrim(rtrim(number_format($limite, 2, ',', ''), '0'), ',')."% em {$p['nome']}: só o gestor dá esse desconto.");
+            if ($oferta !== null && ! $u->podeAutorizarDesconto() && $oferta < round($p['preco'] * (100 - $limite)) / 100) {
+                throw new ErroNegocio('Desconto acima de '.rtrim(rtrim(number_format($limite, 2, ',', ''), '0'), ',')."% em {$p['nome']}: só o gestor ou o gerente dá esse desconto.");
             }
             $itens[] = ['produtoId' => $p['id'], 'varianteId' => $v['id'] ?? null, 'precoOferta' => $oferta, 'nota' => mb_substr(trim((string) ($it['nota'] ?? '')), 0, 200) ?: null, 'ordem' => $ordem];
         }
@@ -171,7 +170,7 @@ class Sugestoes
         $enviar = $d['enviar'] ?? true;
         $s = DB::transaction(function () use ($u, $cliente, $titulo, $d, $dias, $itens, $cupom, $enviar) {
             $s = Sugestao::query()->create([
-                'codigo' => $this->proximoCodigo(), 'vendedorId' => $u->papel === Papel::Vendedor ? $u->id : $cliente->vendedorId, 'clienteId' => $cliente->id,
+                'codigo' => $this->proximoCodigo(), 'vendedorId' => $u->atendeClientes() ? $u->id : $cliente->vendedorId, 'clienteId' => $cliente->id,
                 'titulo' => $titulo, 'mensagem' => mb_substr(trim((string) ($d['mensagem'] ?? '')), 0, 1000) ?: null, 'validaAte' => now()->addDays($dias), 'cupomCodigo' => $cupom,
                 // "Criar e enviar": enviada agora. "Só criar": fica Para enviar até a vendedora tocar em Enviar.
                 'enviadaEm' => $enviar ? now() : null,

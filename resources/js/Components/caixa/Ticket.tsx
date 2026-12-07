@@ -84,7 +84,7 @@ export function Ticket(p: {
         </Stack>
         {p.acimaDoLimite && !p.autorizado && (
           <Alert severity="warning" sx={{ py: 0, alignItems: 'center' }} action={<Button color="inherit" size="small" startIcon={<VerifiedUserOutlined />} onClick={p.pedirAutorizacao}>Autorizar</Button>}>
-            Desconto acima de {p.limiteDesconto}%: precisa do gestor.
+            Desconto acima de {p.limiteDesconto}%: precisa do gestor ou do gerente.
           </Alert>
         )}
         {p.autorizado && venda.autorizacao && <Chip icon={<VerifiedUserOutlined />} color="success" variant="outlined" label={`Autorizado por ${venda.autorizacao.gestor} até ${String(Math.round(venda.autorizacao.ate * 1000) / 10).replace('.', ',')}%`} sx={{ alignSelf: 'flex-start' }} />}

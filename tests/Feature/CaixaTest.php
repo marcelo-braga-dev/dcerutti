@@ -57,7 +57,7 @@ class CaixaTest extends TestCase
         $this->assertSame([90.0, 100.0], [(float) $item->precoUnitario, (float) $item->precoTabela]);
 
         $geral = ['linhas' => [['varianteId' => $v['M'], 'quantidade' => 1]], 'descontoGeral' => ['tipo' => 'percentual', 'valor' => 25], 'pagamentos' => [['forma' => 'pix', 'valor' => 75]]];
-        $this->assertStringContainsString('só o gestor pode registrar ou autorizar', $this->vender($this->vendedora, $geral)['erro']);
+        $this->assertStringContainsString('só o gestor ou o gerente pode registrar ou autorizar', $this->vender($this->vendedora, $geral)['erro']);
         $this->assertStringContainsString('Vendido por', $this->vender($this->gestora, $geral)['erro']);
         $this->assertSame([true, 75], array_values(array_intersect_key($this->vender($this->gestora, [...$geral, 'vendedorId' => $this->vendedora->id]), ['ok' => 0, 'total' => 0])));
     }

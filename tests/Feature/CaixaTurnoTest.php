@@ -111,7 +111,7 @@ class CaixaTurnoTest extends TestCase
             'linhas' => [['varianteId' => $v['M'], 'quantidade' => 1]], 'descontoGeral' => ['tipo' => 'percentual', 'valor' => $pct],
             'pagamentos' => [['forma' => 'pix', 'valor' => 100 - $pct]], 'autorizacao' => $token,
         ];
-        $this->assertStringContainsString('Senha do gestor não confere', $this->enviar($this->vendedora, '/caixa/autorizacao', ['gestorId' => $this->gestora->id, 'senha' => 'errada', 'desconto' => 0.2])['erro']);
+        $this->assertStringContainsString('Senha não confere', $this->enviar($this->vendedora, '/caixa/autorizacao', ['gestorId' => $this->gestora->id, 'senha' => 'errada', 'desconto' => 0.2])['erro']);
         $this->assertFalse($this->enviar($this->vendedora, '/caixa/autorizacao', ['gestorId' => $this->vendedora->id, 'senha' => 'senha-de-teste', 'desconto' => 0.2])['ok'], 'só gestor autoriza');
 
         $ok = $this->enviar($this->vendedora, '/caixa/autorizacao', ['gestorId' => $this->gestora->id, 'senha' => 'senha-de-teste', 'desconto' => 0.2]);
@@ -126,6 +126,27 @@ class CaixaTurnoTest extends TestCase
         $this->assertTrue(AtividadeEquipe::query()->where('tipo', 'desconto_autorizado')->where('usuarioId', $this->gestora->id)->where('pedidoId', $r['pedidoId'])->exists());
         // Uso único.
         $this->assertFalse($this->enviar($this->vendedora, '/caixa/vendas', $venda($ok['token']))['ok']);
+    }
+
+    public function test_gerente_autoriza_desconto_e_registra_o_proprio_acima_do_limite(): void
+    {
+        ['v' => $v] = $this->produtoDeTeste(['M' => 5], 100);
+        $gerente = User::factory()->gerente()->create(['name' => 'Gerente Gil']);
+        $this->enviar($this->vendedora, '/caixa/turno', ['fundo' => 0]);
+        $venda = fn (?string $token) => [
+            'linhas' => [['varianteId' => $v['M'], 'quantidade' => 1]], 'descontoGeral' => ['tipo' => 'percentual', 'valor' => 20],
+            'pagamentos' => [['forma' => 'pix', 'valor' => 80]], 'autorizacao' => $token,
+        ];
+        $this->actingAs($this->vendedora)->get('/caixa')->assertInertia(fn (AssertableInertia $x) => $x->where('gestores', fn ($g) => collect($g)->pluck('name')->contains('Gerente Gil')));
+
+        $ok = $this->enviar($this->vendedora, '/caixa/autorizacao', ['gestorId' => $gerente->id, 'senha' => 'senha-de-teste', 'desconto' => 0.2]);
+        $this->assertSame([true, 'Gerente Gil'], [$ok['ok'], $ok['gestor']]);
+        $r = $this->enviar($this->vendedora, '/caixa/vendas', $venda($ok['token']));
+        $this->assertSame([true, 'Gerente Gil'], [$r['ok'], $r['autorizadoPor']]);
+        $this->assertTrue(AtividadeEquipe::query()->where('tipo', 'desconto_autorizado')->where('usuarioId', $gerente->id)->exists());
+
+        // A venda do próprio gerente passa do limite sem pedir autorização.
+        $this->assertSame([true, null], array_values(array_intersect_key($this->enviar($gerente, '/caixa/vendas', $venda(null)), ['ok' => 0, 'autorizadoPor' => 0])));
     }
 
     public function test_autorizacao_limita_tentativas(): void

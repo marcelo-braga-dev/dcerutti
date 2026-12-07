@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Papel;
 use App\Exceptions\ErroCaixa;
 use App\Exceptions\ErroNegocio;
 use App\Models\User;
@@ -38,8 +37,8 @@ class CaixaController extends Controller
         return Inertia::render('Caixa/Index', [
             'produtos' => $consultas->produtos(),
             'vendedores' => $gestor ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
-            // Quem pode autorizar desconto acima do limite (docs/32).
-            'gestores' => $gestor ? [] : User::query()->where('papel', Papel::Gestor)->where('ativo', true)->orderBy('name')->get(['id', 'name']),
+            // Quem pode autorizar desconto acima do limite (docs/32): gestores e gerentes.
+            'gestores' => $u->podeAutorizarDesconto() ? [] : User::query()->whereIn('papel', User::AUTORIZAM_DESCONTO)->where('ativo', true)->orderBy('name')->get(['id', 'name']),
             'limiteDesconto' => (float) $config->get('caixa.descontoMaxVendedor'),
             'parcelasMax' => (int) $config->get('caixa.parcelasMax'),
             'cupons' => (bool) $config->get('cupons.ligados') && ($u->podeGerirCupons() || $config->get('cupons.vendedorAplica')),
@@ -86,7 +85,7 @@ class CaixaController extends Controller
     }
 
     /**
-     * Autorização do gestor para desconto acima do limite (docs/32): confere a senha do gestor e devolve um token de uso
+     * Autorização do gestor ou do gerente para desconto acima do limite (docs/32): confere a senha de quem autoriza e devolve um token de uso
      * único, só para quem pediu e até o desconto pedido. Cinco tentativas a cada 5 minutos por pessoa.
      */
     public function autorizar(Request $request): JsonResponse
@@ -95,17 +94,17 @@ class CaixaController extends Controller
         $u = $request->user();
         $v = validator($request->all(), ['gestorId' => ['required', 'string', 'max:40'], 'senha' => ['required', 'string', 'max:200'], 'desconto' => ['required', 'numeric', 'min:0', 'max:1']]);
         if ($v->fails()) {
-            return response()->json(['ok' => false, 'erro' => 'Escolha o gestor e digite a senha.']);
+            return response()->json(['ok' => false, 'erro' => 'Escolha quem autoriza e digite a senha.']);
         }
         $chave = 'caixa-autorizacao:'.$u->id;
         if (RateLimiter::tooManyAttempts($chave, 5)) {
             return response()->json(['ok' => false, 'erro' => 'Muitas tentativas. Espere '.ceil(RateLimiter::availableIn($chave) / 60).' min e tente de novo.']);
         }
-        $gestor = User::query()->whereKey($request->input('gestorId'))->where('papel', Papel::Gestor)->where('ativo', true)->first();
+        $gestor = User::query()->whereKey($request->input('gestorId'))->whereIn('papel', User::AUTORIZAM_DESCONTO)->where('ativo', true)->first();
         if (! $gestor || ! Auth::getProvider()->validateCredentials($gestor, ['password' => (string) $request->input('senha')])) {
             RateLimiter::hit($chave, 300);
 
-            return response()->json(['ok' => false, 'erro' => 'Senha do gestor não confere.']);
+            return response()->json(['ok' => false, 'erro' => 'Senha não confere.']);
         }
         RateLimiter::clear($chave);
 

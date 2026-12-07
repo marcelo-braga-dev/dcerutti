@@ -73,7 +73,7 @@ export default function Caixa({ produtos, vendedores, gestores, limiteDesconto, 
   const descontoCupom = previa?.ok && venda.codigoCupom ? previa.desconto : 0;
   const total = Math.max(0, Math.round((calc.total - descontoCupom) * 100) / 100);
   const pecas = linhas.reduce((a, i) => a + i.quantidade, 0);
-  const acimaDoLimite = !dentroDoLimite(calc.descontoParte, limiteDesconto, gestor);
+  const acimaDoLimite = !dentroDoLimite(calc.descontoParte, limiteDesconto, !!usuario?.permissoes.desconto);
   const autorizado = !!venda.autorizacao && venda.autorizacao.expira > Date.now() && calc.descontoParte <= venda.autorizacao.ate + 1e-9;
   const precisaVendedor = gestor && !venda.vendedorId && !venda.cliente;
   const podeCobrar = linhas.length > 0 && (!acimaDoLimite || autorizado) && !precisaVendedor;

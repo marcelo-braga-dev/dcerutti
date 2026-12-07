@@ -23,6 +23,9 @@ use Illuminate\Notifications\Notifiable;
  */
 class User extends Authenticatable
 {
+    /** Quem autoriza desconto acima do limite no caixa. */
+    public const AUTORIZAM_DESCONTO = [Papel::Gerente, Papel::Gestor];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TemCuid;
 
@@ -78,6 +81,12 @@ class User extends Authenticatable
         return in_array($this->papel, [Papel::Gerente, Papel::Gestor], true);
     }
 
+    /** Desconto do caixa acima do limite da vendedora (docs/32): registra o próprio e autoriza o dos outros com a senha. */
+    public function podeAutorizarDesconto(): bool
+    {
+        return in_array($this->papel, self::AUTORIZAM_DESCONTO, true);
+    }
+
     /** Custo, margem e lucro (RN-16): só o gestor. */
     public function podeVerCusto(): bool
     {
@@ -91,7 +100,7 @@ class User extends Authenticatable
      */
     public function permissoes(): array
     {
-        return ['verTudo' => $this->ehGestor(), 'carteira' => $this->atendeClientes(), 'catalogo' => $this->podeEditarCatalogo(), 'cupons' => $this->podeGerirCupons(), 'custo' => $this->podeVerCusto()];
+        return ['verTudo' => $this->ehGestor(), 'carteira' => $this->atendeClientes(), 'catalogo' => $this->podeEditarCatalogo(), 'cupons' => $this->podeGerirCupons(), 'custo' => $this->podeVerCusto(), 'desconto' => $this->podeAutorizarDesconto()];
     }
 
     /** Quem atende clientes (vendedor e gerente). */

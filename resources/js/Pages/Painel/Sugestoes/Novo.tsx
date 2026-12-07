@@ -80,7 +80,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
     if (!clienteId) return setErro('Escolha a cliente.');
     if (!itens.length) return setErro('Adicione pelo menos uma peça.');
     const acima = !gestor && itens.find(i => lerValor(i.pct) > limite);
-    if (acima) return setErro(`Desconto acima de ${limite}% em ${acima.peca.nome}: só o gestor dá esse desconto.`);
+    if (acima) return setErro(`Desconto acima de ${limite}% em ${acima.peca.nome}: só o gestor ou o gerente dá esse desconto.`);
     // Abre a aba antes da espera: o navegador bloqueia janelas abertas depois de uma resposta do servidor.
     const aba = enviar ? window.open('about:blank', '_blank') : null;
     setPendente(true);

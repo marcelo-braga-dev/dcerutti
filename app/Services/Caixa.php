@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\Papel;
 use App\Exceptions\ErroCaixa;
 use App\Exceptions\ErroNegocio;
 use App\Models\CaixaTurno;
@@ -121,7 +120,7 @@ class Caixa
                 return ['cliente' => self::clienteCaixa($dono), 'existente' => true];
             }
         }
-        $vendedor = $u->papel === Papel::Vendedor ? $u->id : $this->vendedorValido($vendedorId);
+        $vendedor = $u->atendeClientes() ? $u->id : $this->vendedorValido($vendedorId);
         if (! $vendedor) {
             throw new ErroNegocio('Escolha quem está vendendo antes de cadastrar a cliente.');
         }
@@ -203,23 +202,22 @@ class Caixa
     /**
      * Registra a venda do balcão: cria o pedido com os preços combinados, aplica o cupom, confere os pagamentos e, numa
      * transação só, confirma, grava os pagamentos e liga a venda ao turno aberto (docs/32). Pagamento que não fecha o total
-     * cancela o pedido antes de confirmar. Desconto acima do limite da vendedora só com a autorização do gestor.
+     * cancela o pedido antes de confirmar. Desconto acima do limite da vendedora só com a autorização do gestor ou do gerente.
      *
      * @param  array{linhas: list<array<string, mixed>>, descontoGeral?: ?array, clienteId?: ?string, cupom?: ?string, pagamentos: list<array<string, mixed>>, vendedorId?: ?string, observacao?: ?string, autorizacao?: ?string}  $d
      * @return array<string, mixed>
      */
     public function registrarVenda(User $u, array $d): array
     {
-        $gestor = $u->ehGestor();
         $turno = $this->turnos->atual() ?? throw new ErroNegocio('O caixa está fechado. Abra o caixa (fundo de troco) antes de registrar vendas.');
         ['calc' => $calc] = $this->montarVenda($d['linhas'], $d['descontoGeral'] ?? null);
         $limite = (float) $this->config->get('caixa.descontoMaxVendedor');
         $autorizadoPor = null;
-        if (! CalculoCaixa::dentroDoLimite($calc['descontoParte'], $limite, $gestor)) {
+        if (! CalculoCaixa::dentroDoLimite($calc['descontoParte'], $limite, $u->podeAutorizarDesconto())) {
             $autorizadoPor = AutorizacaoDesconto::conferir($d['autorizacao'] ?? null, $u->id, $calc['descontoParte']);
-            $autorizadoPor = $autorizadoPor ? User::query()->whereKey($autorizadoPor)->where('papel', Papel::Gestor)->where('ativo', true)->first(['id', 'name']) : null;
+            $autorizadoPor = $autorizadoPor ? User::query()->whereKey($autorizadoPor)->whereIn('papel', User::AUTORIZAM_DESCONTO)->where('ativo', true)->first(['id', 'name']) : null;
             if (! $autorizadoPor) {
-                throw new ErroNegocio('Desconto acima de '.rtrim(rtrim(number_format($limite, 2, ',', ''), '0'), ',').'%: só o gestor pode registrar ou autorizar.');
+                throw new ErroNegocio('Desconto acima de '.rtrim(rtrim(number_format($limite, 2, ',', ''), '0'), ',').'%: só o gestor ou o gerente pode registrar ou autorizar.');
             }
         }
         $parcelasMax = (int) $this->config->get('caixa.parcelasMax');
@@ -240,7 +238,7 @@ class Caixa
             }
         }
         $ficha = $cliente ?? $this->consumidorFinal();
-        $vendedorId = $u->papel === Papel::Vendedor ? $u->id : ($this->vendedorValido($d['vendedorId'] ?? null) ?? $cliente?->vendedorId);
+        $vendedorId = $u->atendeClientes() ? $u->id : ($this->vendedorValido($d['vendedorId'] ?? null) ?? $cliente?->vendedorId);
         if (! $vendedorId) {
             throw new ErroNegocio('Escolha quem fez a venda (Vendido por).');
         }

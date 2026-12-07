@@ -252,7 +252,7 @@ class Vitrines
                 if (! ($preco > 0) || $preco >= $catalogo) {
                     throw new ErroNegocio('O preço especial precisa ser menor que o do catálogo.');
                 }
-                if (! $u->ehGestor()) {
+                if (! $u->podeAutorizarDesconto()) {
                     $limite = (float) $this->config->get('caixa.descontoMaxVendedor');
                     $minimo = round($catalogo * (100 - $limite)) / 100;
                     if ($preco < $minimo) {

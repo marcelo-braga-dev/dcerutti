@@ -78,8 +78,8 @@ class SugestaoController extends Controller
 
         return Inertia::render('Painel/Sugestoes/Novo', [
             'clientes' => $clientes, 'clienteInicial' => $clientes->contains('id', $request->query('cliente')) ? $request->query('cliente') : '',
-            'iniciais' => $this->buscar(''), 'limiteDesconto' => $u->ehGestor() ? null : $limite, 'dias' => Sugestoes::DIAS_VALIDADE, 'diasPadrao' => Sugestoes::DIAS_PADRAO,
-            'maxItens' => Sugestoes::MAX_ITENS, 'cupons' => (bool) $this->config->get('cupons.ligados') && ($u->ehGestor() || $this->config->get('cupons.vendedorAplica')),
+            'iniciais' => $this->buscar(''), 'limiteDesconto' => $u->podeAutorizarDesconto() ? null : $limite, 'dias' => Sugestoes::DIAS_VALIDADE, 'diasPadrao' => Sugestoes::DIAS_PADRAO,
+            'maxItens' => Sugestoes::MAX_ITENS, 'cupons' => (bool) $this->config->get('cupons.ligados') && ($u->podeGerirCupons() || $this->config->get('cupons.vendedorAplica')),
             'duplicar' => $duplicar, 'loja' => $this->config->nomeDaLoja()['nome'],
         ]);
     }

@@ -75,10 +75,6 @@ class LojaController extends Controller
         if ($desconto !== '' && (! is_numeric($desconto) || (float) $desconto < 0 || (float) $desconto > 100)) {
             $erros['descontoMaxVendedor'] = 'De 0 a 100.';
         }
-        $margem = trim((string) $request->input('margemMinima'));
-        if ($margem !== '' && (! is_numeric($margem) || (float) $margem < 0 || (float) $margem > 95)) {
-            $erros['margemMinima'] = 'De 0 a 95.';
-        }
         // Pix do caixa (docs/32): e-mail, CPF/CNPJ, celular (+55…) ou chave aleatória; até 77 caracteres (padrão do BC).
         $chavePix = trim((string) $request->input('chavePix', $this->config->get('caixa.chavePix')));
         if (mb_strlen($chavePix) > 77) {
@@ -122,7 +118,6 @@ class LojaController extends Controller
             'atendimento' => ['ligado' => $request->boolean('atendimentoLigado'), 'diasPosVenda' => array_map(fn ($k) => $posVenda[$k] ?? $atual['atendimento']['diasPosVenda'][$k], array_combine(array_keys($posVenda), array_keys($posVenda)))],
             'vitrines' => ['ligadas' => $request->boolean('vitrinesLigadas')],
             'instagramLoja' => $instaOk ?? $atual['instagramLoja'],
-            'catalogo' => ['margemMinima' => $margem !== '' ? (float) $margem : $atual['catalogo']['margemMinima']],
             'caixa' => ['descontoMaxVendedor' => $desconto !== '' ? (float) $desconto : $atual['caixa']['descontoMaxVendedor'], 'parcelasMax' => $parcelasMax ?? $atual['caixa']['parcelasMax'], 'chavePix' => $chavePix, 'cidadePix' => $cidadePix ?: 'Maravilha'],
         ]);
 

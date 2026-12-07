@@ -221,8 +221,8 @@ class RetaguardaTest extends TestCase
 
     public function test_importacao_de_estoque_previa_e_confirmacao(): void
     {
-        // Custo de 110: o preço novo da planilha (119,90) deixa a margem em 8%, abaixo dos 30%, e o gestor é avisado.
-        $existente = $this->produtoDeTeste(['M' => 5], 100, 110);
+        // Custo de 130: o preço novo da planilha (119,90) fica abaixo do custo e o gestor é avisado.
+        $existente = $this->produtoDeTeste(['M' => 5], 100, 130);
         $codigoM = Variante::query()->find($existente['v']['M'])->codigoInterno;
         $arquivo = $this->planilha([
             ['CIA. HERING.', $codigoM, $existente['ref'], '', 'CAMISETA MM MASC', 'M', 'N1007S', 'PRETO', 8, 1, 0, 119.9],
@@ -255,7 +255,7 @@ class RetaguardaTest extends TestCase
         $this->assertSame(7, (int) MovimentoEstoque::query()->where('varianteId', $existente['v']['M'])->sum('delta'));
         $this->assertSame(1, Registro::query()->count());
         $this->assertSame('estoque.xlsx · 1 novos, 1 preços, 1 estoques', AtividadeEquipe::query()->where('tipo', 'planilha_importada')->where('usuarioId', $this->gestora->id)->value('descricao'));
-        $this->assertSame("Margem abaixo de 30%: {$existente['ref']}", Notificacao::query()->where('usuarioId', $this->gestora->id)->where('tipo', 'preco_abaixo_custo')->value('titulo'));
+        $this->assertSame("Preço abaixo do custo: {$existente['ref']}", Notificacao::query()->where('usuarioId', $this->gestora->id)->where('tipo', 'preco_abaixo_custo')->value('titulo'));
         $this->assertSame('Garra', $this->lida()->get('fornecedores')['GARRA JEANS']['marca']);
         $this->get('/painel/produtos/importar')->assertInertia(fn (AssertableInertia $x) => $x->component('Painel/Produtos/Importar')->has('historico', 1));
     }

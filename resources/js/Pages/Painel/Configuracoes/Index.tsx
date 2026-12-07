@@ -13,7 +13,7 @@ import { formatarTelefone } from '@/lib/telefone';
 type Cfg = {
   whatsappLoja: string; vendedorPadraoId: string; cepsCondicional: string[]; cidadeCondicional: string; frete: { valor: number; gratisAcima: number } | null; diasExpiracao: number; parcelas: number;
   cupons: { ligados: boolean; vendedorAplica: boolean }; vitrines: { ligadas: boolean }; instagramLoja: string; atendimento: { ligado: boolean; diasPosVenda: { entrega: number; satisfacao: number; sugestao: number; reativacao: number } };
-  historico: { ligado: boolean; avisarSacola: boolean; horasSacola: number }; caixa: { descontoMaxVendedor: number; parcelasMax: number; chavePix?: string; cidadePix?: string }; catalogo: { margemMinima: number }; pagamentoOnline: { ligado: boolean }; catalogoPublico: boolean;
+  historico: { ligado: boolean; avisarSacola: boolean; horasSacola: number }; caixa: { descontoMaxVendedor: number; parcelasMax: number; chavePix?: string; cidadePix?: string }; pagamentoOnline: { ligado: boolean }; catalogoPublico: boolean;
 };
 
 const virgula = (n: number) => String(n).replace('.', ',');
@@ -58,7 +58,7 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
     vitrinesLigadas: cfg.vitrines.ligadas, instagramLoja: cfg.instagramLoja ? `@${cfg.instagramLoja}` : '', atendimentoLigado: cfg.atendimento.ligado,
     diasEntrega: String(cfg.atendimento.diasPosVenda.entrega), diasSatisfacao: String(cfg.atendimento.diasPosVenda.satisfacao), diasSugestao: String(cfg.atendimento.diasPosVenda.sugestao), diasReativacao: String(cfg.atendimento.diasPosVenda.reativacao),
     historicoLigado: cfg.historico.ligado, avisarSacola: cfg.historico.avisarSacola, horasSacola: String(cfg.historico.horasSacola),
-    descontoMaxVendedor: String(cfg.caixa.descontoMaxVendedor), margemMinima: String(cfg.catalogo.margemMinima), parcelasMax: String(cfg.caixa.parcelasMax), chavePix: cfg.caixa.chavePix ?? '', cidadePix: cfg.caixa.cidadePix ?? 'Maravilha', catalogoPublico: cfg.catalogoPublico,
+    descontoMaxVendedor: String(cfg.caixa.descontoMaxVendedor), parcelasMax: String(cfg.caixa.parcelasMax), chavePix: cfg.caixa.chavePix ?? '', cidadePix: cfg.caixa.cidadePix ?? 'Maravilha', catalogoPublico: cfg.catalogoPublico,
   });
   type Campo = keyof typeof form.data;
   const d = form.data;
@@ -148,7 +148,6 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
               <Button variant="outlined" href="/painel/configuracoes/pagamento">Configurar →</Button>
             </Box>
             {texto('descontoMaxVendedor', 'Caixa: desconto máximo da vendedora', { tipo: 'number', fim: '%', ajuda: 'Acima disso, o gestor registra ou autoriza com a senha no próprio caixa.' })}
-            {texto('margemMinima', 'Alerta de margem mínima', { tipo: 'number', fim: '%', ajuda: 'Quando o gerente ou a planilha deixam um preço abaixo do custo ou desta margem, os gestores recebem um aviso. O gerente não vê o custo.' })}
             {texto('parcelasMax', 'Caixa: crédito em até', { tipo: 'number', fim: 'vezes', ajuda: 'De 1 a 24.' })}
             {texto('chavePix', 'Caixa: chave Pix da loja', { ajuda: 'E-mail, CNPJ, celular (+55…) ou chave aleatória. Com ela, o caixa mostra o QR do Pix já com o valor.' })}
             {texto('cidadePix', 'Caixa: cidade do recebedor Pix', { ajuda: 'Aparece no app do banco da cliente. Até 15 letras.' })}

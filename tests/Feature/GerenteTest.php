@@ -201,31 +201,28 @@ class GerenteTest extends TestCase
         }
     }
 
-    public function test_preco_mudado_pelo_gerente_fica_registrado_e_avisa_o_gestor_abaixo_da_margem(): void
+    public function test_preco_mudado_pelo_gerente_fica_registrado_e_avisa_o_gestor_abaixo_do_custo(): void
     {
         ['produto' => $p] = $this->produtoDeTeste(['M' => 3], 100, 40);
         $alertas = fn () => Notificacao::query()->where('tipo', 'preco_abaixo_custo');
 
-        // 60: margem de 33%, acima dos 30% padrão: registra, sem alerta.
-        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '60', 'precoCheio' => '100']))->assertSessionHasNoErrors();
+        // 40: igual ao custo: registra, sem alerta.
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '40', 'precoCheio' => '100']))->assertSessionHasNoErrors();
         $registro = AtividadeEquipe::query()->where('usuarioId', $this->gerente->id)->where('tipo', 'preco_alterado')->latest('id')->first();
         $this->assertStringContainsString($p->referencia, $registro->descricao);
         $this->assertStringContainsString('100,00', $registro->descricao);
-        $this->assertStringContainsString('60,00', $registro->descricao);
+        $this->assertStringContainsString('40,00', $registro->descricao);
         $this->assertSame(0, $alertas()->count());
 
-        // 50: margem de 20%. 39: abaixo do custo. Só a gestora recebe; o gerente nunca.
-        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '50']))->assertSessionHasNoErrors();
+        // 39: abaixo do custo. Só a gestora recebe; o gerente nunca.
         $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '39']))->assertSessionHasNoErrors();
-        $this->assertSame([$this->gestora->id], $alertas()->distinct()->pluck('usuarioId')->all());
-        $this->assertEqualsCanonicalizing(["Margem abaixo de 30%: {$p->referencia}", "Preço abaixo do custo: {$p->referencia}"], $alertas()->pluck('titulo')->all());
-        $this->assertStringContainsString('Gerente Gil', $alertas()->where('titulo', 'like', 'Preço abaixo%')->value('texto'));
+        $this->assertSame([$this->gestora->id], $alertas()->pluck('usuarioId')->all());
+        $this->assertSame("Preço abaixo do custo: {$p->referencia}", $alertas()->value('titulo'));
+        $this->assertStringContainsString('Gerente Gil', $alertas()->value('texto'));
 
-        // A margem mínima vem de Configurações; o gestor que muda o preço já vê a margem e não gera aviso.
-        app(Config::class)->salvar(['catalogo' => ['margemMinima' => 10]]);
-        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '45']))->assertSessionHasNoErrors();
+        // O gestor que muda o preço já vê o custo e não gera aviso.
         $this->actingAs($this->gestora)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '30', 'custo' => '40']))->assertSessionHasNoErrors();
-        $this->assertSame(2, $alertas()->count());
+        $this->assertSame(1, $alertas()->count());
     }
 
     public function test_estoque_cupom_e_edicao_ficam_no_acompanhamento(): void

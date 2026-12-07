@@ -28,7 +28,7 @@ export const TIPOS_NOTIFICACAO: Record<TipoNotificacao, { rotulo: string; descri
   pagamento_aprovado: { rotulo: 'Pagamento online aprovado', descricao: 'A cliente pagou pelo link (Pix ou cartão).', email: true },
   pagamento_problema: { rotulo: 'Problema no pagamento online', descricao: 'Pago com peça esgotada, pago duas vezes, valor divergente, contestação ou falha na confirmação.', email: true },
   funcao_alterada: { rotulo: 'Função na equipe', descricao: 'A gestão mudou a sua função (vendedor, gerente ou gestor).', email: true },
-  preco_abaixo_custo: { rotulo: 'Preço abaixo do custo', descricao: 'O gerente ou a planilha deixaram um preço abaixo do custo ou da margem mínima.', email: false, para: 'gestor' },
+  preco_abaixo_custo: { rotulo: 'Preço abaixo do custo', descricao: 'O gerente ou a planilha deixaram um preço abaixo do custo.', email: false, para: 'gestor' },
   numero_alterado: { rotulo: 'Número de WhatsApp', descricao: 'A gestora ligou você a um número da loja ou tirou você dele.', email: false },
 };
 

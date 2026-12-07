@@ -229,7 +229,7 @@ class VendedorController extends Controller
             $numeros->encerrarVinculosDoUsuario($id, $u->id, 'Vendedor desativado');
             Atendimento::query()->where('responsavelId', $id)->whereNull('fechadoEm')->update(['responsavelId' => $temCarteira ? $destino : null]);
             User::query()->whereKey($id)->update(['ativo' => false]);
-            DB::table('sessions')->where('user_id', $id)->delete();
+            Contas::encerrarAcessos($id);
 
             return $n;
         });

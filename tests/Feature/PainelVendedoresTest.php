@@ -41,9 +41,11 @@ class PainelVendedoresTest extends TestCase
         $v = $this->produtoDeTeste(['M' => 5])['v'];
         $p = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
         $nova = User::factory()->vendedor()->create();
+        $this->vendedora->forceFill(['remember_token' => 'lembrar-de-mim'])->save();
         $this->actingAs($this->gestora)->post("/painel/vendedores/{$this->vendedora->id}/desativar")->assertSessionHasErrors(['transferirPara' => 'Escolha para quem transferir os clientes e os pedidos em aberto.']);
         $this->actingAs($this->gestora)->post("/painel/vendedores/{$this->vendedora->id}/desativar", ['transferirPara' => $nova->id])->assertSessionHasNoErrors();
         $this->assertFalse($this->vendedora->fresh()->ativo);
+        $this->assertNull($this->vendedora->fresh()->remember_token, 'o "lembrar de mim" também cai');
         $this->assertSame($nova->id, Cliente::query()->find($this->cliente->id)->vendedorId);
         $this->assertSame($nova->id, Pedido::query()->find($p['id'])->vendedorId);
         $this->actingAs($this->gestora)->post("/painel/vendedores/{$this->vendedora->id}/reativar")->assertSessionHasNoErrors();

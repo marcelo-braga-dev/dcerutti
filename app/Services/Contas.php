@@ -27,6 +27,12 @@ class Contas
     public function trocarSenha(string $userId, string $senha): void
     {
         Account::query()->where('userId', $userId)->where('providerId', 'credential')->update(['password' => Hash::make($senha)]);
+        self::encerrarAcessos($userId);
+    }
+
+    /** Derruba a pessoa de todos os aparelhos: sessões abertas e o "lembrar de mim" (troca de senha, conta desativada). */
+    public static function encerrarAcessos(string $userId): void
+    {
         DB::table('sessions')->where('user_id', $userId)->delete();
         User::query()->whereKey($userId)->update(['remember_token' => null]);
     }

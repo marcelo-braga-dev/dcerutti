@@ -24,6 +24,7 @@ type Ordem = keyof typeof ORDENS;
 const COR_GRUPO: Record<Grupo, { bgcolor: string; color: string }> = {
   acesso: { bgcolor: 'marca.bege', color: 'marca.marrom-900' }, clientes: { bgcolor: 'rgba(109,64,42,.15)', color: 'secondary.main' }, pedidos: { bgcolor: 'rgba(46,37,32,.1)', color: 'marca.marrom-950' },
   contatos: { bgcolor: 'rgba(24,122,72,.15)', color: 'whatsapp.main' }, vendas: { bgcolor: 'rgba(94,107,67,.15)', color: 'marca.oliva' },
+  catalogo: { bgcolor: 'rgba(176,122,60,.15)', color: 'secondary.dark' },
 };
 
 /** Acompanhamento da equipe (porta de painel/equipe/page.tsx): presença e trabalho de cada vendedor e o histórico de ações. */

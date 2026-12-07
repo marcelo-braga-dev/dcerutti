@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\AtividadeEquipe;
 use App\Models\Cliente;
 use App\Models\Cupom;
 use App\Models\Custo;
 use App\Models\Marca;
+use App\Models\Notificacao;
 use App\Models\Produto;
 use App\Models\User;
 use App\Services\Config;
@@ -197,5 +199,61 @@ class GerenteTest extends TestCase
             }
             $this->assertGreaterThan(25, $abertas);
         }
+    }
+
+    public function test_preco_mudado_pelo_gerente_fica_registrado_e_avisa_o_gestor_abaixo_da_margem(): void
+    {
+        ['produto' => $p] = $this->produtoDeTeste(['M' => 3], 100, 40);
+        $alertas = fn () => Notificacao::query()->where('tipo', 'preco_abaixo_custo');
+
+        // 60: margem de 33%, acima dos 30% padrão: registra, sem alerta.
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '60', 'precoCheio' => '100']))->assertSessionHasNoErrors();
+        $registro = AtividadeEquipe::query()->where('usuarioId', $this->gerente->id)->where('tipo', 'preco_alterado')->latest('id')->first();
+        $this->assertStringContainsString($p->referencia, $registro->descricao);
+        $this->assertStringContainsString('100,00', $registro->descricao);
+        $this->assertStringContainsString('60,00', $registro->descricao);
+        $this->assertSame(0, $alertas()->count());
+
+        // 50: margem de 20%. 39: abaixo do custo. Só a gestora recebe; o gerente nunca.
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '50']))->assertSessionHasNoErrors();
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '39']))->assertSessionHasNoErrors();
+        $this->assertSame([$this->gestora->id], $alertas()->distinct()->pluck('usuarioId')->all());
+        $this->assertEqualsCanonicalizing(["Margem abaixo de 30%: {$p->referencia}", "Preço abaixo do custo: {$p->referencia}"], $alertas()->pluck('titulo')->all());
+        $this->assertStringContainsString('Gerente Gil', $alertas()->where('titulo', 'like', 'Preço abaixo%')->value('texto'));
+
+        // A margem mínima vem de Configurações; o gestor que muda o preço já vê a margem e não gera aviso.
+        app(Config::class)->salvar(['catalogo' => ['margemMinima' => 10]]);
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '45']))->assertSessionHasNoErrors();
+        $this->actingAs($this->gestora)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => '30', 'custo' => '40']))->assertSessionHasNoErrors();
+        $this->assertSame(2, $alertas()->count());
+    }
+
+    public function test_estoque_cupom_e_edicao_ficam_no_acompanhamento(): void
+    {
+        ['produto' => $p, 'v' => $v] = $this->produtoDeTeste(['M' => 3]);
+        $this->actingAs($this->gerente)->post("/painel/produtos/{$p->id}/estoque", ['varianteId' => $v['M'], 'tipo' => 'entrada', 'quantidade' => 2, 'observacao' => 'Reposição'])->assertSessionHasNoErrors();
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['preco' => (string) $p->preco, 'precoCheio' => (string) $p->precoCheio, 'nome' => 'Nome novo']))->assertSessionHasNoErrors();
+        $this->actingAs($this->gerente)->post('/painel/cupons', ['codigo' => 'LOG10', 'tipo' => 'percentual', 'valor' => '10', 'quemAplica' => 'ambos', 'ativo' => true])->assertSessionHasNoErrors();
+        $cupom = Cupom::query()->where('codigo', 'LOG10')->firstOrFail();
+        $this->actingAs($this->gerente)->delete("/painel/cupons/{$cupom->id}")->assertSessionHasNoErrors();
+
+        $acoes = AtividadeEquipe::query()->where('usuarioId', $this->gerente->id)->orderBy('id')->get(['tipo', 'descricao']);
+        $this->assertSame(['estoque_ajustado', 'produto_editado', 'cupom_criado', 'cupom_apagado'], $acoes->pluck('tipo')->map(fn ($t) => $t->value)->all());
+        $this->assertSame("{$p->referencia} · tam. M: 3 → 5 (entrada) · Reposição", $acoes[0]->descricao);
+        $this->assertSame('LOG10 · 10% de desconto', $acoes[2]->descricao);
+    }
+
+    public function test_quem_salva_por_cima_de_uma_versao_mais_nova_e_avisado(): void
+    {
+        ['produto' => $p] = $this->produtoDeTeste(['M' => 3], 100, 40);
+        $versao = $p->fresh()->atualizadoEm->format('Y-m-d H:i:s.v');
+        $this->travel(2)->seconds();
+        $this->actingAs($this->gestora)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['versao' => $versao, 'preco' => '90', 'custo' => '40']))->assertSessionHasNoErrors();
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['versao' => $versao, 'preco' => '70']))
+            ->assertSessionHasErrors(['erro' => 'Alguém salvou este produto enquanto você editava. Recarregue a página para ver as mudanças e faça as suas de novo.']);
+        $this->assertSame(90.0, (float) $p->fresh()->preco);
+        $nova = $p->fresh()->atualizadoEm->format('Y-m-d H:i:s.v');
+        $this->actingAs($this->gerente)->get("/painel/produtos/{$p->id}")->assertInertia(fn (AssertableInertia $x) => $x->where('produto.versao', $nova));
+        $this->actingAs($this->gerente)->put("/painel/produtos/{$p->id}", $this->dadosProduto($p, ['versao' => $nova, 'preco' => '70']))->assertSessionHasNoErrors();
     }
 }

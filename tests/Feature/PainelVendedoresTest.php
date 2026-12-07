@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\AtividadeEquipe;
 use App\Models\Cliente;
 use App\Models\Meta;
+use App\Models\Notificacao;
 use App\Models\Pedido;
 use App\Models\User;
 use App\Support\Datas;
@@ -73,6 +75,10 @@ class PainelVendedoresTest extends TestCase
         $this->actingAs($this->gestora)->post("/painel/vendedores/{$this->vendedora->id}/funcao", ['papel' => 'gerente'])->assertSessionHasNoErrors()->assertSessionHas('sucesso', 'Ana Paula agora é Gerente.');
         $this->assertSame('gerente', $this->vendedora->fresh()->papel->value);
         $this->assertSame($this->vendedora->id, $this->cliente->fresh()->vendedorId);
+        $aviso = Notificacao::query()->where('usuarioId', $this->vendedora->id)->where('tipo', 'funcao_alterada')->first();
+        $this->assertSame(['Sua função agora é Gerente', '/painel/tutorial'], [$aviso->titulo, $aviso->link]);
+        $this->assertSame('Vendedor → Gerente · por Gestora', AtividadeEquipe::query()->where('usuarioId', $this->vendedora->id)->where('tipo', 'funcao_alterada')->value('descricao'));
+        $this->get("/painel/vendedores/{$this->vendedora->id}")->assertInertia(fn (AssertableInertia $x) => $x->where('funcoes.0.descricao', 'Vendedor → Gerente · por Gestora'));
         $this->actingAs($this->vendedora->fresh())->get('/painel/produtos')->assertOk();
 
         $this->actingAs($this->gestora)->post("/painel/vendedores/{$this->vendedora->id}/funcao", ['papel' => 'gerente'])->assertSessionHasErrors(['erro' => 'Ana Paula já é Gerente.']);

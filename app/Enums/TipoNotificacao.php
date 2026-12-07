@@ -21,4 +21,6 @@ enum TipoNotificacao: string
     case PosVendaHoje = 'pos_venda_hoje';
     case PagamentoAprovado = 'pagamento_aprovado';
     case PagamentoProblema = 'pagamento_problema';
+    case FuncaoAlterada = 'funcao_alterada';
+    case PrecoAbaixoCusto = 'preco_abaixo_custo';
 }

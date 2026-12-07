@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Enums\AcaoEquipe;
 use App\Enums\Papel;
+use App\Enums\TipoNotificacao;
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
 use App\Models\Atendimento;
+use App\Models\AtividadeEquipe;
 use App\Models\Cliente;
 use App\Models\Meta;
 use App\Models\Pedido;
 use App\Models\User;
 use App\Queries\Equipe as ConsultasEquipe;
 use App\Services\Contas;
+use App\Services\Equipe;
+use App\Services\Notificacoes;
 use App\Services\Numeros;
 use App\Support\Datas;
 use App\Support\Dinheiro;
@@ -69,6 +74,9 @@ class VendedorController extends Controller
             'perfil' => $equipe->perfil($v->id, $mes), 'acoes' => $equipe->ultimasAcoes($v->id),
             'outros' => array_values(array_filter(ConsultasEquipe::vendedoresAtivos(), fn ($o) => $o['id'] !== $v->id)),
             'euMesmo' => $v->id === $request->user()->id,
+            // Histórico das trocas de função (as mais recentes primeiro), do acompanhamento da equipe.
+            'funcoes' => AtividadeEquipe::query()->where('usuarioId', $v->id)->where('tipo', AcaoEquipe::FuncaoAlterada)->latest('criadoEm')->limit(10)->get(['descricao', 'criadoEm'])
+                ->map(fn ($a) => ['descricao' => $a->descricao, 'em' => $a->criadoEm->toIso8601String()])->all(),
         ]);
     }
 
@@ -142,7 +150,7 @@ class VendedorController extends Controller
      * gestor ativo. Quem vira gestor deixa a carteira (D-14): clientes, pedidos em aberto e atendimentos vão para quem
      * o gestor escolher, e o número principal é solto. Entre vendedor e gerente a carteira fica com a pessoa.
      */
-    public function funcao(Request $request, string $id, Numeros $numeros): RedirectResponse
+    public function funcao(Request $request, string $id, Numeros $numeros, Equipe $equipe, Notificacoes $notificacoes): RedirectResponse
     {
         $d = $request->validate(['papel' => ['required', Rule::in(array_map(fn (Papel $p) => $p->value, Papel::equipe()))], 'transferirPara' => ['nullable', 'string', 'max:40']], [
             'papel.*' => 'Escolha a função.',
@@ -185,6 +193,10 @@ class VendedorController extends Controller
             return $n;
         }));
         $extra = $n ? ' '.Texto::plural($n, 'cliente transferido', 'clientes transferidos').'.' : '';
+        // Fica no histórico da própria pessoa (perfil e acompanhamento) e ela é avisada.
+        $equipe->registrar($pessoa->id, AcaoEquipe::FuncaoAlterada->value, ['descricao' => "{$pessoa->papel->rotulo()} → {$novo->rotulo()} · por {$u->name}"]);
+        $notificacoes->notificar([$pessoa->id], TipoNotificacao::FuncaoAlterada, "Sua função agora é {$novo->rotulo()}", "{$novo->oQueFaz()} Alterado por {$u->name}.", '/painel/tutorial', null,
+            ['assunto' => "Sua função na loja agora é {$novo->rotulo()}", 'texto' => "Olá, {$pessoa->name}.\n\n{$u->name} mudou a sua função na loja para {$novo->rotulo()}.\n{$novo->oQueFaz()}\n\nO menu do painel já mostra o que mudou. Veja o resumo em Como usar: ".url('/painel/tutorial')]);
 
         return back()->with('sucesso', "{$pessoa->name} agora é {$novo->rotulo()}.{$extra}");
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Enums\AcaoEquipe;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Cliente;
@@ -15,6 +16,7 @@ use App\Services\Config;
 use App\Services\Cupons\AvaliadorDeCupom;
 use App\Services\Cupons\Campanhas;
 use App\Services\Cupons\CupomNoPedido;
+use App\Services\Equipe;
 use App\Support\Datas;
 use App\Support\Dinheiro;
 use App\Support\Escopo;
@@ -29,7 +31,7 @@ use Inertia\Response;
 /** Cupons (docs/20-cupons.md; src/app/(painel)/painel/cupons e acoes/cupons.ts). Só o gestor e o gerente criam, editam e apagam. */
 class CupomController extends Controller
 {
-    public function __construct(private Cupons $cupons, private Config $config) {}
+    public function __construct(private Cupons $cupons, private Config $config, private Equipe $equipe) {}
 
     /** Gestor e gerente: todos os cupons, com usos e desconto concedido. Vendedora: os disponíveis para divulgar (P-13). */
     public function index(Request $request): Response
@@ -114,6 +116,7 @@ class CupomController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $id = $this->salvar($request, null);
+        $this->registrar($request, AcaoEquipe::CupomCriado, $id);
 
         return redirect("/painel/cupons/{$id}")->with('sucesso', 'Cupom criado.');
     }
@@ -121,6 +124,7 @@ class CupomController extends Controller
     public function update(Request $request, int $id): RedirectResponse
     {
         $this->salvar($request, $id);
+        $this->registrar($request, AcaoEquipe::CupomEditado, $id);
 
         return back()->with('sucesso', 'Cupom salvo.');
     }
@@ -254,21 +258,37 @@ class CupomController extends Controller
         });
     }
 
+    /** Acompanhamento da equipe (D-26): quem criou, mudou, ligou, desligou ou apagou cada cupom. */
+    private function registrar(Request $request, AcaoEquipe $acao, int $id, ?string $extra = null, ?string $codigo = null): void
+    {
+        $c = $codigo === null ? Cupom::query()->find($id, ['id', 'codigo', 'tipo', 'valor', 'tetoDesconto']) : null;
+        $texto = $codigo ?? ($c ? $c->codigo.' · '.AvaliadorDeCupom::beneficio(['tipo' => $c->tipo->value, 'valor' => $c->valor === null ? null : (float) $c->valor, 'tetoDesconto' => $c->tetoDesconto === null ? null : (float) $c->tetoDesconto]) : "#{$id}");
+        $this->equipe->registrar($request->user()->id, $acao->value, ['descricao' => implode(' · ', array_filter([$texto, $extra]))]);
+    }
+
     public function alternar(Request $request, int $id): RedirectResponse
     {
         $n = Cupom::query()->whereKey($id)->update(['ativo' => $request->boolean('ativo')]);
+        if ($n) {
+            $this->registrar($request, AcaoEquipe::CupomEditado, $id, $request->boolean('ativo') ? 'ativou' : 'desativou');
+        }
 
         return $n ? back() : back()->withErrors(['erro' => 'Cupom não encontrado.']);
     }
 
     /** Só cupom nunca usado pode ser apagado; o usado é desativado (os pedidos guardam o vínculo). */
-    public function destroy(int $id): RedirectResponse
+    public function destroy(Request $request, int $id): RedirectResponse
     {
         if (Pedido::query()->where('cupomId', $id)->exists()) {
             return back()->withErrors(['erro' => 'Este cupom já foi usado em pedidos: desative em vez de apagar.']);
         }
+        $codigo = Cupom::query()->whereKey($id)->value('codigo');
+        if (! $codigo || ! Cupom::query()->whereKey($id)->delete()) {
+            return back()->withErrors(['erro' => 'Cupom não encontrado.']);
+        }
+        $this->registrar($request, AcaoEquipe::CupomApagado, $id, codigo: $codigo);
 
-        return Cupom::query()->whereKey($id)->delete() ? redirect('/painel/cupons') : back()->withErrors(['erro' => 'Cupom não encontrado.']);
+        return redirect('/painel/cupons');
     }
 
     /** Campanhas (fase 4 dos cupons): primeira compra e próxima compra. */
@@ -322,6 +342,8 @@ class CupomController extends Controller
                 $this->config->salvar(['proximaCompra' => ['minimoParaGerar' => max(0, $minimo), 'diasParaComecar' => $comecar, 'diasValidade' => $validade, 'geraComCupom' => $request->boolean('geraComCupom'), 'acumula' => $request->boolean('acumula')]]);
             });
 
+            $this->registrar($request, AcaoEquipe::CupomEditado, 0, codigo: 'Campanha de próxima compra');
+
             return back()->with('sucesso', 'Campanha salva.');
         }
         $codigo = AvaliadorDeCupom::normalizarCodigo((string) $request->input('codigo'));
@@ -345,6 +367,8 @@ class CupomController extends Controller
             }
             $atual->update($dados);
         }
+
+        $this->registrar($request, AcaoEquipe::CupomEditado, 0, codigo: 'Campanha de primeira compra');
 
         return back()->with('sucesso', 'Campanha salva.');
     }

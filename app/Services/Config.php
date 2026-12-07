@@ -33,6 +33,8 @@ class Config
         'instagramLoja' => 'dcerutti_',
         // Pix do caixa (docs/32): chave e cidade do recebedor para o QR com o valor (Pix copia e cola do Banco Central).
         'caixa' => ['descontoMaxVendedor' => 10, 'parcelasMax' => 6, 'chavePix' => '', 'cidadePix' => 'Maravilha'],
+        // Alerta ao gestor quando quem não vê o custo (o gerente, a planilha) deixa um preço abaixo desta margem (docs/06).
+        'catalogo' => ['margemMinima' => 30],
         'identidade' => ['cores' => [], 'logo' => null, 'logoClara' => null, 'favicon' => null],
         'inicio' => ['textos' => [], 'imagens' => [], 'links' => [], 'ocultas' => []],
         'fornecedores' => [],

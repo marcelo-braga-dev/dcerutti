@@ -17,7 +17,7 @@ type Variante = { id: number; tamanho: string; estoque: number; reservado: numbe
 type Produto = {
   id: number; referencia: string; nome: string; marcaId: number; categoriaId: number; subcategoria: string | null; genero: string; estacao: string | null; cor: string | null;
   composicao: string | null; descricao: string | null; destaques: string[]; preco: number; precoCheio: number; custo?: number | null; imperdivel: boolean; ativo: boolean;
-  atualizadoEm: string | null; imagens: string[]; videos: VideoProduto[]; variantes: Variante[];
+  atualizadoEm: string | null; versao: string; imagens: string[]; videos: VideoProduto[]; variantes: Variante[];
 };
 type Props = {
   produto: Produto | null; marcas: { id: number; nome: string }[]; categorias: { id: number; nome: string }[];
@@ -52,13 +52,17 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
     subcategoria: p?.subcategoria ?? '', genero: p?.genero ?? '', estacao: p?.estacao ?? '', cor: p?.cor ?? '', composicao: p?.composicao ?? '', descricao: p?.descricao ?? '',
     destaques: p?.destaques ?? [] as string[], preco: valor(p?.preco), precoCheio: valor(p?.precoCheio), custo: valor(p?.custo), imagens: p?.imagens ?? [] as string[],
     videos: p?.videos ?? [] as VideoProduto[], ativo: p?.ativo ?? true, imperdivel: p?.imperdivel ?? false,
+    // Versão que abriu: se alguém salvar antes, o servidor recusa em vez de apagar o que o outro fez.
+    versao: p?.versao ?? '',
   });
   const d = form.data;
   const erros = form.errors as Record<string, string>;
   const [destaque, setDestaque] = useState('');
   // Sem permissão de custo, o campo nem vai (o servidor também ignora).
   form.transform(dados => (verCusto ? dados : Object.fromEntries(Object.entries(dados).filter(([k]) => k !== 'custo')) as typeof dados));
-  const salvar = () => (p ? form.put(`/painel/produtos/${p.id}`, { preserveScroll: true }) : form.post('/painel/produtos'));
+  const salvar = () => (p
+    ? form.put(`/painel/produtos/${p.id}`, { preserveScroll: true, onSuccess: pagina => form.setData('versao', (pagina.props as unknown as { produto: Produto }).produto.versao) })
+    : form.post('/painel/produtos'));
 
   const venda = lerValor(d.preco);
   const cheio = d.precoCheio.trim() ? lerValor(d.precoCheio) : venda;

@@ -25,6 +25,17 @@ enum Papel: string
         return [self::Vendedor, self::Gerente, self::Gestor];
     }
 
+    /** O que a função permite, em uma frase (aviso de troca de função; o painel usa o mesmo texto em FUNCOES). */
+    public function oQueFaz(): string
+    {
+        return match ($this) {
+            self::Cliente => 'Compra pela loja.',
+            self::Vendedor => 'Atende a própria carteira de clientes: pedidos, condicional, caixa e atendimento.',
+            self::Gerente => 'Tudo do vendedor e mais: produtos, preços, promoções, estoque e cupons. Não vê o custo das peças.',
+            self::Gestor => 'Vê a loja toda, resultados e lucro, equipe e configurações. Não tem carteira de clientes.',
+        };
+    }
+
     public function rotulo(): string
     {
         return match ($this) {

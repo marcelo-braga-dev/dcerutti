@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Enums\AcaoEquipe;
 use App\Enums\MotivoEstoque;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
@@ -9,9 +10,12 @@ use App\Models\Custo;
 use App\Models\Marca;
 use App\Models\MovimentoEstoque;
 use App\Models\Produto;
+use App\Models\User;
 use App\Models\Variante;
+use App\Services\AlertaDePreco;
 use App\Services\Arquivos;
 use App\Services\Catalogo;
+use App\Services\Equipe;
 use App\Services\Estoque;
 use App\Support\Dinheiro;
 use App\Support\Pecas;
@@ -34,7 +38,7 @@ class ProdutoController extends Controller
 
     private const FILTROS = ['', 'sem-foto', 'sem-custo', 'esgotados', 'inativos'];
 
-    public function __construct(private Catalogo $catalogo, private Arquivos $arquivos) {}
+    public function __construct(private Catalogo $catalogo, private Arquivos $arquivos, private Equipe $equipe, private AlertaDePreco $alertaDePreco) {}
 
     public function index(Request $request): Response
     {
@@ -107,7 +111,7 @@ class ProdutoController extends Controller
                 'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marcaId' => $p->marcaId, 'categoriaId' => $p->categoriaId, 'subcategoria' => $p->subcategoria,
                 'genero' => $p->genero->value, 'estacao' => $p->estacao?->value, 'cor' => $p->cor, 'composicao' => $p->composicao, 'descricao' => $p->descricao,
                 'destaques' => is_array($p->destaques) ? $p->destaques : [], 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio,
-                ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imperdivel' => $p->imperdivel, 'ativo' => $p->ativo, 'atualizadoEm' => $p->atualizadoEm?->toIso8601String(),
+                ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imperdivel' => $p->imperdivel, 'ativo' => $p->ativo, 'atualizadoEm' => $p->atualizadoEm?->toIso8601String(), 'versao' => self::versao($p),
                 'imagens' => $p->imagens->pluck('url')->all(), 'videos' => $p->videos->map(fn ($v) => ['url' => $v->url, 'capa' => $v->capa])->all(),
                 'variantes' => $p->variantes->sortBy(fn ($v) => Pecas::posicaoTamanho($v->tamanho))->map(fn ($v) => [
                     'id' => $v->id, 'tamanho' => $v->tamanho, 'estoque' => $v->estoque, 'reservado' => $v->reservado, 'codigoInterno' => $v->codigoInterno, 'ean' => $v->ean, 'pedidos' => $v->itens_count,
@@ -129,10 +133,22 @@ class ProdutoController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        Produto::query()->findOrFail($id);
+        $atual = Produto::query()->findOrFail($id);
+        // Edição simultânea (gestor e gerente na mesma peça): quem salva por cima de uma versão mais nova perderia o
+        // que o outro fez. O formulário manda a versão que abriu; se mudou, pede para recarregar.
+        $versao = (string) $request->input('versao');
+        if ($versao !== '' && $versao !== self::versao($atual)) {
+            $this->falhar('Alguém salvou este produto enquanto você editava. Recarregue a página para ver as mudanças e faça as suas de novo.');
+        }
         $this->salvar($request, $id);
 
         return back()->with('sucesso', 'Produto salvo.');
+    }
+
+    /** Versão do produto para a edição simultânea: a hora da última gravação, com milissegundos. */
+    private static function versao(Produto $p): string
+    {
+        return (string) $p->atualizadoEm?->format('Y-m-d H:i:s.v');
     }
 
     /** @return list<string> */
@@ -217,6 +233,7 @@ class ProdutoController extends Controller
         ];
         // Fotos e vídeos que saírem da lista têm o arquivo apagado depois de salvar (se nada mais usar).
         $antes = $id ? Produto::query()->with(['imagens', 'videos'])->find($id) : null;
+        $precoAntes = $antes ? [(float) $antes->preco, (float) $antes->precoCheio] : null;
         $anteriores = $antes ? [...$antes->imagens->pluck('url')->all(), ...$antes->videos->flatMap(fn ($v) => array_filter([$v->url, $v->capa]))->all()] : [];
         $atuais = [...$imagens, ...collect($videos)->flatMap(fn ($v) => array_filter([$v['url'], $v['capa']]))->all()];
         $salvo = DB::transaction(function () use ($id, $dados, $imagens, $videos, $custo, $gravaCusto) {
@@ -233,8 +250,38 @@ class ProdutoController extends Controller
         });
         $this->arquivos->removerSemUso(array_values(array_diff($anteriores, $atuais)));
         $this->catalogo->invalidar();
+        $this->registrar($request->user(), $salvo, $dados, $precoAntes);
 
         return $salvo;
+    }
+
+    /**
+     * Acompanhamento da equipe (D-26) e alerta de preço ao gestor. Produto novo, preço mudado (de → para) ou só edição.
+     *
+     * @param  array<string, mixed>  $dados
+     * @param  array{0: float, 1: float}|null  $precoAntes
+     */
+    private function registrar(User $u, int $id, array $dados, ?array $precoAntes): void
+    {
+        $preco = (float) $dados['preco'];
+        $cheio = (float) $dados['precoCheio'];
+        $nome = "{$dados['referencia']} · {$dados['nome']}";
+        if ($precoAntes === null) {
+            $this->equipe->registrar($u->id, AcaoEquipe::ProdutoCriado->value, ['descricao' => $nome, 'valor' => $preco]);
+            $this->alertaDePreco->conferir([$id], $u);
+
+            return;
+        }
+        [$precoDe, $cheioDe] = $precoAntes;
+        if (round($precoDe, 2) === round($preco, 2) && round($cheioDe, 2) === round($cheio, 2)) {
+            $this->equipe->registrar($u->id, AcaoEquipe::ProdutoEditado->value, ['descricao' => $nome, 'valor' => $preco]);
+
+            return;
+        }
+        $de = Dinheiro::brl($precoDe).($cheioDe > $precoDe ? ' (de '.Dinheiro::brl($cheioDe).')' : '');
+        $para = Dinheiro::brl($preco).($cheio > $preco ? ' (de '.Dinheiro::brl($cheio).')' : '');
+        $this->equipe->registrar($u->id, AcaoEquipe::PrecoAlterado->value, ['descricao' => "{$nome}: {$de} → {$para}", 'valor' => $preco]);
+        $this->alertaDePreco->conferir([$id], $u);
     }
 
     public function destroy(int $id): RedirectResponse
@@ -292,8 +339,13 @@ class ProdutoController extends Controller
             throw ValidationException::withMessages(['quantidade' => 'Informe quantas peças entraram.']);
         }
         abort_unless(Variante::query()->whereKey($d['varianteId'])->where('produtoId', $id)->exists(), 404);
+        $antes = (int) Variante::query()->whereKey($d['varianteId'])->value('estoque');
         $this->tentar(fn () => DB::transaction(fn () => $estoque->movimentar((int) $d['varianteId'], MotivoEstoque::from($d['tipo']), (int) $d['quantidade'], $request->user()->id, $d['observacao'] ?? null)));
         $this->catalogo->invalidar();
+        $v = Variante::query()->with('produto:id,referencia,nome')->find($d['varianteId'], ['id', 'produtoId', 'tamanho', 'estoque']);
+        $this->equipe->registrar($request->user()->id, AcaoEquipe::EstoqueAjustado->value, [
+            'descricao' => "{$v->produto->referencia} · tam. {$v->tamanho}: {$antes} → {$v->estoque}".($d['tipo'] === 'entrada' ? ' (entrada)' : ' (ajuste)').(($d['observacao'] ?? '') !== '' ? " · {$d['observacao']}" : ''),
+        ]);
 
         return back()->with('sucesso', 'Estoque atualizado.');
     }

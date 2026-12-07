@@ -4,7 +4,7 @@ import { Alert, Box, Button, ButtonBase, Dialog, IconButton, MenuItem, Paper, St
 import {
   CancelOutlined, ChevronRight, Close, DoneAll, DoneOutlined, EmojiEventsOutlined, EventRepeatOutlined, ForumOutlined, HourglassBottomOutlined, Inventory2Outlined,
   NotificationsNoneOutlined, PaidOutlined, PersonAddOutlined, QuestionAnswerOutlined, ReceiptLongOutlined, ReportProblemOutlined, ScheduleOutlined, SettingsOutlined,
-  ShoppingBagOutlined, VisibilityOutlined, VolunteerActivismOutlined, WhatsApp,
+  ShoppingBagOutlined, VisibilityOutlined, VolunteerActivismOutlined, WhatsApp, BadgeOutlined, TrendingDownOutlined,
 } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
@@ -34,6 +34,8 @@ const VISUAL: Record<TipoNotificacao, { icone: ReactNode; cor: string }> = {
   pagamento_problema: { icone: <ReportProblemOutlined />, cor: '#c4432c' },
   peca_esgotada: { icone: <Inventory2Outlined />, cor: '#76685d' },
   numero_alterado: { icone: <WhatsApp />, cor: '#1f9e57' },
+  funcao_alterada: { icone: <BadgeOutlined />, cor: '#6d402a' },
+  preco_abaixo_custo: { icone: <TrendingDownOutlined />, cor: '#c4432c' },
 };
 /** Os tipos agrupados por assunto (preferências). */
 const GRUPOS: { titulo: string; tipos: TipoNotificacao[] }[] = [
@@ -41,7 +43,7 @@ const GRUPOS: { titulo: string; tipos: TipoNotificacao[] }[] = [
   { titulo: 'Condicional', tipos: ['carrinho_visto', 'carrinho_respondido', 'carrinho_vencendo'] },
   { titulo: 'Atendimento', tipos: ['atendimento_novo', 'retorno_vencendo', 'pos_venda_hoje'] },
   { titulo: 'Pagamento online', tipos: ['pagamento_aprovado', 'pagamento_problema'] },
-  { titulo: 'Loja', tipos: ['peca_esgotada', 'numero_alterado'] },
+  { titulo: 'Loja', tipos: ['peca_esgotada', 'preco_abaixo_custo', 'numero_alterado', 'funcao_alterada'] },
 ];
 const rotulo = { fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'text.secondary' } as const;
 
@@ -60,10 +62,10 @@ function grupoDaData(iso: string): string {
  */
 export default function Notificacoes({ lista, total, naoLidas: n, porTipo, filtros, preferencias }: Props) {
   const { usuario } = usePage().props;
-  // Peça esgotada: para quem cuida do estoque (gestor e gerente).
-  const catalogo = !!usuario?.permissoes.catalogo;
+  // Peça esgotada: para quem cuida do estoque (gestor e gerente); preço abaixo do custo: só o gestor.
+  const pode = { catalogo: !!usuario?.permissoes.catalogo, gestor: !!usuario?.permissoes.verTudo };
   const [prefs, setPrefs] = useState(false);
-  const tipos = (Object.keys(TIPOS_NOTIFICACAO) as TipoNotificacao[]).filter(t => catalogo || !TIPOS_NOTIFICACAO[t].soGestor);
+  const tipos = (Object.keys(TIPOS_NOTIFICACAO) as TipoNotificacao[]).filter(t => { const para = TIPOS_NOTIFICACAO[t].para; return !para || pode[para]; });
   const url = (m: Record<string, string | null>) => comFiltros('/painel/notificacoes', { tipo: filtros.tipo, ver: filtros.naoLidas ? 'nao-lidas' : null }, m);
   const lidas = (id?: string, depois?: () => void) => router.post('/painel/notificacoes/lidas', id ? { id } : {}, { preserveScroll: true, onFinish: depois });
   const abrir = (x: Item) => { if (!x.link) return; if (x.lidaEm) router.visit(x.link); else lidas(x.id, () => router.visit(x.link!)); };

@@ -16,7 +16,7 @@ import { rotuloPapel } from '@/lib/papeis';
 
 type Props = {
   vendedor: { id: string; nome: string; email: string; telefone: string | null; papel: 'vendedor' | 'gerente' | 'gestor'; ativo: boolean; clientes: number; pendentes: number; online: boolean; ultimoAcessoEm: string | null; ultimoLoginEm: string | null; metas: { id: string; mes: string; valor: number }[] };
-  meta: number | null; mes: string; proximoMes: string; outros: { id: string; nome: string }[]; euMesmo: boolean;
+  meta: number | null; mes: string; proximoMes: string; outros: { id: string; nome: string }[]; euMesmo: boolean; funcoes: { descricao: string; em: string }[];
   perfil: {
     vendidoMes: number; vendasMes: number; clientes: number; comAcesso: number; compraram: number; nuncaCompraram: number; paradas: number; nAbertos: number;
     melhores: { id: string; nome: string; total: number; ultima: string | null }[];
@@ -35,7 +35,7 @@ function Bloco({ titulo, link, children }: { titulo: string; link?: ReactNode; c
 const Lista = ({ children }: { children: ReactNode }) => <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} sx={{ fontSize: 14 }}>{children}</Stack>;
 
 /** Perfil de quem é da equipe para o gestor (src/app/(painel)/painel/vendedores/[id]/page.tsx), com a troca de função. */
-export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, outros, euMesmo, perfil: p, acoes }: Props) {
+export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, outros, euMesmo, funcoes, perfil: p, acoes }: Props) {
   const { flash } = usePage().props;
   const pct = meta ? (p.vendidoMes / meta) * 100 : 0;
   const primeiro = v.nome.split(' ')[0];
@@ -146,6 +146,12 @@ export default function PerfilVendedor({ vendedor: v, meta, mes, proximoMes, out
                   <Box><Button type="submit" variant="contained" disabled={funcao.data.papel === v.papel} loading={funcao.processing}>Mudar função</Button></Box>
                 </Box>
               </>}
+              {funcoes.length > 0 && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>Trocas de função</Typography>
+                  <Lista>{funcoes.map(f => <Stack key={f.em} direction="row" sx={{ py: 0.75, gap: 2, justifyContent: 'space-between', fontSize: 14 }}><span>{f.descricao}</span><Box component="span" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{formatarData(f.em)}</Box></Stack>)}</Lista>
+                </Box>
+              )}
             </Box>
             {v.papel !== 'gestor' && <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Metas mensais</Typography>

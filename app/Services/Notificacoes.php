@@ -20,7 +20,7 @@ class Notificacoes
         'pedido_novo' => true, 'pedido_cancelado' => true, 'carrinho_visto' => false, 'carrinho_respondido' => false, 'carrinho_vencendo' => false,
         'sacola_parada' => true, 'prazo_vencendo' => false, 'peca_esgotada' => false, 'meta_batida' => false, 'cliente_nova' => false,
         'atendimento_novo' => false, 'retorno_vencendo' => false, 'pos_venda_hoje' => false, 'pagamento_aprovado' => true,
-        'pagamento_problema' => true, 'numero_alterado' => false,
+        'pagamento_problema' => true, 'numero_alterado' => false, 'funcao_alterada' => true, 'preco_abaixo_custo' => false,
     ];
 
     /** A pessoa quer este tipo neste canal? Painel: ligado por padrão. E-mail: a lista guarda o contrário do padrão. */

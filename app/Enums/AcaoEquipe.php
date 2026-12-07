@@ -35,4 +35,13 @@ enum AcaoEquipe: string
     case CaixaFechado = 'caixa_fechado';
     case CaixaMovimento = 'caixa_movimento';
     case DescontoAutorizado = 'desconto_autorizado';
+    case FuncaoAlterada = 'funcao_alterada';
+    case ProdutoCriado = 'produto_criado';
+    case ProdutoEditado = 'produto_editado';
+    case PrecoAlterado = 'preco_alterado';
+    case EstoqueAjustado = 'estoque_ajustado';
+    case CupomCriado = 'cupom_criado';
+    case CupomEditado = 'cupom_editado';
+    case CupomApagado = 'cupom_apagado';
+    case PlanilhaImportada = 'planilha_importada';
 }

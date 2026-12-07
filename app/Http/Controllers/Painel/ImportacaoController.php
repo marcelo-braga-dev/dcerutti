@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Enums\AcaoEquipe;
 use App\Http\Controllers\Controller;
 use App\Models\ImportacaoEstoque as Registro;
+use App\Services\AlertaDePreco;
 use App\Services\Config;
+use App\Services\Equipe;
 use App\Services\ImportacaoEstoque;
 use App\Support\PlanilhaEstoque;
 use Illuminate\Http\JsonResponse;
@@ -17,7 +20,7 @@ use Inertia\Response;
 /** Importação da planilha de estoque, só o gestor (porta de painel/produtos/importar, api/importacao-estoque e acoes/importacao.ts). */
 class ImportacaoController extends Controller
 {
-    public function __construct(private ImportacaoEstoque $importacao, private Config $config) {}
+    public function __construct(private ImportacaoEstoque $importacao, private Config $config, private Equipe $equipe, private AlertaDePreco $alertaDePreco) {}
 
     public function index(): Response
     {
@@ -105,8 +108,16 @@ class ImportacaoController extends Controller
             $plano = $this->importacao->planejar($c['linhas'], $c['regras'], $c['salvas']);
             $this->importacao->aplicar($plano, $request->user()->id, (string) $request->input('id'), mb_substr((string) $request->input('nomeOriginal'), 0, 200));
             $this->config->salvar(['fornecedores' => [...$c['salvas'], ...$c['regras']]]);
+            $resumo = ImportacaoEstoque::resumir($plano);
+            $n = $resumo['contagens'];
+            $this->equipe->registrar($request->user()->id, AcaoEquipe::PlanilhaImportada->value, [
+                'descricao' => mb_substr((string) $request->input('nomeOriginal'), 0, 80)." · {$n['produtosNovos']} novos, {$n['precosAlterados']} preços, {$n['estoqueAlterado']} estoques",
+            ]);
+            // Preços que a planilha mudou: alerta ao gestor dos que ficaram abaixo do custo ou da margem mínima.
+            $precos = array_values(array_map(fn ($m) => (int) $m['id'], array_filter($plano['produtosMudados'], fn ($m) => array_key_exists('preco', $m['dados']) || array_key_exists('precoCheio', $m['dados']))));
+            rescue(fn () => $this->alertaDePreco->conferir($precos, $request->user(), 'pela planilha'));
 
-            return response()->json(['ok' => true, 'resumo' => ImportacaoEstoque::resumir($plano)]);
+            return response()->json(['ok' => true, 'resumo' => $resumo]);
         } catch (\Throwable $e) {
             Log::error('Importação de estoque falhou', ['erro' => $e->getMessage()]);
 

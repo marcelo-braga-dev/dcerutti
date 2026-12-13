@@ -175,13 +175,15 @@ test.describe('vendedores, metas e configurações (gestor)', () => {
     await expect(nova).toHaveURL(/\/painel$/);
     await expect(nova.getByText('Minha meta').first()).toBeVisible();
 
-    await page.getByText('Dados, metas e acesso').click();
+    await page.getByRole('tab', { name: 'Metas' }).click();
     await page.fill('input[name=mes]', '2030-05');
     await page.fill('input[name=valor]', '7.500');
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await expect(page.getByText('Meta salva.')).toBeVisible();
-    await page.getByRole('button', { name: 'Desativar vendedor' }).click();
-    await expect(page.getByRole('heading', { name: 'Vendedor inativo' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Dados e acesso' }).click();
+    await page.getByRole('button', { name: 'Desativar acesso' }).click();
+    await page.locator('[data-confirmar]').click();
+    await expect(page.getByRole('heading', { name: 'Acesso desativado' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reativar acesso' })).toBeVisible();
     await nova.reload();
     await expect(nova, 'sessão encerrada ao desativar').toHaveURL(/\/entrar/);

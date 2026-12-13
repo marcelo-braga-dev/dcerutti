@@ -60,6 +60,17 @@ class PainelVendedoresTest extends TestCase
         $this->assertSame(9500.0, (float) Meta::query()->where('vendedorId', $this->vendedora->id)->where('mes', '2030-01')->value('valor'));
     }
 
+    public function test_editar_os_dados_sem_o_campo_da_meta_mantem_a_meta_do_mes(): void
+    {
+        $perfil = "/painel/vendedores/{$this->vendedora->id}";
+        $meta = fn () => (float) Meta::query()->where('vendedorId', $this->vendedora->id)->where('mes', Datas::mes())->value('valor');
+        $this->actingAs($this->gestora)->post("{$perfil}/metas", ['mes' => Datas::mes(), 'valor' => '8.000'])->assertSessionHasNoErrors();
+        $this->put($perfil, ['nome' => 'Ana Paula Reis', 'email' => $this->vendedora->email])->assertSessionHasNoErrors();
+        $this->assertSame(['Ana Paula Reis', 8000.0], [$this->vendedora->fresh()->name, $meta()]);
+        $this->put($perfil, ['nome' => 'Ana Paula Reis', 'email' => $this->vendedora->email, 'meta' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(0.0, $meta());
+    }
+
     public function test_cadastra_ja_como_gerente_ou_gestor(): void
     {
         $this->actingAs($this->gestora)->post('/painel/vendedores', ['nome' => 'Gil Souza', 'email' => 'gil@loja.com', 'senha' => 'senha-forte-1', 'papel' => 'gerente'])->assertSessionHasNoErrors();

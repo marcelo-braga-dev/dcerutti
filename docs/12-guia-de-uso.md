@@ -59,7 +59,7 @@ No topo de todas as páginas do painel:
 
 ### Clientes e vendedores
 - **Clientes**: filtre por **vendedor** (com quantas clientes cada um tem), por **compras** (nunca compraram, compraram em 30 dias, sem comprar há 90 dias) e pelo uso da loja (com ou sem acesso, acessaram em 7 dias, sacola aberta). Ordene por nome, total comprado, última compra ou último acesso, e veja **agrupada por vendedor**. Cada filtro é uma lista de opções; escolher uma já aplica, e **Limpar filtros** volta tudo. O endereço guarda os filtros: dá para salvar ou mandar o link.
-- **Vendedores → Perfil**: o vendido no mês contra a meta, as clientes, os pedidos em aberto, o ticket médio, as melhores clientes, as vendas recentes e atalhos para "nunca compraram", "sem comprar há 90 dias" e "sacola aberta". Os botões **Clientes**, **Pedidos** e **Vendas** abrem as listas já filtradas por esse vendedor. Os dados, as metas e o desativar ficam em **Dados, metas e acesso**.
+- **Vendedores → Perfil**: o vendido no mês contra a meta, as clientes, os pedidos em aberto, o ticket médio, as melhores clientes, as vendas recentes e atalhos para "nunca compraram", "sem comprar há 90 dias" e "sacola aberta". Os botões **Clientes**, **Pedidos** e **Vendas** abrem as listas já filtradas por esse vendedor. A página tem três abas: **Visão geral**, **Metas** e **Dados e acesso** (cadastro, senha, função e desativar).
 - **Pedidos** e **Vendas** também filtram por vendedor. Na ficha da cliente, "Atendida por" leva ao perfil do vendedor, e "pedidos em aberto" leva aos pedidos dela.
 - No resumo e em Resultados, o nome de cada vendedor abre o perfil.
 
@@ -67,12 +67,12 @@ No topo de todas as páginas do painel:
 **Equipe › Acompanhamento** mostra, no período escolhido, quem está online agora, o último acesso e login de cada vendedor, o tempo de uso do painel e do caixa (por dia), as clientes novas, os pedidos montados, os envios pelo WhatsApp e as vendas. Abaixo, o **histórico de ações** com filtro por pessoa e por ação; o perfil de cada vendedor mostra as últimas ações. O registro começou em 16/10/2026.
 
 ### Metas
-- A meta do mês é definida no cadastro do vendedor ("Meta deste mês").
-- Para programar meses seguintes, abra o vendedor → **Metas mensais**, escolha o mês e o valor.
+- A primeira meta é definida no cadastro do vendedor ("Meta deste mês").
+- Depois, abra o vendedor → aba **Metas**, escolha o mês (este ou os seguintes) e o valor.
 - Mês sem meta própria usa a meta mais recente anterior.
 
 ### Quando alguém sai da equipe
-Abra o vendedor → **Desativar acesso**, escolha para quem **transferir os clientes e os pedidos em aberto** e confirme. As vendas e os pedidos antigos continuam registrados, e a pessoa deixa de conseguir entrar. Dá para reativar depois.
+Abra o vendedor → aba **Dados e acesso** → **Desativar acesso**, escolha para quem **transferir os clientes e os pedidos em aberto** e confirme. As vendas e os pedidos antigos continuam registrados, e a pessoa deixa de conseguir entrar. Dá para reativar depois.
 
 ### Produtos e estoque
 - **Produtos** mostra o estoque total, o valor parado em mercadoria e o lucro potencial. Os filtros **Sem foto**, **Sem custo** e **Esgotados** mostram o que precisa de atenção.

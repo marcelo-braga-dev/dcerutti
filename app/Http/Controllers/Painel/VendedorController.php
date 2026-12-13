@@ -48,9 +48,17 @@ class VendedorController extends Controller
         return Inertia::render('Painel/Vendedores/Index', ['vendedores' => $lista->map(fn (User $v) => [
             'id' => $v->id, 'nome' => $v->name, 'email' => $v->email, 'papel' => $v->papel->value, 'ativo' => $v->ativo, 'clientes' => $v->clientes_count,
             'online' => ConsultasEquipe::online($v->ultimoAcessoEm), 'ultimoAcessoEm' => $v->ultimoAcessoEm?->toIso8601String(), 'ultimoLoginEm' => $v->ultimoLoginEm?->toIso8601String(),
-            'numero' => $v->numeroPrincipal && $v->numeroPrincipal->status->value === 'ativo' ? ['apelido' => $v->numeroPrincipal->apelido, 'telefone' => $v->numeroPrincipal->telefone] : null,
+            'numero' => self::numeroAtivo($v),
             'meta' => $metas[$v->id] ?? 0, 'vendido' => $vendido[$v->id]['valor'] ?? 0,
         ])->all()]);
+    }
+
+    /** @return array{apelido: string, telefone: string}|null Número da loja que atende os clientes da pessoa. */
+    private static function numeroAtivo(User $v): ?array
+    {
+        $n = $v->numeroPrincipal;
+
+        return $n?->status->value === 'ativo' ? ['apelido' => $n->apelido, 'telefone' => $n->telefone] : null;
     }
 
     public function create(): Response
@@ -67,10 +75,11 @@ class VendedorController extends Controller
             'vendedor' => [
                 'id' => $v->id, 'nome' => $v->name, 'email' => $v->email, 'telefone' => $v->telefone, 'papel' => $v->papel->value, 'ativo' => $v->ativo, 'clientes' => $v->clientes_count, 'pendentes' => $v->pendentes,
                 'online' => ConsultasEquipe::online($v->ultimoAcessoEm), 'ultimoAcessoEm' => $v->ultimoAcessoEm?->toIso8601String(), 'ultimoLoginEm' => $v->ultimoLoginEm?->toIso8601String(),
+                'numero' => self::numeroAtivo($v),
                 'metas' => Meta::query()->where('vendedorId', $v->id)->orderByDesc('mes')->limit(12)->get(['id', 'mes', 'valor'])->map(fn ($m) => ['id' => $m->id, 'mes' => $m->mes, 'valor' => (float) $m->valor])->all(),
             ],
             'meta' => $equipe->metasDoMes([$v->id], $mes)[$v->id] ?? null,
-            'mes' => $mes, 'proximoMes' => Datas::somarMeses($mes, 1),
+            'mes' => $mes,
             'perfil' => $equipe->perfil($v->id, $mes), 'acoes' => $equipe->ultimasAcoes($v->id),
             'outros' => array_values(array_filter(ConsultasEquipe::vendedoresAtivos(), fn ($o) => $o['id'] !== $v->id)),
             'euMesmo' => $v->id === $request->user()->id,
@@ -127,7 +136,10 @@ class VendedorController extends Controller
         }
         $mes = Datas::mes();
 
-        return DB::transaction(function () use ($id, $d, $email, $telefone, $senha, $meta, $mes, $contas, $papel) {
+        // Na edição, sem o campo da meta (ela fica na aba Metas do perfil), a meta do mês não muda.
+        $gravarMeta = ! $id || array_key_exists('meta', $d);
+
+        return DB::transaction(function () use ($id, $d, $email, $telefone, $senha, $meta, $mes, $contas, $papel, $gravarMeta) {
             if ($id) {
                 $contas->antesDeTrocarEmail($id, $email);
                 User::query()->whereKey($id)->update(['name' => trim($d['nome']), 'email' => $email, 'telefone' => $telefone]);
@@ -138,7 +150,7 @@ class VendedorController extends Controller
                 $id = $contas->criar(trim($d['nome']), $email, $senha, $papel, $telefone)->id;
             }
             // Meta só para quem tem carteira (o gestor não vende, D-14).
-            if (User::query()->whereKey($id)->atendem()->exists()) {
+            if ($gravarMeta && User::query()->whereKey($id)->atendem()->exists()) {
                 Meta::query()->updateOrCreate(['vendedorId' => $id, 'mes' => $mes], ['valor' => number_format($meta, 2, '.', '')]);
             }
 

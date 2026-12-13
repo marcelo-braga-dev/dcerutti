@@ -42,7 +42,7 @@ export function BotaoSacola({ clienteId, nome }: { clienteId: string; nome: stri
                     <Foto src={l.produto.imagem} alt={l.produto.nome} largura={52} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 600 }} noWrap>{l.produto.nome}</Typography>
-                      <Typography variant="body2" color="text.secondary">{l.produto.marca} · Ref. {l.produto.referencia} · Tam. <strong>{l.tamanho}</strong> · {l.quantidade}×</Typography>
+                      <Typography variant="body2" color="text.secondary">{l.produto.marca && `${l.produto.marca} · `}Ref. {l.produto.referencia} · Tam. <strong>{l.tamanho}</strong> · {l.quantidade}×</Typography>
                       <Typography variant="caption" sx={{ color: l.disponivel ? 'success.main' : 'error.main', fontWeight: 600 }}>{l.disponivel ? `${l.disponivel} em estoque` : 'Esgotado'}</Typography>
                     </Box>
                     <Typography sx={{ fontWeight: 800, whiteSpace: 'nowrap' }}>{brl(l.produto.preco * l.quantidade)}</Typography>

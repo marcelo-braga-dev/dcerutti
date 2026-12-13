@@ -119,7 +119,7 @@ function CardPeca({ item, editar, excluir, sozinha }: { item: ItemEdicao; editar
         <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5 }}>
           <Box sx={{ minWidth: 0 }}>
             {item.linkProduto ? <Link href={item.linkProduto} sx={{ fontWeight: 600 }}>{item.nome}</Link> : <Typography sx={{ fontWeight: 600 }}>{item.nome}</Typography>}
-            <Typography variant="body2" color="text.secondary">{item.marca} · Ref. {item.referencia}{item.codigoInterno ? ` · Cód. ${item.codigoInterno}` : ''}</Typography>
+            <Typography variant="body2" color="text.secondary">{item.marca && `${item.marca} · `}Ref. {item.referencia}{item.codigoInterno ? ` · Cód. ${item.codigoInterno}` : ''}</Typography>
           </Box>
           <Stack direction="row" sx={{ gap: 1, flexShrink: 0, alignSelf: 'flex-start' }}>
             <Button variant="outlined" size="small" startIcon={<Edit />} onClick={editar} aria-label={`Editar ${item.nome}`}>Editar</Button>

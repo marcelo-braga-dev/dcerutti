@@ -25,7 +25,7 @@ class ImportacaoEstoque
 {
     public const TAMANHO_MAXIMO = 20 * 1024 * 1024;
 
-    public function __construct(private Config $config, private Catalogo $catalogo) {}
+    public function __construct(private Config $config, private Catalogo $catalogo, private Classificacoes $classificacoes) {}
 
     public static function pasta(): string
     {
@@ -101,6 +101,7 @@ class ImportacaoEstoque
     public function planejar(array $linhas, array $regras, array $salvas = []): array
     {
         $produtos = Produto::query()->with(['marca:id,nome', 'variantes'])->get();
+        $categoriasAtuais = $this->classificacoes->nomesDaPlanilha();
         $avisos = [];
         $ignoradas = [];
         $porCodigo = [];
@@ -191,7 +192,7 @@ class ImportacaoEstoque
                     $precisaCor = count($coresPorReferencia["{$g['fornecedor']}|{$g['referenciaBase']}"] ?? []) > 1;
                     $novos[] = [
                         'referencia' => P::referenciaDoProduto($g, $referencias, $precisaCor || $g['referenciaBase'] === ''), 'nome' => P::nome($l),
-                        'marca' => P::marcaDoProduto($regras[$l['fornecedor']]['marca'], $categoria), 'categoria' => $categoria, 'genero' => P::genero($l['descricao'], $categoria),
+                        'marca' => P::marcaDoProduto($regras[$l['fornecedor']]['marca'], $categoria), 'categoria' => $categoriasAtuais[Pecas::normalizar($categoria)] ?? $categoria, 'genero' => P::genero($l['descricao'], $categoria),
                         'estacao' => P::estacao($l['descricao'], $categoria), 'cor' => P::cor($l), 'preco' => P::preco($ls), 'fornecedor' => $l['fornecedor'], 'variantes' => $variantes,
                     ];
                     foreach ($variantes as $v) {

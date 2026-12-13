@@ -38,8 +38,8 @@ contador (sequência de códigos de pedido)
 
 | Tabela | Campos principais | Observações |
 |---|---|---|
-| `marca` | id, nome, slug | Hering, Hering Sports, Hering Intimates, John John e as marcas criadas pela importação da planilha (uma por fornecedor; [25](25-importacao-de-estoque.md)) |
-| `categoria` | id, nome, slug | Camisetas, Calças… |
+| `marca` | id, nome, slug, noMenu | `noMenu`: aparece em "Marcas" no menu da loja (escolhido em `/painel/marcas-e-categorias`). "Marca não informada" guarda as peças sem marca: é fixa, e a loja mostra essas peças sem nome de marca. Hering, Hering Sports, Hering Intimates, John John e as marcas criadas pela importação da planilha (uma por fornecedor; [25](25-importacao-de-estoque.md)) |
+| `categoria` | id, nome, slug, noMenu, grupo | Camisetas, Calças… `noMenu` e `grupo` (App\Enums\GrupoCategoria: menu, filtro e guia de medidas) são editados em `/painel/marcas-e-categorias` |
 | `produto` | id, **referencia** (única), nome, marcaId, categoriaId, subcategoria, genero, cor, composicao, descricao, destaques (JSON), **preco**, **precoCheio**, **imperdivel**, **ativo**, linkOrigem, **fornecedor**, criadoEm, atualizadoEm | `preco < precoCheio` = promoção. Índice em (ativo, genero, categoriaId). A busca é feita em memória, sobre o cache do catálogo, sem acento. `fornecedor`: como vem na planilha de estoque (nulo em produto cadastrado à mão); índice. |
 | `produto_imagem` | id, produtoId, url, ordem | `url` = `/arquivos/produtos/<REF>/<id>.webp` (fotos no servidor). A primeira é a capa do produto |
 | `produto_video` | id, produtoId, url, capa, ordem | Vídeos (D-29): `url` = `/arquivos/produtos/<REF>/<id>.mp4` ou `.webm`; `capa` = foto WebP tirada do vídeo (pode ser nula). Até 5 por produto; apagados em cascata com o produto |

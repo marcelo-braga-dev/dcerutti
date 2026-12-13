@@ -73,7 +73,7 @@ Status: ✅ implementado · ⏳ pendente · 🔧 parcial. A coluna **Onde** apon
 | RN-11 | Venda manual (só valor) não tem itens nem custo: entra no faturamento e na meta, mas fica fora do cálculo de margem. A venda na loja com peças grava o custo como qualquer pedido. | ✅ |
 | RN-12 | Mês de metas e relatórios calculado no fuso America/Sao_Paulo. | ✅ |
 | RN-13 | Tamanho sem estoque disponível não pode ir para a sacola; produto sem nenhum aparece como "Esgotado". | ✅ |
-| RN-14 | Promoção: `preço < preço cheio`. Desconto = `1 − preço / preço cheio`, arredondado. O "Imperdível" é um destaque à parte (preço em vermelho) e não entra no filtro "Em promoção". | ✅ |
+| RN-14 | Promoção: `preço < preço cheio`. Desconto = `1 − preço / preço cheio`, arredondado. O "Imperdível" é um destaque à parte (preço em vermelho) e não entra no filtro "Em promoção". "Ofertas" (menu e filtro, `ofertas=1`) junta os dois. | ✅ |
 | RN-15 | Frete da compra: **a combinar** por padrão (D-14). Com "Cobrar frete pelo site" ligado em Configurações, vale um valor fixo, grátis acima de um mínimo. O frete é gravado no pedido no envio, e todas as telas mostram o mesmo total. Condicional e seleção do vendedor: sempre a combinar. Os valores reais estão pendentes (P-03). | 🔧 |
 | RN-16 | Custo e margem só existem para o gestor. | ✅ |
 | RN-17 | Visitante sem login vê apenas as telas de entrar e de cadastro, enquanto o catálogo for privado. | ✅ |

@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Enums\StatusPedido;
 use App\Models\Atividade;
 use App\Models\AvisoEstoque;
+use App\Models\Categoria;
 use App\Models\Cliente;
 use App\Models\Configuracao;
 use App\Models\Cupom;
 use App\Models\Favorito;
+use App\Models\Marca;
 use App\Models\Notificacao;
 use App\Models\Pedido;
 use App\Models\ProdutoImagem;
@@ -67,6 +69,44 @@ class LojaTest extends TestCase
         $this->actingAs($this->conta)->get('/produto/'.strtolower($ref))->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/Produto')
             ->where('produto.referencia', $ref)->where('atendimento.nome', 'a loja'));
         $this->actingAs($this->conta)->get('/produto/NAOEXISTE')->assertNotFound();
+    }
+
+    public function test_ofertas_junta_promocao_e_imperdivel_e_os_dois_seguem_como_filtros(): void
+    {
+        $this->produtoDeTeste();
+        ['produto' => $promocao] = $this->produtoDeTeste();
+        $promocao->update(['preco' => 80]);
+        ['produto' => $imperdivel] = $this->produtoDeTeste();
+        $imperdivel->update(['imperdivel' => true]);
+        app(Catalogo::class)->invalidar();
+
+        foreach (['ofertas' => 2, 'promo' => 1, 'imperdivel' => 1] as $filtro => $total) {
+            $this->actingAs($this->conta)->get("/catalogo?{$filtro}=1")->assertInertia(fn (AssertableInertia $p) => $p->where('total', $total)
+                ->where("filtros.{$filtro}", true)->where('contagens.ofertas', 2)->where('contagens.promo', 1)->where('contagens.imperdivel', 1));
+        }
+    }
+
+    public function test_menu_agrupa_categorias_por_genero_e_mostra_so_as_marcas_escolhidas(): void
+    {
+        $calcas = Categoria::query()->create(['slug' => 'calcas', 'nome' => 'Calças']);
+        $fornecedor = Marca::query()->create(['slug' => 'fornecedor-x', 'nome' => 'Fornecedor X']);
+        ['produto' => $camiseta] = $this->produtoDeTeste();
+        Marca::query()->where('slug', 'hering')->update(['noMenu' => true]);
+        $camiseta->update(['genero' => 'feminino']);
+        ['produto' => $calca] = $this->produtoDeTeste();
+        $calca->update(['genero' => 'feminino', 'categoriaId' => $calcas->id, 'marcaId' => $fornecedor->id]);
+        ['produto' => $esgotada] = $this->produtoDeTeste(['M' => 0]);
+        $esgotada->update(['genero' => 'masculino']);
+        $this->produtoDeTeste();
+        app(Catalogo::class)->invalidar();
+
+        $this->actingAs($this->conta)->get('/catalogo')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('loja.menu.feminino.grupos', [
+                ['rotulo' => 'Partes de cima', 'itens' => [['rotulo' => 'Camisetas', 'href' => '/catalogo?genero=feminino&categoria=camisetas']]],
+                ['rotulo' => 'Partes de baixo', 'itens' => [['rotulo' => 'Calças', 'href' => '/catalogo?genero=feminino&categoria=calcas']]],
+            ])
+            ->where('loja.menu.masculino.grupos', [])->where('loja.menu.unissex', true)
+            ->has('loja.menu.marcas', 1)->where('loja.menu.marcas.0.href', '/catalogo?marca=hering'));
     }
 
     public function test_enviar_pedido_da_sacola_grava_avisa_e_limpa_a_sacola_guardada(): void

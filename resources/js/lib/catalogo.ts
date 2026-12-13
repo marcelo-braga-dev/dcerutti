@@ -63,6 +63,9 @@ export const emEstoque = (p: ProdutoCatalogo) => p.variantes.some(v => v.disponi
 /** Promoção comum (o "Imperdível" tem destaque próprio). */
 export const emPromocao = (p: ProdutoCatalogo) => !p.imperdivel && p.precoCheio > 0 && p.preco < p.precoCheio;
 
+/** Ofertas do menu: Promoções e Imperdível juntos. */
+export const emOferta = (p: ProdutoCatalogo) => p.imperdivel || emPromocao(p);
+
 export const normalizar = (t: string) =>
   t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -126,6 +129,7 @@ export type Filtros = {
   preco: FaixaPreco | null;
   promo: boolean;
   imperdivel: boolean;
+  ofertas: boolean;
   estacao: Estacao | null;
   estoque: FiltroEstoque;
   q: string;
@@ -134,7 +138,7 @@ export type Filtros = {
 };
 
 export const FILTROS_VAZIOS: Filtros = {
-  marca: null, genero: null, categoria: null, tamanho: null, preco: null, promo: false, imperdivel: false,
+  marca: null, genero: null, categoria: null, tamanho: null, preco: null, promo: false, imperdivel: false, ofertas: false,
   estacao: null, estoque: 'todos', q: '', ordem: 'relevancia', pagina: 1,
 };
 
@@ -157,6 +161,7 @@ export function lerFiltros(sp: Params): Filtros {
     preco: FAIXAS_PRECO.some(f => f.valor === preco) ? (preco as FaixaPreco) : null,
     promo: um(sp.promo) === '1',
     imperdivel: um(sp.imperdivel) === '1',
+    ofertas: um(sp.ofertas) === '1',
     estacao: ESTACOES.some(e => e.valor === estacao) ? (estacao as Estacao) : null,
     estoque: estoque === 'disponiveis' || estoque === 'esgotados' ? estoque : 'todos',
     q: um(sp.q).slice(0, 80),
@@ -176,6 +181,7 @@ export function urlCatalogo(atual: Filtros, mudar: Partial<Filtros> = {}) {
   if (f.preco) p.set('preco', f.preco);
   if (f.promo) p.set('promo', '1');
   if (f.imperdivel) p.set('imperdivel', '1');
+  if (f.ofertas) p.set('ofertas', '1');
   if (f.estacao) p.set('estacao', f.estacao);
   if (f.estoque !== 'todos') p.set('estoque', f.estoque);
   if (f.q) p.set('q', f.q);
@@ -186,7 +192,7 @@ export function urlCatalogo(atual: Filtros, mudar: Partial<Filtros> = {}) {
 }
 
 export const contarFiltros = (f: Filtros) =>
-  [f.marca, f.genero, f.categoria, f.tamanho, f.preco, f.promo, f.imperdivel, f.estacao, f.estoque !== 'todos', f.q].filter(Boolean).length;
+  [f.marca, f.genero, f.categoria, f.tamanho, f.preco, f.promo, f.imperdivel, f.ofertas, f.estacao, f.estoque !== 'todos', f.q].filter(Boolean).length;
 
 export type Contagem = { valor: string; rotulo: string; n: number };
 
@@ -207,6 +213,7 @@ export type ResultadoCatalogo = {
     estacoes: Contagem[];
     promo: number;
     imperdivel: number;
+    ofertas: number;
     disponiveis: number;
     esgotados: number;
   };
@@ -237,7 +244,7 @@ export function umPorModelo(lista: ProdutoCatalogo[]) {
   return lista.filter(p => { const k = modeloDe(p); if (vistos.has(k)) return false; vistos.add(k); return true; });
 }
 
-type Faceta = 'marca' | 'genero' | 'categoria' | 'tamanho' | 'preco' | 'promo' | 'imperdivel' | 'estacao' | 'estoque';
+type Faceta = 'marca' | 'genero' | 'categoria' | 'tamanho' | 'preco' | 'promo' | 'imperdivel' | 'ofertas' | 'estacao' | 'estoque';
 
 export function filtrarCatalogo(lista: ProdutoCatalogo[], f: Filtros): ResultadoCatalogo {
   const termos = termosDeBusca(f.q);
@@ -250,6 +257,7 @@ export function filtrarCatalogo(lista: ProdutoCatalogo[], f: Filtros): Resultado
     preco: p => !f.preco || naFaixa(p.preco, f.preco),
     promo: p => !f.promo || emPromocao(p),
     imperdivel: p => !f.imperdivel || p.imperdivel,
+    ofertas: p => !f.ofertas || emOferta(p),
     estacao: p => !f.estacao || p.estacao === f.estacao,
     estoque: p => f.estoque === 'todos' || (f.estoque === 'disponiveis' ? emEstoque(p) : !emEstoque(p)),
   };
@@ -296,6 +304,7 @@ export function filtrarCatalogo(lista: ProdutoCatalogo[], f: Filtros): Resultado
     escolhida && !cs.some(c => c.valor === escolhida) ? [...cs, { valor: escolhida, rotulo: rotulo(escolhida), n: 0 }] : cs;
 
   const semEstoque = sem('estoque');
+  const semOferta = sem('promo', 'imperdivel', 'ofertas');
   const disponiveis = contarModelos(semEstoque.filter(emEstoque));
   const limite = f.pagina * POR_PAGINA;
   const categorias = comEscolhida(contar(sem('categoria'), p => p.categoriaSlug, (_, p) => p.categoria), f.categoria, k => k)
@@ -318,8 +327,9 @@ export function filtrarCatalogo(lista: ProdutoCatalogo[], f: Filtros): Resultado
         .filter(c => c.n > 0 || c.valor === f.preco),
       estacoes: ESTACOES.map(e => ({ valor: e.valor, rotulo: e.rotulo, n: contarModelos(sem('estacao').filter(p => p.estacao === e.valor)) }))
         .filter(c => c.n > 0 || c.valor === f.estacao),
-      promo: contarModelos(sem('promo').filter(emPromocao)),
-      imperdivel: contarModelos(sem('imperdivel').filter(p => p.imperdivel)),
+      promo: contarModelos(semOferta.filter(emPromocao)),
+      imperdivel: contarModelos(semOferta.filter(p => p.imperdivel)),
+      ofertas: contarModelos(semOferta.filter(emOferta)),
       disponiveis,
       esgotados: contarModelos(semEstoque.filter(p => !emEstoque(p))),
     },

@@ -52,7 +52,7 @@ Linhas ignoradas: fornecedores marcados como ignorados (padrão: aviamentos e te
 - **Nome:** a descrição sem o tamanho e sem códigos do fornecedor, com as abreviações por extenso (MM → Manga Curta, ML → Manga Longa, MASC → Masculina/o…), em maiúsculas e minúsculas, e a cor no fim ("Camiseta Manga Curta Masculina - Preto"), que é como o site junta as cores de um modelo.
 - **Categoria:** pela primeira palavra (CAMISETA → Camisetas, POLO → Camisas Polo, SANDALIA/TENIS → Calçados, modelos de jeans → Calças…); o que não se encaixa vai para **Outros**. Categorias que não existem são criadas.
 - **Gênero:** MASC/FEM na descrição, a categoria (vestido, calcinha: feminino; cueca: masculino) ou calça de cintura alta/skinny/mom/flare/wide (feminino); sem pista, unissex.
-- **Marca:** a regra do fornecedor. Peças íntimas da Hering vão para a Hering Intimates. Marcas que não existem são criadas.
+- **Marca:** a regra do fornecedor. Peças íntimas da Hering vão para a Hering Intimates. Marcas que não existem são criadas. Marca em branco na prévia vira "Marca não informada".
 - **Referência:** a da planilha sem o tamanho (com a cor quando a mesma referência tem várias cores), até 20 letras e única.
 
 Os produtos novos entram **sem foto**. Na vitrine, os sem foto vão para o fim em todas as ordens, e a página inicial só mostra peças com foto. Em Produtos → **Sem foto**, o gestor põe as fotos e confere nome, categoria e gênero.

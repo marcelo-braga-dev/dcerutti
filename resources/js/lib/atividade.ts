@@ -22,7 +22,7 @@ export function caminhoValido(c: unknown): c is string {
 }
 
 /** Filtros do catálogo que a cliente escolheu (sem ordem e página), no formato guardado em `dados.filtros`. */
-export type FiltrosAtivos = Partial<Record<'marca' | 'genero' | 'categoria' | 'tamanho' | 'estacao' | 'estoque' | 'preco', string>> & { promo?: true; imperdivel?: true };
+export type FiltrosAtivos = Partial<Record<'marca' | 'genero' | 'categoria' | 'tamanho' | 'estacao' | 'estoque' | 'preco', string>> & { promo?: true; imperdivel?: true; ofertas?: true };
 
 export function filtrosAtivos(f: Filtros): FiltrosAtivos {
   const r: FiltrosAtivos = {};
@@ -35,6 +35,7 @@ export function filtrosAtivos(f: Filtros): FiltrosAtivos {
   if (f.estoque !== 'todos') r.estoque = f.estoque;
   if (f.promo) r.promo = true;
   if (f.imperdivel) r.imperdivel = true;
+  if (f.ofertas) r.ofertas = true;
   return r;
 }
 
@@ -74,6 +75,7 @@ export function descreverFiltros(f: FiltrosAtivos | null | undefined, nomes: { c
     f.estacao && (ESTACOES.find(e => e.valor === f.estacao)?.rotulo ?? f.estacao),
     f.promo && 'Em promoção',
     f.imperdivel && 'Imperdível',
+    f.ofertas && 'Ofertas',
     f.estoque && (ROTULO_ESTOQUE[f.estoque] ?? f.estoque),
   ].filter(Boolean).join(' · ');
 }

@@ -26,7 +26,7 @@ export default function Catalogo({ filtros: f, produtos, total, temMais, contage
     return () => { inicio(); fim(); };
   }, []);
   const nome = (l: Contagem[], v: string | null) => (v ? l.find(x => x.valor === v)?.rotulo ?? null : null);
-  const titulo = f.imperdivel ? 'Imperdível' : f.promo ? 'Promoções' : f.q ? `Busca: “${f.q}”`
+  const titulo = f.imperdivel ? 'Imperdível' : f.promo ? 'Promoções' : f.ofertas ? 'Ofertas' : f.q ? `Busca: “${f.q}”`
     : nome(c.categorias, f.categoria) ?? nome(c.generos, f.genero) ?? nome(c.marcas, f.marca) ?? 'Todas as peças';
   const nomeGenero = nome(c.generos, f.genero) ?? '';
   const rapidas = [...c.categorias].sort((a, b) => b.n - a.n).slice(0, 10);
@@ -148,7 +148,7 @@ function PainelFiltros({ f, c, cabecalho = false }: { f: Filtros; c: Contagens; 
   const grupos = [...GRUPOS_CATEGORIA.map(g => g.rotulo), 'Outros'].map(rotulo => ({ rotulo, itens: c.categorias.filter(x => x.grupo === rotulo) })).filter(g => g.itens.length);
   const letras = c.tamanhos.filter(t => grupoTamanho(t.valor) === 'letras');
   const numeros = c.tamanhos.filter(t => grupoTamanho(t.valor) === 'numeracao');
-  const ofertas = [f.promo && 'Em promoção', f.imperdivel && 'Imperdível'].filter(Boolean).join(', ') || null;
+  const ofertas = [f.ofertas && 'Todas', f.promo && 'Em promoção', f.imperdivel && 'Imperdível'].filter(Boolean).join(', ') || null;
   const tamanhos = (rotulo: string, itens: Contagem[]) => itens.length > 0 && (
     <Box>
       <Typography variant="caption" color="text.secondary">{rotulo}</Typography>
@@ -204,10 +204,11 @@ function PainelFiltros({ f, c, cabecalho = false }: { f: Filtros; c: Contagens; 
           {c.precos.map(x => <Opcao key={x.valor} href={urlCatalogo(f, { preco: f.preco === x.valor ? null : x.valor as Filtros['preco'] })} ativo={f.preco === x.valor} n={x.n}>{x.rotulo}</Opcao>)}
         </Secao>
       )}
-      {(c.promo > 0 || c.imperdivel > 0 || f.promo || f.imperdivel) && (
+      {(c.ofertas > 0 || f.ofertas || f.promo || f.imperdivel) && (
         <Secao titulo="Ofertas" valor={ofertas}>
-          {(c.promo > 0 || f.promo) && <Opcao href={urlCatalogo(f, { promo: !f.promo })} ativo={f.promo} n={c.promo}>Em promoção</Opcao>}
-          {(c.imperdivel > 0 || f.imperdivel) && <Opcao href={urlCatalogo(f, { imperdivel: !f.imperdivel })} ativo={f.imperdivel} n={c.imperdivel}>Imperdível</Opcao>}
+          <Opcao href={urlCatalogo(f, { ofertas: !f.ofertas, promo: false, imperdivel: false })} ativo={f.ofertas} n={c.ofertas}>Todas as ofertas</Opcao>
+          {(c.promo > 0 || f.promo) && <Opcao href={urlCatalogo(f, { promo: !f.promo, imperdivel: false, ofertas: false })} ativo={f.promo} n={c.promo}>Em promoção</Opcao>}
+          {(c.imperdivel > 0 || f.imperdivel) && <Opcao href={urlCatalogo(f, { imperdivel: !f.imperdivel, promo: false, ofertas: false })} ativo={f.imperdivel} n={c.imperdivel}>Imperdível</Opcao>}
         </Secao>
       )}
       {c.marcas.length > 1 && <Secao titulo="Marca" valor={nome(c.marcas, f.marca)} aberta={!!f.marca}>{c.marcas.map(m => <Opcao key={m.valor} href={urlCatalogo(f, { marca: f.marca === m.valor ? null : m.valor })} ativo={f.marca === m.valor} n={m.n}>{m.rotulo}</Opcao>)}</Secao>}
@@ -229,6 +230,7 @@ function FiltrosAtivos({ f, c }: { f: Filtros; c: Contagens }) {
     f.categoria && { rotulo: nome(c.categorias, f.categoria), href: urlCatalogo(f, { categoria: null }) },
     f.tamanho && { rotulo: `Tam. ${f.tamanho}`, href: urlCatalogo(f, { tamanho: null }) },
     f.preco && { rotulo: FAIXAS_PRECO.find(x => x.valor === f.preco)?.rotulo ?? f.preco, href: urlCatalogo(f, { preco: null }) },
+    f.ofertas && { rotulo: 'Ofertas', href: urlCatalogo(f, { ofertas: false }) },
     f.promo && { rotulo: 'Em promoção', href: urlCatalogo(f, { promo: false }) },
     f.imperdivel && { rotulo: 'Imperdível', href: urlCatalogo(f, { imperdivel: false }) },
     f.marca && { rotulo: nome(c.marcas, f.marca), href: urlCatalogo(f, { marca: null }) },

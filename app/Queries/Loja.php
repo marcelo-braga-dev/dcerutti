@@ -2,6 +2,7 @@
 
 namespace App\Queries;
 
+use App\Enums\GrupoCategoria;
 use App\Enums\Papel;
 use App\Models\AvisoEstoque;
 use App\Models\Cliente;
@@ -55,33 +56,72 @@ class Loja
     }
 
     /**
-     * Menu grande do cabeçalho (docs/30): por gênero, as categorias com peças disponíveis (as unissex contam nos dois),
-     * com a quantidade e a foto de uma peça para o cartão.
+     * Menu da loja: por gênero, as categorias em grupos; e as marcas, escolhidas no painel
+     * (Marcas e categorias). Só entra o que tem peça disponível, com mais
+     * modelos primeiro. Unissex tem endereço próprio.
      *
      * @param  list<array<string, mixed>>  $lista
-     * @return array<string, list<array{rotulo: string, href: string, n: int, foto: ?string}>>
+     * @return array{feminino: array<string, mixed>, masculino: array<string, mixed>, unissex: bool, marcas: list<array{rotulo: string, href: string}>}
      */
     public static function menu(array $lista): array
     {
+        $generos = ['feminino' => [], 'masculino' => []];
+        $marcas = [];
+        $somar = function (?array &$c, array $p, string $rotulo, string $href): void {
+            $c ??= ['rotulo' => $rotulo, 'href' => $href, 'modelos' => [], 'disponivel' => false];
+            $c['modelos'][FiltroCatalogo::modeloDe($p)] = true;
+            if (FiltroCatalogo::emEstoque($p)) {
+                $c['disponivel'] = true;
+            }
+        };
+        foreach ($lista as $p) {
+            if ($p['categoriaNoMenu'] && isset($generos[$p['genero']])) {
+                $somar($generos[$p['genero']][$p['categoriaSlug']], $p, $p['categoria'], "/catalogo?genero={$p['genero']}&categoria={$p['categoriaSlug']}");
+                $generos[$p['genero']][$p['categoriaSlug']]['grupo'] = (string) $p['categoriaGrupo'];
+            }
+            if ($p['marcaNoMenu']) {
+                $somar($marcas[$p['marcaSlug']], $p, $p['marca'], "/catalogo?marca={$p['marcaSlug']}");
+            }
+        }
+        $link = fn (array $c) => ['rotulo' => $c['rotulo'], 'href' => $c['href']];
+        $disponiveis = function (array $l): array {
+            $l = array_values(array_filter($l, fn ($c) => $c['disponivel']));
+            usort($l, fn ($a, $b) => count($b['modelos']) <=> count($a['modelos']));
+
+            return $l;
+        };
         $menu = [];
         foreach (['feminino', 'masculino'] as $genero) {
-            $porCategoria = [];
-            foreach ($lista as $p) {
-                if (! in_array($p['genero'], [$genero, 'unissex'], true) || ! FiltroCatalogo::emEstoque($p)) {
-                    continue;
-                }
-                $c = &$porCategoria[$p['categoriaSlug']];
-                $c ??= ['rotulo' => $p['categoria'], 'href' => "/catalogo?genero={$genero}&categoria={$p['categoriaSlug']}", 'n' => 0, 'foto' => null];
-                $c['n']++;
-                $c['foto'] ??= $p['imagens'][0] ?? null;
-                unset($c);
+            $categorias = $disponiveis($generos[$genero]);
+            $grupos = array_fill_keys([...array_map(fn ($g) => $g->noMenu(), GrupoCategoria::cases()), 'Outras peças'], []);
+            foreach ($categorias as $c) {
+                $grupos[GrupoCategoria::tryFrom($c['grupo'])?->noMenu() ?? 'Outras peças'][] = $link($c);
             }
-            $l = array_values($porCategoria);
-            usort($l, fn ($a, $b) => $b['n'] <=> $a['n']);
-            $menu[$genero] = array_slice($l, 0, 8);
+            $menu[$genero] = [
+                'foto' => self::fotoDoGenero($lista, $genero),
+                'grupos' => array_values(array_map(fn ($rotulo, $itens) => ['rotulo' => $rotulo, 'itens' => $itens], array_keys(array_filter($grupos)), array_filter($grupos))),
+            ];
+        }
+        $unissex = in_array('unissex', array_column($lista, 'genero'), true);
+
+        return [...$menu, 'unissex' => $unissex, 'marcas' => array_map($link, $disponiveis($marcas))];
+    }
+
+    /** A segunda foto costuma ser a peça no corpo; sem nenhuma assim, a primeira foto que houver. @param list<array<string, mixed>> $lista */
+    private static function fotoDoGenero(array $lista, string $genero): ?string
+    {
+        $reserva = null;
+        foreach ($lista as $p) {
+            if ($p['genero'] !== $genero || ! FiltroCatalogo::emEstoque($p)) {
+                continue;
+            }
+            if (isset($p['imagens'][1])) {
+                return $p['imagens'][1];
+            }
+            $reserva ??= $p['imagens'][0] ?? null;
         }
 
-        return $menu;
+        return $reserva;
     }
 
     public static function ehCliente(?User $u): bool

@@ -19,14 +19,14 @@ class ProdutoController extends Controller
         $p = $catalogo->porReferencia(rawurldecode($referencia));
         abort_unless($p, 404);
         $lista = $catalogo->lista();
-        $grupo = F::grupoDaCategoria($p['categoria']);
+        $grupo = F::grupoDaCategoria($p);
         // Vitrines: peças do grupo complementar do mesmo gênero (para combinar) e mais da mesma categoria. Uma por modelo.
         $pronta = fn ($x) => F::modeloDe($x) !== F::modeloDe($p) && F::emEstoque($x) && count($x['imagens']) > 0;
         $mesmoGenero = fn ($x) => $x['genero'] === $p['genero'] || $x['genero'] === 'unissex' || $p['genero'] === 'unissex';
         $complementar = ['Parte de cima' => 'Parte de baixo', 'Parte de baixo' => 'Parte de cima'][$grupo] ?? null;
         $combina = [];
         if ($complementar) {
-            $combina = F::umPorModelo(array_values(array_filter($lista, fn ($x) => $pronta($x) && $mesmoGenero($x) && F::grupoDaCategoria($x['categoria']) === $complementar)));
+            $combina = F::umPorModelo(array_values(array_filter($lista, fn ($x) => $pronta($x) && $mesmoGenero($x) && F::grupoDaCategoria($x) === $complementar)));
             usort($combina, fn ($a, $b) => $b['id'] <=> $a['id']);
             $combina = array_slice($combina, 0, 4);
         }

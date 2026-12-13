@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\GrupoCategoria;
 use Collator;
 
 /**
@@ -27,17 +28,8 @@ class FiltroCatalogo
         'acima-200' => ['rotulo' => 'Acima de R$ 200', 'min' => 200, 'max' => INF],
     ];
 
-    /** Grupos de categoria do filtro, pelo nome sem acento. Categoria nova cai em "Outros". */
-    public const GRUPOS_CATEGORIA = [
-        'Parte de cima' => ['camisetas', 'camisas', 'camisas polo', 'blusas', 'regatas', 'tops', 'bodies', 'tricos', 'sueteres', 'moletons', 'jaquetas', 'blazers', 'casacos', 'coletes', 'batas'],
-        'Parte de baixo' => ['calcas', 'bermudas', 'shorts', 'saias', 'leggings'],
-        'Vestidos e macacões' => ['vestidos', 'macacoes'],
-        'Íntimas e pijamas' => ['cuecas', 'sutias', 'calcinhas', 'ceroulas', 'roupas intimas', 'pijamas', 'meias'],
-        'Acessórios e kits' => ['acessorios', 'cintos', 'gorros', 'lencos', 'necessaires', 'malas', 'bones', 'kits'],
-    ];
-
     public const VAZIOS = [
-        'marca' => null, 'genero' => null, 'categoria' => null, 'tamanho' => null, 'preco' => null, 'promo' => false, 'imperdivel' => false,
+        'marca' => null, 'genero' => null, 'categoria' => null, 'tamanho' => null, 'preco' => null, 'promo' => false, 'imperdivel' => false, 'ofertas' => false,
         'estacao' => null, 'estoque' => 'todos', 'q' => '', 'ordem' => 'relevancia', 'pagina' => 1,
     ];
 
@@ -57,6 +49,7 @@ class FiltroCatalogo
             'preco' => isset(self::FAIXAS_PRECO[$um('preco')]) ? $um('preco') : null,
             'promo' => $um('promo') === '1',
             'imperdivel' => $um('imperdivel') === '1',
+            'ofertas' => $um('ofertas') === '1',
             'estacao' => isset(self::ESTACOES[$um('estacao')]) ? $um('estacao') : null,
             'estoque' => in_array($estoque, ['disponiveis', 'esgotados'], true) ? $estoque : 'todos',
             'q' => mb_substr($um('q'), 0, 80),
@@ -83,16 +76,16 @@ class FiltroCatalogo
         return ! $p['imperdivel'] && $p['precoCheio'] > 0 && $p['preco'] < $p['precoCheio'];
     }
 
-    public static function grupoDaCategoria(string $nome): string
+    /** Ofertas do menu: Promoções e Imperdível juntos. @param array<string, mixed> $p */
+    public static function emOferta(array $p): bool
     {
-        $n = Pecas::normalizar($nome);
-        foreach (self::GRUPOS_CATEGORIA as $rotulo => $nomes) {
-            if (in_array($n, $nomes, true)) {
-                return $rotulo;
-            }
-        }
+        return $p['imperdivel'] || self::emPromocao($p);
+    }
 
-        return 'Outros';
+    /** Grupo da categoria no filtro (painel → Marcas e categorias). @param array<string, mixed> $p */
+    public static function grupoDaCategoria(array $p): string
+    {
+        return GrupoCategoria::tryFrom((string) $p['categoriaGrupo'])?->noFiltro() ?? 'Outros';
     }
 
     /** @return list<string> */
@@ -218,6 +211,7 @@ class FiltroCatalogo
             'preco' => fn ($p) => ! $f['preco'] || self::naFaixa($p['preco'], $f['preco']),
             'promo' => fn ($p) => ! $f['promo'] || self::emPromocao($p),
             'imperdivel' => fn ($p) => ! $f['imperdivel'] || $p['imperdivel'],
+            'ofertas' => fn ($p) => ! $f['ofertas'] || self::emOferta($p),
             'estacao' => fn ($p) => ! $f['estacao'] || $p['estacao'] === $f['estacao'],
             'estoque' => fn ($p) => $f['estoque'] === 'todos' || ($f['estoque'] === 'disponiveis' ? self::emEstoque($p) : ! self::emEstoque($p)),
         ];
@@ -282,8 +276,11 @@ class FiltroCatalogo
         $col = new Collator('pt_BR');
 
         $semEstoque = $sem('estoque');
+        // As três opções de oferta se substituem: cada uma conta sem as outras.
+        $semOferta = $sem('promo', 'imperdivel', 'ofertas');
         $limite = $f['pagina'] * self::POR_PAGINA;
-        $categorias = array_map(fn ($c) => [...$c, 'grupo' => self::grupoDaCategoria($c['rotulo'])],
+        $grupos = array_map(self::grupoDaCategoria(...), array_column($lista, null, 'categoriaSlug'));
+        $categorias = array_map(fn ($c) => [...$c, 'grupo' => $grupos[$c['valor']] ?? 'Outros'],
             $comEscolhida($contar($sem('categoria'), fn ($p) => $p['categoriaSlug'], fn ($k, $p) => $p['categoria']), $f['categoria'], fn ($k) => $k));
         $categorias = self::ordenar($categorias, fn ($a, $b) => ($b['n'] <=> $a['n']) ?: $col->compare($a['rotulo'], $b['rotulo']));
         $tamanhos = $comEscolhida($contar($sem('tamanho'), fn ($p) => array_values(array_unique(array_map(fn ($v) => Pecas::normalizarTamanho($v['tamanho']), array_filter($p['variantes'], fn ($v) => $v['disponivel'] > 0)))), fn ($k) => $k), $f['tamanho'], fn ($k) => $k);
@@ -308,14 +305,15 @@ class FiltroCatalogo
             'total' => count($resultado),
             'temMais' => count($resultado) > $limite,
             'contagens' => [
-                'marcas' => $porN($comEscolhida($contar($sem('marca'), fn ($p) => $p['marcaSlug'], fn ($k, $p) => $p['marca']), $f['marca'], fn ($k) => $k)),
+                'marcas' => $porN($comEscolhida($contar(array_filter($sem('marca'), fn ($p) => $p['marca'] !== ''), fn ($p) => $p['marcaSlug'], fn ($k, $p) => $p['marca']), $f['marca'], fn ($k) => $k)),
                 'generos' => $porN($comEscolhida($contar($sem('genero'), fn ($p) => $p['genero'], fn ($k) => self::GENEROS[$k] ?? $k), $f['genero'], fn ($k) => $k)),
                 'categorias' => $categorias,
                 'tamanhos' => $tamanhos,
                 'precos' => $precos,
                 'estacoes' => $estacoes,
-                'promo' => self::contarModelos(array_filter($sem('promo'), self::emPromocao(...))),
-                'imperdivel' => self::contarModelos(array_filter($sem('imperdivel'), fn ($p) => $p['imperdivel'])),
+                'promo' => self::contarModelos(array_filter($semOferta, self::emPromocao(...))),
+                'imperdivel' => self::contarModelos(array_filter($semOferta, fn ($p) => $p['imperdivel'])),
+                'ofertas' => self::contarModelos(array_filter($semOferta, self::emOferta(...))),
                 'disponiveis' => self::contarModelos(array_filter($semEstoque, self::emEstoque(...))),
                 'esgotados' => self::contarModelos(array_filter($semEstoque, fn ($p) => ! self::emEstoque($p))),
             ],

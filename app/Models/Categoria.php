@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\GrupoCategoria;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -17,7 +18,19 @@ class Categoria extends Modelo
     {
         return [
             'id' => 'integer',
+            'noMenu' => 'boolean',
+            'grupo' => GrupoCategoria::class,
         ];
+    }
+
+    /** Categoria criada sem dizer o grupo (importação, cadastro da peça) recebe o sugerido pelo nome. */
+    protected static function booted(): void
+    {
+        static::creating(function (Categoria $c) {
+            if (! array_key_exists('grupo', $c->getAttributes())) {
+                $c->grupo = GrupoCategoria::sugerido($c->nome);
+            }
+        });
     }
 
     public function produtos(): HasMany

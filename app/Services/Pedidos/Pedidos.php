@@ -130,7 +130,7 @@ class Pedidos
     private function variantesComProduto(array $ids): Collection
     {
         return Variante::query()->whereIn('id', $ids)->with([
-            'produto:id,referencia,nome,cor,preco,ativo,marcaId,categoriaId', 'produto.marca:id,nome', 'produto.categoria:id,nome',
+            'produto:id,referencia,nome,cor,preco,ativo,marcaId,categoriaId', 'produto.marca:id,nome,slug', 'produto.categoria:id,nome',
             'produto.imagens' => fn ($q) => $q->orderBy('ordem'),
         ])->get()->keyBy('id');
     }
@@ -171,7 +171,7 @@ class Pedidos
 
                 return [
                     'varianteId' => $v->id, 'produtoId' => $v->produto->id, 'referencia' => $v->produto->referencia, 'nome' => $v->produto->nome,
-                    'marca' => $v->produto->marca->nome, 'cor' => $v->produto->cor, 'categoria' => $v->produto->categoria->nome,
+                    'marca' => $v->produto->marca->nomeNaLoja(), 'cor' => $v->produto->cor, 'categoria' => $v->produto->categoria->nome,
                     'imagem' => $v->produto->imagens->first()?->url, 'tamanho' => $v->tamanho, 'codigoInterno' => $v->codigoInterno,
                     'quantidade' => $l['quantidade'], 'preco' => self::precoCombinado($tabela, $p['precos'][$v->id] ?? null), 'tabela' => $tabela,
                 ];
@@ -381,7 +381,7 @@ class Pedidos
                     ? ['quantidade' => $l['quantidade'], 'precoUnitario' => Dinheiro::decimal($preco)]
                     : [
                         'varianteId' => $v->id, 'produtoId' => $v->produto->id, 'referencia' => $v->produto->referencia, 'nome' => $v->produto->nome,
-                        'marca' => $v->produto->marca->nome, 'cor' => $v->produto->cor, 'categoria' => $v->produto->categoria->nome,
+                        'marca' => $v->produto->marca->nomeNaLoja(), 'cor' => $v->produto->cor, 'categoria' => $v->produto->categoria->nome,
                         'imagem' => $v->produto->imagens->first()?->url, 'tamanho' => $v->tamanho, 'codigoInterno' => $v->codigoInterno,
                         'quantidade' => $l['quantidade'], 'precoUnitario' => Dinheiro::decimal($preco), 'precoTabela' => $v->produto->preco,
                     ];

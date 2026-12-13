@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
-import { Badge, Box, Button, Divider, Drawer, Fab, IconButton, Stack, Typography } from '@mui/material';
+import { Avatar, Badge, Box, Button, Fab, IconButton, Stack, Typography } from '@mui/material';
 import {
-  ArrowForward, Check, ChatBubbleOutlined, Close, CreditCard, FavoriteBorder, HomeOutlined, Instagram, LocalShippingOutlined, Menu as IconeMenu,
+  Check, ChatBubbleOutlined, Close, CreditCard, FavoriteBorder, HomeOutlined, Instagram, LocalShippingOutlined, Menu as IconeMenu,
   PersonOutlined, Search, ShoppingBagOutlined, WhatsApp,
 } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
 import { Rastreador } from '@/Components/loja/Rastreador';
-import { FotoCheia, estiloRotulo, estiloTitulo } from '@/Components/loja/Vitrine';
+import { FotoCheia, estiloTitulo } from '@/Components/loja/Vitrine';
 import { useFavoritos } from '@/Components/loja/Favoritos';
 import { MovimentoLoja, SUAVE } from '@/Components/loja/Movimento';
 import { BuscaInstantanea } from '@/Components/loja/BuscaInstantanea';
+import { BarraMenu, FichasMenu, LARGURA, LINKS_RODAPE, MenuCelular, MenuGrande, mensagemLoja, type Painel } from '@/Components/loja/MenuLoja';
 import { BarraFreteGratis } from '@/Components/loja/BarraFreteGratis';
 import { RodapeLegal } from '@/Components/loja/RodapeLegal';
 import { brl } from '@/lib/dinheiro';
@@ -20,19 +21,8 @@ import { plural } from '@/lib/pedido';
 import { useSacola } from '@/lib/sacola';
 import { linkWhatsApp } from '@/lib/whatsapp';
 
-type Genero = 'feminino' | 'masculino';
-const LINKS: { href: string; rotulo: string; ativo: (p: URLSearchParams) => boolean; destaque?: boolean; genero?: Genero }[] = [
-  { href: '/catalogo?ordem=novidades', rotulo: 'Novidades', ativo: p => p.get('ordem') === 'novidades' },
-  { href: '/catalogo?genero=feminino', rotulo: 'Feminino', ativo: p => p.get('genero') === 'feminino', genero: 'feminino' },
-  { href: '/catalogo?genero=masculino', rotulo: 'Masculino', ativo: p => p.get('genero') === 'masculino', genero: 'masculino' },
-  { href: '/catalogo?promo=1', rotulo: 'Promoções', ativo: p => p.get('promo') === '1' },
-  { href: '/catalogo?imperdivel=1', rotulo: 'Imperdível', ativo: p => p.get('imperdivel') === '1', destaque: true },
-  { href: '/catalogo', rotulo: 'Ver tudo', ativo: p => p.size === 0 },
-];
-const LARGURA = 1440;
 /** Margem lateral única da loja (conteúdo, cabeçalho, rodapé e o que sangra até a borda): ~20px no celular, 72px no computador. */
 const MARGEM = 'clamp(20px, 5vw, 72px)';
-const mensagemLoja = (nome: string) => `Olá! Vim pelo catálogo da ${nome}.`;
 
 /**
  * Loja (docs/30): avisos, cabeçalho de vidro que encolhe ao rolar, menu grande por gênero, busca instantânea, rodapé,
@@ -78,7 +68,7 @@ function Avisos() {
   return (
     <Box className="loja-grao" sx={{ bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: '0.78rem', fontWeight: 500, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', letterSpacing: '0.01em' }}>
       <Stack component="ul" direction="row" sx={{ display: { xs: 'none', md: 'flex' }, m: 0, p: 0, listStyle: 'none', alignItems: 'center', gap: 5 }}>
-        {itens.map(i => <Stack component="li" key={i.texto} direction="row" spacing={1} sx={{ alignItems: 'center', whiteSpace: 'nowrap' }}>{aviso(i)}</Stack>)}
+        {itens.map(i => <Stack component="li" key={i.texto} direction="row" sx={{ gap: 1, alignItems: 'center', whiteSpace: 'nowrap' }}>{aviso(i)}</Stack>)}
       </Stack>
       <Box aria-live="off" sx={{ display: { xs: 'flex', md: 'none' }, position: 'relative', width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
         <AnimatePresence mode="wait" initial={false}>
@@ -107,17 +97,16 @@ function Cabecalho({ estatico }: { estatico: boolean }) {
   const { usuario, identidade, url } = { ...usePage().props, url: usePage().url };
   const s = useSacola();
   const favoritos = useFavoritos().ids.size;
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState<'tudo' | 'marcas' | null>(null);
   const [busca, setBusca] = useState(false);
-  const [grande, setGrande] = useState<Genero | null>(null);
+  const [grande, setGrande] = useState<Painel | null>(null);
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   const rolou = useRolou();
   const params = new URLSearchParams(url.split('?')[1] ?? '');
   const noCatalogo = url.startsWith('/catalogo');
   const cliente = usuario?.papel === 'cliente';
-  const primeiroNome = usuario?.nome.split(' ')[0];
   const quantidade = s.pronta ? s.quantidade : 0;
-  useEffect(() => { setMenu(false); setBusca(false); setGrande(null); }, [url]);
+  useEffect(() => { setMenu(null); setBusca(false); setGrande(null); }, [url]);
   useEffect(() => {
     // "/" abre a busca (como nas lojas grandes), fora de campos de texto.
     const tecla = (e: KeyboardEvent) => {
@@ -127,48 +116,41 @@ function Cabecalho({ estatico }: { estatico: boolean }) {
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
   }, []);
-  const abrirGrande = (g: Genero | null) => { clearTimeout(espera.current); espera.current = setTimeout(() => setGrande(g), g ? 120 : 160); };
-  const icone = { width: 44, height: 44, color: 'marca.marrom-950', transition: 'background-color .2s', '&:hover': { bgcolor: 'marca.bege' } } as const;
+  const abrirGrande = (g: Painel | null) => { clearTimeout(espera.current); espera.current = setTimeout(() => setGrande(g), g ? 120 : 160); };
+  const icone = { width: 44, height: 44, flexShrink: 0, color: 'marca.marrom-950', transition: 'background-color .2s', '&:hover': { bgcolor: 'marca.bege' } } as const;
 
   return (
     <Box component="header" className="loja-cabecalho" onMouseLeave={() => abrirGrande(null)}
+      onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setGrande(null); }}
+      onKeyDown={e => {
+        if (e.key !== 'Escape' || !grande) return;
+        e.currentTarget.querySelector<HTMLElement>(`[data-painel="${grande}"]`)?.focus();
+        setGrande(null);
+      }}
       sx={{ position: estatico ? 'static' : 'sticky', top: 0, zIndex: 20, bgcolor: rolou ? 'rgba(255,253,249,.78)' : 'rgba(255,253,249,.96)', backdropFilter: 'blur(18px) saturate(1.5)', borderBottom: 1, borderColor: rolou ? 'transparent' : 'divider', boxShadow: rolou ? '0 10px 30px -18px rgba(46,37,32,.35)' : 'none', transition: 'background-color .3s, box-shadow .3s, border-color .3s' }}>
       <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: { xs: 'calc(var(--loja-margem) - 8px)', lg: 'var(--loja-margem)' }, height: { xs: 60, lg: rolou ? 64 : 80 }, display: 'flex', alignItems: 'center', gap: { xs: 0.25, sm: 1.5 }, transition: 'height .3s cubic-bezier(.2,.8,.2,1)' }}>
-        <IconButton sx={{ ...icone, display: { lg: 'none' } }} onClick={() => setMenu(true)} aria-label="Abrir menu"><IconeMenu /></IconButton>
+        <IconButton sx={{ ...icone, display: { lg: 'none' } }} onClick={() => setMenu('tudo')} aria-label="Abrir menu"><IconeMenu /></IconButton>
         <LinkSimples href="/" sx={{ display: 'flex', alignItems: 'center', mr: { lg: 3 }, flexShrink: 0 }} aria-label={`${identidade.nome}, página inicial`}>
           <Box component="img" src={identidade.logo.url} alt={identidade.nome} sx={{ height: { xs: 32, lg: rolou ? 38 : 46 }, width: 'auto', transition: 'height .3s cubic-bezier(.2,.8,.2,1)' }} />
         </LinkSimples>
 
-        <Box component="nav" aria-label="Seções" sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 0.25, height: '100%' }}>
-          {LINKS.map(l => {
-            const ativo = noCatalogo && l.ativo(params);
-            return (
-              <Box key={l.href} sx={{ height: '100%', display: 'flex', alignItems: 'center' }} onMouseEnter={() => abrirGrande(l.genero ?? null)} onFocus={() => l.genero && setGrande(l.genero)}>
-                <Button href={l.href} aria-current={ativo ? 'page' : undefined} aria-haspopup={l.genero ? 'true' : undefined} aria-expanded={l.genero ? grande === l.genero : undefined}
-                  sx={{ position: 'relative', height: 40, px: 1.75, borderRadius: 2.5, fontWeight: 600, fontSize: 14, color: l.destaque ? 'imperdivel.main' : 'marca.marrom-950', bgcolor: ativo || grande === l.genero && l.genero ? 'marca.bege' : 'transparent',
-                    '&::after': { content: '""', position: 'absolute', left: 16, right: 16, bottom: 6, height: 2, borderRadius: 2, bgcolor: 'currentColor', transform: ativo ? 'scaleX(1)' : 'scaleX(0)', transition: 'transform .3s', transformOrigin: 'left' }, '&:hover::after': { transform: 'scaleX(1)' }, '&:hover': { bgcolor: 'transparent' } }}>
-                  {l.rotulo}
-                </Button>
-              </Box>
-            );
-          })}
-        </Box>
+        <BarraMenu aberto={grande} abrir={abrirGrande} mostrar={g => { clearTimeout(espera.current); setGrande(g); }} />
 
         <Box sx={{ flex: 1 }} />
         <Box component="button" type="button" onClick={() => setBusca(true)} aria-label="Buscar" aria-keyshortcuts="/"
-          sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.25, height: 44, width: { md: 260, xl: 320 }, px: 2, borderRadius: 2.5, border: 1, borderColor: 'divider', bgcolor: 'background.default', color: 'text.secondary', fontFamily: 'inherit', fontSize: 14, cursor: 'text', transition: 'border-color .2s, box-shadow .2s', '&:hover': { borderColor: 'marca.borda-forte', boxShadow: '0 4px 14px -8px rgba(46,37,32,.3)' } }}>
+          sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.25, height: 44, flex: '0 1 auto', minWidth: 0, width: { md: 260, lg: 240, xl: 320 }, px: 2, borderRadius: 2.5, border: 1, borderColor: 'divider', bgcolor: 'background.default', color: 'text.secondary', fontFamily: 'inherit', fontSize: 14, cursor: 'text', transition: 'border-color .2s, box-shadow .2s', '&:hover': { borderColor: 'marca.borda-forte', boxShadow: '0 4px 14px -8px rgba(46,37,32,.3)' } }}>
           <Search sx={{ fontSize: 20 }} />
           <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Buscar peça, cor ou referência</Box>
           <Box component="kbd" sx={{ fontFamily: 'inherit', fontSize: 11, px: 0.75, py: 0.25, border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'background.paper' }}>/</Box>
         </Box>
         <IconButton sx={{ ...icone, display: { md: 'none' } }} onClick={() => setBusca(true)} aria-label="Buscar"><Search /></IconButton>
-        {usuario && <IconButton href={cliente ? '/minha-conta/pedidos' : '/painel'} aria-label={cliente ? 'Minha conta' : 'Painel'} sx={{ ...icone, display: { sm: 'none' } }}><PersonOutlined /></IconButton>}
+        {/* Só o ícone (ou a foto): nomes compridos quebravam a barra. */}
         {usuario ? (
-          <Button href={cliente ? '/minha-conta/pedidos' : '/painel'} startIcon={<PersonOutlined />} sx={{ color: 'marca.marrom-950', borderRadius: 2.5, height: 44, px: 1.75, display: { xs: 'none', sm: 'inline-flex' }, '&:hover': { bgcolor: 'marca.bege' } }}>
-            {cliente ? `Olá, ${primeiroNome}` : 'Painel'}
-          </Button>
+          <IconButton href={cliente ? '/minha-conta/pedidos' : '/painel'} aria-label={cliente ? 'Minha conta' : 'Painel'} title={cliente ? 'Minha conta' : 'Painel'} sx={icone}>
+            {usuario.foto ? <Avatar src={usuario.foto} alt="" sx={{ width: 30, height: 30 }} /> : <PersonOutlined />}
+          </IconButton>
         ) : (
-          <Button href={`/entrar?volta=${encodeURIComponent(url)}`} startIcon={<PersonOutlined />} sx={{ color: 'marca.marrom-950', borderRadius: 2.5, height: 44, display: { xs: 'none', sm: 'inline-flex' } }}>Entrar</Button>
+          <Button href={`/entrar?volta=${encodeURIComponent(url)}`} startIcon={<PersonOutlined />} sx={{ color: 'marca.marrom-950', borderRadius: 2.5, height: 44, flexShrink: 0, display: { xs: 'none', sm: 'inline-flex' } }}>Entrar</Button>
         )}
         {cliente && (
           <IconButton href="/minha-conta/favoritos" aria-label={`Favoritos (${favoritos})`} sx={icone}>
@@ -184,117 +166,11 @@ function Cabecalho({ estatico }: { estatico: boolean }) {
         </IconButton>
       </Box>
 
-      {/* Celular e tablet: seções em fichas que deslizam. */}
-      <Box component="nav" aria-label="Seções" sx={{ display: { xs: rolou ? 'none' : 'flex', lg: 'none' }, maxWidth: LARGURA, mx: 'auto', px: 'var(--loja-margem)', gap: 1, overflowX: 'auto', scrollbarWidth: 'none', pb: 1.25 }}>
-        {LINKS.map(l => {
-          const ativo = noCatalogo && l.ativo(params);
-          return (
-            <Button key={l.href} href={l.href} size="small" aria-current={ativo ? 'page' : undefined}
-              sx={{ flexShrink: 0, borderRadius: 2.5, px: 2, height: 34, fontWeight: 600, color: ativo ? 'marca.creme' : l.destaque ? 'imperdivel.main' : 'marca.marrom-950', bgcolor: ativo ? 'marca.marrom-950' : 'background.default', border: 1, borderColor: ativo ? 'marca.marrom-950' : 'divider' }}>
-              {l.rotulo}
-            </Button>
-          );
-        })}
-      </Box>
-
-      <AnimatePresence>{grande && <MenuGrande genero={grande} manter={() => clearTimeout(espera.current)} fechar={() => abrirGrande(null)} />}</AnimatePresence>
-      <MenuCelular aberto={menu} fechar={() => setMenu(false)} />
+      <FichasMenu escondido={rolou} abrirMarcas={() => setMenu('marcas')} />
+      <AnimatePresence>{grande && <MenuGrande painel={grande} manter={() => clearTimeout(espera.current)} fechar={() => abrirGrande(null)} />}</AnimatePresence>
+      <MenuCelular aberto={menu} fechar={() => setMenu(null)} />
       <BuscaInstantanea aberta={busca} fechar={() => setBusca(false)} termoInicial={noCatalogo ? params.get('q') ?? '' : ''} />
     </Box>
-  );
-}
-
-/** Menu grande do computador: as categorias do gênero com foto, e um cartão com tudo do gênero. */
-function MenuGrande({ genero, manter, fechar }: { genero: Genero; manter: () => void; fechar: () => void }) {
-  const { loja } = usePage().props;
-  const categorias = loja?.menu?.[genero] ?? [];
-  const nome = genero === 'feminino' ? 'Feminino' : 'Masculino';
-  const capa = categorias.find(c => c.foto)?.foto ?? null;
-  return (
-    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25, ease: SUAVE }}
-      onMouseEnter={manter} onMouseLeave={fechar} style={{ position: 'absolute', left: 0, right: 0, top: '100%' }}>
-      <Box sx={{ display: { xs: 'none', lg: 'block' }, bgcolor: 'rgba(255,253,249,.97)', backdropFilter: 'blur(18px)', borderTop: 1, borderBottom: 1, borderColor: 'divider', boxShadow: '0 30px 50px -30px rgba(46,37,32,.4)' }}>
-        <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: 'var(--loja-margem)', py: 4, display: 'grid', gridTemplateColumns: '1fr 300px', gap: 5 }}>
-          <Box>
-            <Typography sx={estiloRotulo}>{nome} · por categoria</Typography>
-            <Box sx={{ mt: 2, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1.5 }}>
-              {categorias.map(c => (
-                <LinkSimples key={c.href} href={c.href} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 4, textDecoration: 'none', color: 'marca.marrom-950', transition: 'background-color .2s', '&:hover': { bgcolor: 'marca.bege' }, '&:hover img': { transform: 'scale(1.08)' } }}>
-                  <Box sx={{ position: 'relative', width: 56, height: 56, borderRadius: 3, overflow: 'hidden', flexShrink: 0, bgcolor: 'marca.bege', '& img': { transition: 'transform .5s' } }}><FotoCheia src={c.foto} /></Box>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>{c.rotulo}</Typography>
-                    <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{plural(c.n, 'peça', 'peças')}</Typography>
-                  </Box>
-                </LinkSimples>
-              ))}
-            </Box>
-          </Box>
-          <LinkSimples href={`/catalogo?genero=${genero}`} className="loja-grao" sx={{ position: 'relative', borderRadius: 5, overflow: 'hidden', minHeight: 220, display: 'flex', alignItems: 'flex-end', p: 2.5, textDecoration: 'none', color: 'marca.creme', bgcolor: 'marca.marrom-950', '&:hover img': { transform: 'scale(1.06)' } }}>
-            {capa && <FotoCheia src={capa} sx={{ transition: 'transform .8s cubic-bezier(.2,.8,.2,1)', opacity: 0.85 }} />}
-            <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(46,37,32,.85), rgba(46,37,32,0) 60%)' }} />
-            <Box sx={{ position: 'relative' }}>
-              <Typography sx={{ ...estiloTitulo, color: 'marca.creme', fontSize: 28, lineHeight: 1 }}>Tudo de {nome}</Typography>
-              <Stack direction="row" spacing={0.75} sx={{ mt: 1, alignItems: 'center', fontSize: 14, fontWeight: 600 }}><span>Ver a coleção</span><ArrowForward sx={{ fontSize: 16 }} /></Stack>
-            </Box>
-          </LinkSimples>
-        </Box>
-      </Box>
-    </motion.div>
-  );
-}
-
-/** Menu do celular: seções grandes, categorias por gênero em cartões com foto, conta e WhatsApp. */
-function MenuCelular({ aberto, fechar }: { aberto: boolean; fechar: () => void }) {
-  const { usuario, identidade, loja } = usePage().props;
-  const [genero, setGenero] = useState<Genero>('feminino');
-  const cliente = usuario?.papel === 'cliente';
-  const categorias = loja?.menu?.[genero] ?? [];
-  return (
-    <Drawer open={aberto} onClose={fechar} slotProps={{ paper: { sx: { width: 'min(92vw, 420px)', bgcolor: 'background.paper' } } }}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2, height: 64 }}>
-        <Box component="img" src={identidade.logo.url} alt={identidade.nome} sx={{ height: 32 }} />
-        <IconButton onClick={fechar} aria-label="Fechar menu"><Close /></IconButton>
-      </Stack>
-      <Divider />
-      <Stack sx={{ px: 1.5, py: 1.5 }}>
-        {LINKS.map((l, i) => (
-          <motion.div key={l.href} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 * i, duration: 0.35, ease: SUAVE }}>
-            <Button href={l.href} fullWidth endIcon={<ArrowForward sx={{ opacity: 0.4 }} />} sx={{ justifyContent: 'space-between', height: 52, px: 1.5, borderRadius: 3, fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500, fontSize: 22, color: l.destaque ? 'imperdivel.main' : 'marca.marrom-950' }}>{l.rotulo}</Button>
-          </motion.div>
-        ))}
-      </Stack>
-      {(loja?.menu?.feminino.length || loja?.menu?.masculino.length) ? (
-        <Box sx={{ px: 2, pb: 2 }}>
-          <Stack direction="row" spacing={1} role="tablist" aria-label="Categorias por gênero" sx={{ mb: 1.5 }}>
-            {(['feminino', 'masculino'] as Genero[]).map(g => (
-              <Button key={g} role="tab" aria-selected={genero === g} onClick={() => setGenero(g)} size="small"
-                sx={{ borderRadius: 2.5, px: 2, height: 34, fontWeight: 600, color: genero === g ? 'marca.creme' : 'marca.marrom-950', bgcolor: genero === g ? 'marca.marrom-950' : 'background.default', border: 1, borderColor: genero === g ? 'marca.marrom-950' : 'divider', '&:hover': { bgcolor: genero === g ? 'marca.marrom-950' : 'marca.bege' } }}>
-                {g === 'feminino' ? 'Feminino' : 'Masculino'}
-              </Button>
-            ))}
-          </Stack>
-          <Box role="tabpanel" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
-            {categorias.map(c => (
-              <LinkSimples key={c.href} href={c.href} sx={{ position: 'relative', aspectRatio: '4 / 3', borderRadius: 4, overflow: 'hidden', bgcolor: 'marca.bege', textDecoration: 'none' }}>
-                <FotoCheia src={c.foto} />
-                <Box aria-hidden sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(46,37,32,.75), rgba(46,37,32,0) 65%)' }} />
-                <Typography sx={{ position: 'absolute', left: 10, bottom: 8, right: 10, color: 'marca.creme', fontWeight: 600, fontSize: 14, lineHeight: 1.2 }}>{c.rotulo}</Typography>
-              </LinkSimples>
-            ))}
-          </Box>
-        </Box>
-      ) : null}
-      <Divider />
-      <Stack sx={{ p: 2 }} spacing={1}>
-        {usuario ? (
-          <>
-            <Button href={cliente ? '/minha-conta/pedidos' : '/painel'} startIcon={<PersonOutlined />} sx={{ justifyContent: 'flex-start' }}>{cliente ? 'Minha conta' : 'Painel'}</Button>
-            <Button onClick={() => router.post('/sair')} sx={{ justifyContent: 'flex-start', color: 'text.secondary' }}>Sair</Button>
-          </>
-        ) : <Button href="/entrar" variant="contained" sx={{ borderRadius: 2.5, height: 48 }}>Entrar</Button>}
-        {loja && <Button href={linkWhatsApp(loja.whatsapp, mensagemLoja(identidade.nome))} target="_blank" rel="noopener" startIcon={<WhatsApp />} color="whatsapp" variant="outlined" sx={{ borderRadius: 2.5, height: 48 }}>Falar com a loja</Button>}
-      </Stack>
-    </Drawer>
   );
 }
 
@@ -330,7 +206,7 @@ function Rodape() {
               {insta && <Box component="a" href={insta} target="_blank" rel="noopener" aria-label={`Instagram @${loja?.instagram}`} sx={rede}><Instagram sx={{ fontSize: 19 }} /></Box>}
             </Stack>
           </Box>
-          {coluna('Comprar', LINKS.map(l => <LinkSimples key={l.href} href={l.href} sx={link}>{l.rotulo}</LinkSimples>))}
+          {coluna('Comprar', LINKS_RODAPE.map(l => <LinkSimples key={l.href} href={l.href} sx={link}>{l.rotulo}</LinkSimples>))}
           {coluna('Ajuda', <>
             <LinkSimples href="/minha-conta" sx={link}>Minha conta</LinkSimples>
             <LinkSimples href="/minha-conta/favoritos" sx={link}>Favoritos</LinkSimples>

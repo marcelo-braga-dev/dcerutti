@@ -12,6 +12,10 @@ export type Imagem = { url: string; largura: number; altura: number };
 export type DadosEmpresa = { razaoSocial: string; cnpj: string; endereco: string; email: string; horario: string };
 export type IdentidadePublica = { nome: string; slogan: string | null; cores: Partial<Record<Token, string>>; logo: Imagem; logoClara: Imagem; empresa: DadosEmpresa };
 
+export type LinkDoMenu = { rotulo: string; href: string };
+export type GeneroDoMenu = { foto: string | null; grupos: { rotulo: string; itens: LinkDoMenu[] }[] };
+export type MenuDaLoja = { feminino: GeneroDoMenu; masculino: GeneroDoMenu; unissex: boolean; marcas: LinkDoMenu[] };
+
 /** Props que toda página recebe (app/Http/Middleware/HandleInertiaRequests.php). */
 export type PropsCompartilhadas = {
   usuario: UsuarioLogado | null;
@@ -23,8 +27,8 @@ export type PropsCompartilhadas = {
   /** Só nas telas da loja (app/Http/Middleware/AcessoLoja.php). */
   loja?: {
     atalhos: { rotulo: string; href: string }[];
-    /** Menu grande do cabeçalho: categorias por gênero com quantidade e foto (App\Queries\Loja::menu). */
-    menu: Record<'feminino' | 'masculino', { rotulo: string; href: string; n: number; foto: string | null }[]>;
+    /** Menu da loja: categorias em grupos por gênero, e marcas (App\Queries\Loja::menu). */
+    menu: MenuDaLoja;
     favoritos: number[]; cliente: boolean; rastrear: boolean; whatsapp: string; instagram: string;
     cidadeCondicional: string; parcelas: number; frete: { valor: number; gratisAcima: number } | null;
   };

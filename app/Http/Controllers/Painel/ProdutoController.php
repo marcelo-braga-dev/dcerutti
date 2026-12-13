@@ -53,7 +53,11 @@ class ProdutoController extends Controller
         $filtros = $verCusto ? self::FILTROS : array_values(array_diff(self::FILTROS, ['sem-custo']));
         $filtro = in_array($request->query('filtro', ''), $filtros, true) ? (string) $request->query('filtro', '') : '';
         $pagina = max(1, (int) $request->query('pagina', 1));
+        $marca = $request->integer('marca') ? Marca::query()->find($request->integer('marca'), ['id', 'nome']) : null;
+        $categoria = $request->integer('categoria') ? Categoria::query()->find($request->integer('categoria'), ['id', 'nome']) : null;
         $consulta = Produto::query()
+            ->when($marca, fn ($x) => $x->where('marcaId', $marca->id))
+            ->when($categoria, fn ($x) => $x->where('categoriaId', $categoria->id))
             ->when($q !== '', fn ($x) => $x->where(fn ($y) => $y->where('nome', 'like', "%{$q}%")->orWhere('referencia', 'like', "%{$q}%")->orWhereHas('variantes', fn ($v) => $v->where('codigoInterno', $q))))
             ->when($filtro === 'sem-foto', fn ($x) => $x->whereDoesntHave('imagens'))->when($filtro === 'sem-custo', fn ($x) => $x->whereDoesntHave('custo'))
             ->when($filtro === 'esgotados', fn ($x) => $x->whereDoesntHave('variantes', fn ($v) => $v->where('estoque', '>', 0)))->when($filtro === 'inativos', fn ($x) => $x->where('ativo', false));
@@ -90,14 +94,14 @@ class ProdutoController extends Controller
                 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio, ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imagem' => $p->imagens->first()?->url,
                 'variantes' => $p->variantes->sortBy(fn ($v) => Pecas::posicaoTamanho($v->tamanho))->map(fn ($v) => ['tamanho' => $v->tamanho, 'estoque' => $v->estoque, 'reservado' => $v->reservado])->values()->all(),
             ])->all(),
-            'total' => $total, 'filtros' => ['q' => $q ?: null, 'filtro' => $filtro ?: null], 'pagina' => $pagina,
+            'total' => $total, 'filtros' => ['q' => $q ?: null, 'filtro' => $filtro ?: null, 'marca' => $marca?->only(['id', 'nome']), 'categoria' => $categoria?->only(['id', 'nome'])], 'pagina' => $pagina,
         ]);
     }
 
     /** @return array{marcas: mixed, categorias: mixed} */
     private function listas(): array
     {
-        return ['marcas' => Marca::query()->orderBy('nome')->get(['id', 'nome']), 'categorias' => Categoria::query()->orderBy('nome')->get(['id', 'nome'])];
+        return ['marcas' => Marca::query()->whereKeyNot(Marca::naoInformada()->id)->orderBy('nome')->get(['id', 'nome']), 'categorias' => Categoria::query()->orderBy('nome')->get(['id', 'nome'])];
     }
 
     public function create(): Response
@@ -114,7 +118,7 @@ class ProdutoController extends Controller
 
         return Inertia::render('Painel/Produtos/Form', [
             'produto' => [
-                'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marcaId' => $p->marcaId, 'categoriaId' => $p->categoriaId, 'subcategoria' => $p->subcategoria,
+                'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marcaId' => $p->marca->ehNaoInformada() ? null : $p->marcaId, 'categoriaId' => $p->categoriaId, 'subcategoria' => $p->subcategoria,
                 'genero' => $p->genero->value, 'estacao' => $p->estacao?->value, 'cor' => $p->cor, 'composicao' => $p->composicao, 'descricao' => $p->descricao,
                 'destaques' => is_array($p->destaques) ? $p->destaques : [], 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio,
                 ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imperdivel' => $p->imperdivel, 'ativo' => $p->ativo, 'atualizadoEm' => $p->atualizadoEm?->toIso8601String(), 'versao' => self::versao($p),
@@ -197,7 +201,7 @@ class ProdutoController extends Controller
     private function salvar(Request $request, ?int $id): int
     {
         $d = $request->validate([
-            'referencia' => ['required', 'string', 'min:2', 'max:20'], 'nome' => ['required', 'string', 'min:3', 'max:160'], 'marcaId' => ['required', 'integer', 'min:1'],
+            'referencia' => ['required', 'string', 'min:2', 'max:20'], 'nome' => ['required', 'string', 'min:3', 'max:160'], 'marcaId' => ['nullable', 'integer', 'exists:marca,id'],
             'categoriaId' => ['required'], 'novaCategoria' => ['nullable', 'string', 'max:60'], 'subcategoria' => ['nullable', 'string', 'max:60'],
             'genero' => ['required', 'in:feminino,masculino,unissex'], 'estacao' => ['nullable', 'in:inverno,verao'], 'cor' => ['nullable', 'string', 'max:60'],
             'preco' => ['required', function (string $atributo, mixed $valor, Closure $falhar): void {
@@ -244,7 +248,7 @@ class ProdutoController extends Controller
             $erro('categoriaId', 'Escolha a categoria.');
         }
         $dados = [
-            'referencia' => $ref, 'nome' => trim($d['nome']), 'marcaId' => (int) $d['marcaId'], 'categoriaId' => $categoriaId, 'subcategoria' => ($d['subcategoria'] ?? null) ?: null,
+            'referencia' => $ref, 'nome' => trim($d['nome']), 'marcaId' => (int) ($d['marcaId'] ?? null) ?: Marca::naoInformada()->id, 'categoriaId' => $categoriaId, 'subcategoria' => ($d['subcategoria'] ?? null) ?: null,
             'genero' => $d['genero'], 'estacao' => ($d['estacao'] ?? null) ?: null, 'cor' => ($d['cor'] ?? null) ?: null, 'preco' => number_format($preco, 2, '.', ''),
             'precoCheio' => number_format($precoCheio, 2, '.', ''), 'descricao' => ($d['descricao'] ?? null) ?: null, 'composicao' => ($d['composicao'] ?? null) ?: null,
             'destaques' => self::linhas($request->input('destaques', [])), 'imperdivel' => $request->boolean('imperdivel'), 'ativo' => $request->boolean('ativo'),

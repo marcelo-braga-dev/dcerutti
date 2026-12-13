@@ -91,7 +91,7 @@ class PaginaInicial
         }
         $marcas = array_values(array_filter(array_map(fn ($slug, $nome) => [
             'slug' => $slug, 'nome' => $nome, 'n' => count(F::umPorModelo(array_values(array_filter($prontas, fn ($p) => $p['marcaSlug'] === $slug)))), 'foto' => $fotoDe(fn ($p) => $p['marcaSlug'] === $slug),
-        ], array_keys($marcas), $marcas), fn ($m) => $m['n'] > 0));
+        ], array_keys($marcas), $marcas), fn ($m) => $m['n'] > 0 && $m['nome'] !== ''));
         usort($marcas, fn ($a, $b) => $b['n'] <=> $a['n']);
 
         $modelos = F::umPorModelo($prontas);

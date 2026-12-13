@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class Catalogo
 {
-    public const CHAVE = 'catalogo';
+    public const CHAVE = 'catalogo-2';
 
     private const TTL = 300;
 
@@ -69,7 +69,7 @@ class Catalogo
     private function carregar(): array
     {
         $produtos = Produto::query()->where('ativo', true)->orderBy('id')->with([
-            'marca:id,nome,slug', 'categoria:id,nome,slug',
+            'marca:id,nome,slug,noMenu', 'categoria:id,nome,slug,noMenu,grupo',
             'imagens' => fn ($q) => $q->orderBy('ordem'), 'videos' => fn ($q) => $q->orderBy('ordem'),
             'variantes:id,produtoId,tamanho,estoque,reservado,codigoInterno,ordem',
         ])->get();
@@ -77,8 +77,8 @@ class Catalogo
             $variantes = $p->variantes->sort(fn ($a, $b) => [$a->ordem, Pecas::posicaoTamanho($a->tamanho)] <=> [$b->ordem, Pecas::posicaoTamanho($b->tamanho)])->values();
 
             return [
-                'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marca' => $p->marca->nome, 'marcaSlug' => $p->marca->slug,
-                'categoria' => $p->categoria->nome, 'categoriaSlug' => $p->categoria->slug, 'subcategoria' => $p->subcategoria,
+                'id' => $p->id, 'referencia' => $p->referencia, 'nome' => $p->nome, 'marca' => $p->marca->nomeNaLoja(), 'marcaSlug' => $p->marca->slug, 'marcaNoMenu' => $p->marca->noMenu,
+                'categoria' => $p->categoria->nome, 'categoriaSlug' => $p->categoria->slug, 'categoriaNoMenu' => $p->categoria->noMenu, 'categoriaGrupo' => $p->categoria->grupo?->value, 'subcategoria' => $p->subcategoria,
                 'genero' => $p->genero->value, 'estacao' => $p->estacao?->value, 'cor' => $p->cor, 'composicao' => $p->composicao, 'descricao' => $p->descricao,
                 'destaques' => is_array($p->destaques) ? $p->destaques : [], 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio,
                 'imperdivel' => $p->imperdivel, 'imagens' => $p->imagens->pluck('url')->all(),

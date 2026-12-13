@@ -153,7 +153,7 @@ export default function DetalhePedido({ pedido: p, cupomGerado, cores, cupomEdic
                     <Foto src={i.imagem} alt={i.nome} largura={48} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       {i.linkProduto ? <Link href={i.linkProduto} sx={{ fontWeight: 600 }}>{i.nome}</Link> : <Typography sx={{ fontWeight: 600 }}>{i.nome}</Typography>}
-                      <Typography variant="body2" color="text.secondary">{i.marca} · Ref. {i.referencia}{i.cor ? ` · ${i.cor}` : ''}</Typography>
+                      <Typography variant="body2" color="text.secondary">{i.marca && `${i.marca} · `}Ref. {i.referencia}{i.cor ? ` · ${i.cor}` : ''}</Typography>
                       <Stack direction="row" sx={{ mt: 0.5, gap: 0.75, flexWrap: 'wrap' }}>
                         <Etiqueta>Tam. {i.tamanho}</Etiqueta>
                         {i.codigoInterno && <Etiqueta cor="cinza">Cód. {i.codigoInterno}</Etiqueta>}

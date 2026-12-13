@@ -196,7 +196,7 @@ function Previa({ envio, regras, setRegras, mudouRegras, atualizar, confirmar, p
                   <TableRow key={f.nome} sx={{ opacity: regra.ignorar ? 0.5 : 1 }}>
                     <TableCell>{f.nome}{f.novo && <Box component="span" sx={{ ml: 1, fontSize: 11, fontWeight: 700, color: 'secondary.main' }}>NOVO</Box>}</TableCell>
                     <TableCell align="right">{f.skus}</TableCell><TableCell align="right">{f.pecas}</TableCell>
-                    <TableCell><TextField size="small" value={regra.marca} disabled={regra.ignorar} onChange={e => setRegras(x => ({ ...x, [f.nome]: { ...regra, marca: e.target.value } }))} slotProps={{ htmlInput: { maxLength: 40, 'aria-label': `Marca de ${f.nome}` } }} sx={{ maxWidth: 224 }} /></TableCell>
+                    <TableCell><TextField size="small" value={regra.marca} placeholder="Marca não informada" disabled={regra.ignorar} onChange={e => setRegras(x => ({ ...x, [f.nome]: { ...regra, marca: e.target.value } }))} slotProps={{ htmlInput: { maxLength: 40, 'aria-label': `Marca de ${f.nome}` } }} sx={{ maxWidth: 224 }} /></TableCell>
                     <TableCell><FormControlLabel control={<Checkbox size="small" checked={!regra.ignorar} onChange={e => setRegras(x => ({ ...x, [f.nome]: { ...regra, ignorar: !e.target.checked } }))} />} label={regra.ignorar ? 'Ignorado' : 'Sim'} /></TableCell>
                   </TableRow>
                 );

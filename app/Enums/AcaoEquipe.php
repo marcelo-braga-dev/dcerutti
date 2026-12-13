@@ -47,4 +47,10 @@ enum AcaoEquipe: string
     case PromocaoCriada = 'promocao_criada';
     case PromocaoEncerrada = 'promocao_encerrada';
     case ReajusteAplicado = 'reajuste_aplicado';
+    case MarcaCriada = 'marca_criada';
+    case MarcaEditada = 'marca_editada';
+    case MarcaApagada = 'marca_apagada';
+    case CategoriaCriada = 'categoria_criada';
+    case CategoriaEditada = 'categoria_editada';
+    case CategoriaApagada = 'categoria_apagada';
 }

@@ -93,7 +93,7 @@ export default function Produto({ produto: p, atendimento, combina, mais, avisos
               <Vantagem icone={<HomeOutlined />} titulo="Prove em casa">Em {loja?.cidadeCondicional}, pague só o que ficar.</Vantagem>
               <Vantagem icone={<LocalShippingOutlined />} titulo="Entrega">{frete ? (frete.gratisAcima > 0 ? `Frete grátis acima de ${brl(frete.gratisAcima)}.` : `${brl(frete.valor)} por pedido.`) : 'Combinada pelo WhatsApp.'}</Vantagem>
               <Vantagem icone={<ChatBubbleOutlined />} titulo="Atendimento">Seu pedido vai para {atendimento.nome === 'a loja' ? 'a loja' : atendimento.nome.split(' ')[0]}.</Vantagem>
-              <Vantagem icone={<VerifiedOutlined />} titulo="Original">{p.marca}, com estoque em Maravilha (SC).</Vantagem>
+              <Vantagem icone={<VerifiedOutlined />} titulo={p.marca ? 'Original' : 'Pronta-entrega'}>{p.marca ? `${p.marca}, com estoque` : 'Com estoque'} em Maravilha (SC).</Vantagem>
             </Box>
 
             <Box sx={{ borderTop: 1, borderColor: 'divider' }}>

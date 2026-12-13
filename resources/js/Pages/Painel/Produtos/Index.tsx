@@ -14,7 +14,7 @@ type Produto = {
 type Props = {
   /** aCusto, lucro, margem e semCusto só vêm para quem vê custo (o gestor). */
   indicadores: { modelos: number; pecas: number; aVenda: number; semFoto: number; aCusto?: number; lucro?: number; margem?: number; semCusto?: number };
-  produtos: Produto[]; total: number; pagina: number; filtros: { q: string | null; filtro: string | null };
+  produtos: Produto[]; total: number; pagina: number; filtros: { q: string | null; filtro: string | null; marca: { id: number; nome: string } | null; categoria: { id: number; nome: string } | null };
 };
 
 const FILTROS = [['', 'Todos'], ['sem-foto', 'Sem foto'], ['sem-custo', 'Sem custo'], ['esgotados', 'Esgotados'], ['inativos', 'Inativos']] as const;
@@ -35,7 +35,7 @@ export default function Produtos({ indicadores: ind, produtos, total, pagina, fi
   const [busca, setBusca] = useState(filtros.q ?? '');
   const url = (m: Record<string, string | null>) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ q: filtros.q, filtro: filtros.filtro, ...m })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ q: filtros.q, filtro: filtros.filtro, marca: filtros.marca ? String(filtros.marca.id) : null, categoria: filtros.categoria ? String(filtros.categoria.id) : null, ...m })) if (v) p.set(k, v);
     return `/painel/produtos${p.toString() ? `?${p}` : ''}`;
   };
   return (
@@ -57,6 +57,8 @@ export default function Produtos({ indicadores: ind, produtos, total, pagina, fi
           <Button type="submit" variant="contained">Buscar</Button>
         </Box>
       </Stack>
+      {filtros.marca && <Chip label={`Marca: ${filtros.marca.nome}`} onDelete={() => router.get(url({ marca: null, pagina: null }))} sx={{ mb: 1.5, mr: 1 }} />}
+      {filtros.categoria && <Chip label={`Categoria: ${filtros.categoria.nome}`} onDelete={() => router.get(url({ categoria: null, pagina: null }))} sx={{ mb: 1.5 }} />}
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{plural(total, 'produto', 'produtos')}</Typography>
       {produtos.length === 0 ? <Vazio>Nenhum produto encontrado.</Vazio> : (
         <TableContainer component={Card}>

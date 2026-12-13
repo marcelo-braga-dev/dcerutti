@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Painel;
 use App\Enums\AcaoEquipe;
 use App\Http\Controllers\Controller;
 use App\Models\ImportacaoEstoque as Registro;
+use App\Models\Marca;
 use App\Services\AlertaDePreco;
 use App\Services\Config;
 use App\Services\Equipe;
@@ -56,14 +57,14 @@ class ImportacaoController extends Controller
         return response()->json(['id' => $id, 'nomeOriginal' => mb_substr($arquivo->getClientOriginalName(), 0, 200), 'aba' => $r['aba'], 'erros' => $r['erros'], 'resumo' => ImportacaoEstoque::resumir($plano)]);
     }
 
-    /** Só aceita regras bem formadas vindas da tela. @return array<string, array{marca: string, ignorar: bool}> */
+    /** Só aceita regras bem formadas vindas da tela. Marca em branco vira a "não informada". @return array<string, array{marca: string, ignorar: bool}> */
     private static function limparRegras(mixed $r): array
     {
         $out = [];
         foreach (is_array($r) ? $r : [] as $nome => $v) {
             $marca = is_array($v) && is_string($v['marca'] ?? null) ? mb_substr(trim((string) preg_replace('/\s+/', ' ', $v['marca'])), 0, 40) : '';
-            if ($marca !== '') {
-                $out[mb_substr((string) $nome, 0, 120)] = ['marca' => $marca, 'ignorar' => ($v['ignorar'] ?? false) === true];
+            if (is_array($v) && is_string($v['marca'] ?? null)) {
+                $out[mb_substr((string) $nome, 0, 120)] = ['marca' => $marca ?: Marca::NAO_INFORMADA, 'ignorar' => ($v['ignorar'] ?? false) === true];
             }
         }
 

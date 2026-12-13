@@ -36,6 +36,8 @@ class Config
         'identidade' => ['cores' => [], 'logo' => null, 'logoClara' => null, 'favicon' => null],
         'inicio' => ['textos' => [], 'imagens' => [], 'links' => [], 'ocultas' => []],
         'fornecedores' => [],
+        // Categoria que a planilha reconhece (sem acento) → nome atual, para as renomeadas e juntadas (App\Services\Classificacoes).
+        'categoriasDaPlanilha' => [],
         // Decreto 7.962/2013: quem vende pela internet mostra razão social, CNPJ, endereço e contato.
         'empresa' => ['razaoSocial' => '', 'cnpj' => '42.388.147/0001-40', 'endereco' => '', 'email' => '', 'horario' => ''],
         // Textos de Trocas e devoluções e Termos de uso; vazio = o modelo de App\Support\Politicas.
@@ -53,7 +55,7 @@ class Config
     public const SLOGAN_PADRAO = 'O básico aconchego';
 
     /** Chaves com conteúdo livre (dicionários): aceitas como vieram, se forem objeto ou lista. */
-    private const LIVRES = ['fornecedores', 'identidade.cores', 'inicio.textos', 'inicio.imagens', 'inicio.links', 'inicio.ocultas'];
+    private const LIVRES = ['fornecedores', 'categoriasDaPlanilha', 'identidade.cores', 'inicio.textos', 'inicio.imagens', 'inicio.links', 'inicio.ocultas'];
 
     /** @var array<string, mixed>|null */
     private ?array $valores = null;

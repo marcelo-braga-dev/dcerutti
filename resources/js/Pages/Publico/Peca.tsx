@@ -44,7 +44,7 @@ export default function PaginaPeca({ chave, p, vitrines }: { chave: string; p: P
             </Stack>
           )}
           <Stack component="header" spacing={0.75}>
-            <Typography sx={estiloRotulo}>{p.marca}{p.categoria ? ` · ${p.categoria}` : ''}</Typography>
+            <Typography sx={estiloRotulo}>{[p.marca, p.categoria].filter(Boolean).join(' · ')}</Typography>
             <Typography component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.9rem' }, lineHeight: 1.2, fontWeight: 600, color: 'marca.marrom-950' }}>{p.nome}</Typography>
             {p.cor && <Typography variant="body2" color="text.secondary">Cor: {p.cor}</Typography>}
             <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1.5, pt: 0.5 }}>

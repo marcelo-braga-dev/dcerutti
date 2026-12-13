@@ -15,7 +15,7 @@ import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Variante = { id: number; tamanho: string; estoque: number; reservado: number; codigoInterno: string | null; ean: string | null; pedidos: number };
 type Produto = {
-  id: number; referencia: string; nome: string; marcaId: number; categoriaId: number; subcategoria: string | null; genero: string; estacao: string | null; cor: string | null;
+  id: number; referencia: string; nome: string; marcaId: number | null; categoriaId: number; subcategoria: string | null; genero: string; estacao: string | null; cor: string | null;
   composicao: string | null; descricao: string | null; destaques: string[]; preco: number; precoCheio: number; custo?: number | null; imperdivel: boolean; ativo: boolean;
   atualizadoEm: string | null; versao: string; imagens: string[]; videos: VideoProduto[]; variantes: Variante[];
 };
@@ -121,8 +121,8 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
             <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 2fr' }, gap: 2 }}>
               {campo('referencia', 'Referência', { required: true, placeholder: 'SC431GSI', slotProps: { htmlInput: { maxLength: 20, style: { fontFamily: 'monospace', letterSpacing: 1 } } } })}
               {campo('nome', 'Nome na loja', { required: true, placeholder: 'Ex.: Camiseta Gola V - Off White', ajuda: 'Termine com “ - Cor” para juntar as cores do mesmo modelo.', slotProps: { htmlInput: { maxLength: 160 } } })}
-              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="marcaId" select required label="Marca" value={d.marcaId} onChange={e => form.setData('marcaId', e.target.value)} error={!!erros.marcaId} helperText={erros.marcaId}>
-                <option value="">Escolha a marca…</option>
+              <TextField slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} name="marcaId" select label="Marca" value={d.marcaId} onChange={e => form.setData('marcaId', e.target.value)} error={!!erros.marcaId} helperText={erros.marcaId}>
+                <option value="">Marca não informada</option>
                 {marcas.map(m => <option key={m.id} value={String(m.id)}>{m.nome}</option>)}
               </TextField>
               <Stack sx={{ gap: 2 }}>
@@ -217,7 +217,7 @@ export default function FormProduto({ produto: p, marcas, categorias, movimentos
             <Stack direction="row" sx={{ gap: 1.5 }}>
               <Foto src={d.imagens[0]} largura={96} sx={{ opacity: d.ativo ? 1 : 0.6 }} />
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary">{marcas.find(m => String(m.id) === d.marcaId)?.nome ?? 'Marca'}</Typography>
+                <Typography variant="caption" color="text.secondary">{marcas.find(m => String(m.id) === d.marcaId)?.nome ?? 'Marca não informada'}</Typography>
                 <Typography variant="body2" sx={{ lineHeight: 1.3 }}>{d.nome || 'Nome da peça'}</Typography>
                 <Typography sx={{ fontWeight: 800, color: desconto ? 'imperdivel.main' : 'text.primary' }}>{okVenda ? brl(venda) : 'R$ —'}</Typography>
                 {desconto > 0 && <Typography variant="caption" color="text.secondary" sx={{ textDecoration: 'line-through' }}>{brl(cheio)}</Typography>}

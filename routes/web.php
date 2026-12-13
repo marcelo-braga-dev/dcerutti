@@ -20,6 +20,7 @@ use App\Http\Controllers\Loja\SacolaController;
 use App\Http\Controllers\Painel\AtendimentoController;
 use App\Http\Controllers\Painel\AvisoEstoqueController;
 use App\Http\Controllers\Painel\BuscaController;
+use App\Http\Controllers\Painel\ClassificacaoController;
 use App\Http\Controllers\Painel\ClienteController;
 use App\Http\Controllers\Painel\CupomController;
 use App\Http\Controllers\Painel\DetalhePedidoController;
@@ -308,6 +309,10 @@ Route::middleware(['auth', 'papel:gerente,gestor'])->group(function () {
     Route::put('/painel/cupons/{id}', [CupomController::class, 'update'])->whereNumber('id');
     Route::post('/painel/cupons/{id}/ativo', [CupomController::class, 'alternar'])->whereNumber('id');
     Route::delete('/painel/cupons/{id}', [CupomController::class, 'destroy'])->whereNumber('id');
+    Route::get('/painel/marcas-e-categorias', [ClassificacaoController::class, 'index'])->name('painel.classificacoes');
+    Route::post('/painel/{tipo}', [ClassificacaoController::class, 'store'])->whereIn('tipo', ['marcas', 'categorias']);
+    Route::put('/painel/{tipo}/{id}', [ClassificacaoController::class, 'update'])->whereIn('tipo', ['marcas', 'categorias'])->whereNumber('id');
+    Route::post('/painel/{tipo}/{id}/menu', [ClassificacaoController::class, 'menu'])->whereIn('tipo', ['marcas', 'categorias'])->whereNumber('id');
     Route::get('/painel/promocoes', [PromocaoController::class, 'index'])->name('painel.promocoes');
     Route::get('/painel/promocoes/nova', [PromocaoController::class, 'create'])->name('painel.promocoes.nova');
     Route::post('/painel/promocoes/previa', [PromocaoController::class, 'previa']);
@@ -333,6 +338,8 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::get('/painel/configuracoes/google', [LoginGoogleController::class, 'show'])->name('painel.configuracoes.google');
     Route::put('/painel/configuracoes/google', [LoginGoogleController::class, 'salvar']);
     Route::post('/painel/configuracoes/google/testar', [LoginGoogleController::class, 'testar'])->middleware('throttle:10,1');
+    Route::post('/painel/{tipo}/{id}/juntar', [ClassificacaoController::class, 'juntar'])->whereIn('tipo', ['marcas', 'categorias'])->whereNumber('id');
+    Route::delete('/painel/{tipo}/{id}', [ClassificacaoController::class, 'destroy'])->whereIn('tipo', ['marcas', 'categorias'])->whereNumber('id');
     Route::delete('/painel/produtos/{id}', [ProdutoController::class, 'destroy'])->whereNumber('id');
     Route::get('/painel/numeros', [NumeroController::class, 'index'])->name('painel.numeros');
     Route::post('/painel/numeros', [NumeroController::class, 'salvar']);

@@ -116,7 +116,7 @@ export async function gerarImagemPedido(d: DadosImagem): Promise<Blob | null> {
     x.font = `600 27px ${B}`; x.fillStyle = COR.marrom950;
     quebrar(it.nome, CW, 2).forEach((t, k) => x.fillText(t, cx, cy + IH + 40 + k * 34));
     x.font = `400 23px ${B}`; x.fillStyle = COR.suave;
-    x.fillText(`${it.marca} · Ref. ${it.referencia}`, cx, cy + IH + 122);
+    x.fillText([it.marca, `Ref. ${it.referencia}`].filter(Boolean).join(' · '), cx, cy + IH + 122);
     if (it.cor) x.fillText(`Cor: ${it.cor}`, cx, cy + IH + 152);
     x.fillText(`${it.quantidade} x ${brl(it.preco)}`, cx, cy + IH + 190);
     x.font = `800 30px ${D}`; x.fillStyle = COR.marrom950; x.textAlign = 'right';

@@ -58,6 +58,9 @@ class Navegacao
         if ($f['imperdivel']) {
             $r['imperdivel'] = true;
         }
+        if ($f['ofertas']) {
+            $r['ofertas'] = true;
+        }
 
         return $r;
     }

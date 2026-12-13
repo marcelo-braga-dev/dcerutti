@@ -124,6 +124,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         grupo('configuracoes', 'Configurações', 'configuracoes', [
           { href: '/painel/configuracoes', rotulo: 'Geral' },
           { href: '/painel/configuracoes/pagamento', rotulo: 'Pagamento online' },
+          { href: '/painel/configuracoes/google', rotulo: 'Login com Google' },
           { href: '/painel/identidade', rotulo: 'Identidade visual' },
           { href: '/painel/configuracoes/empresa', rotulo: 'Empresa e políticas' },
         ]),

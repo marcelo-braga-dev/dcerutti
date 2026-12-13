@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Collapse, FormControlLabel, FormHelperText, MenuItem, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 import {
-  BadgeOutlined, CampaignOutlined, CreditCardOutlined, GroupsOutlined, HeadsetMicOutlined, Inventory2Outlined, LocalOfferOutlined, LocalShippingOutlined, PaletteOutlined,
+  BadgeOutlined, CampaignOutlined, CreditCardOutlined, GroupsOutlined, HeadsetMicOutlined, Inventory2Outlined, LocalOfferOutlined, LocalShippingOutlined, LoginOutlined, PaletteOutlined,
   ReceiptLongOutlined, ShieldOutlined, SyncAltOutlined,
 } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
@@ -190,6 +190,7 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
               {[
                 { href: '/painel/configuracoes/pagamento', t: 'Pagamento online', d: 'Mercado Pago, Pix e cartão', i: <CreditCardOutlined /> },
+                { href: '/painel/configuracoes/google', t: 'Login com Google', d: 'Entrar sem senha, credenciais', i: <LoginOutlined /> },
                 { href: '/painel/identidade', t: 'Identidade visual', d: 'Logo, cores e nome da loja', i: <PaletteOutlined /> },
                 { href: '/painel/configuracoes/empresa', t: 'Empresa e políticas', d: 'CNPJ, trocas e termos', i: <BadgeOutlined /> },
                 { href: '/painel/rodizio', t: 'Rodízio de clientes', d: 'Quem recebe as clientes novas', i: <SyncAltOutlined /> },

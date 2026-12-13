@@ -30,6 +30,7 @@ use App\Http\Controllers\Painel\FichaClienteController;
 use App\Http\Controllers\Painel\ImportacaoController;
 use App\Http\Controllers\Painel\InicioController as PainelInicio;
 use App\Http\Controllers\Painel\InteresseController;
+use App\Http\Controllers\Painel\LoginGoogleController;
 use App\Http\Controllers\Painel\LojaController;
 use App\Http\Controllers\Painel\MidiaController;
 use App\Http\Controllers\Painel\NotificacaoController;
@@ -329,6 +330,9 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::get('/painel/configuracoes/pagamento', [PagamentoPainel::class, 'configuracao'])->name('painel.configuracoes.pagamento');
     Route::put('/painel/configuracoes/pagamento', [PagamentoPainel::class, 'salvarConfiguracao']);
     Route::post('/painel/configuracoes/pagamento/testar', [PagamentoPainel::class, 'testar']);
+    Route::get('/painel/configuracoes/google', [LoginGoogleController::class, 'show'])->name('painel.configuracoes.google');
+    Route::put('/painel/configuracoes/google', [LoginGoogleController::class, 'salvar']);
+    Route::post('/painel/configuracoes/google/testar', [LoginGoogleController::class, 'testar'])->middleware('throttle:10,1');
     Route::delete('/painel/produtos/{id}', [ProdutoController::class, 'destroy'])->whereNumber('id');
     Route::get('/painel/numeros', [NumeroController::class, 'index'])->name('painel.numeros');
     Route::post('/painel/numeros', [NumeroController::class, 'salvar']);

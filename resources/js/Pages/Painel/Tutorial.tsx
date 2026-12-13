@@ -135,7 +135,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     gestor && {
       id: 'configuracoes', titulo: 'Configurações', resumo: 'Reúne as regras e a aparência da loja: frete, prazos, pagamento online, cores, logo e os textos da página inicial. Mexa só quando precisar mudar algo da loja toda.', soGestor: true,
-      onde: [['Menu lateral', 'Configurações', 'Geral · Pagamento online · Identidade visual · Empresa e políticas']],
+      onde: [['Menu lateral', 'Configurações', 'Geral · Pagamento online · Login com Google · Identidade visual · Empresa e políticas']],
       passos: ['Frete, prazos, condicional, atendimento e vitrines.', 'Pagamento online (Mercado Pago), cores e logo da loja, e textos da página inicial.'],
       links: [{ href: '/painel/configuracoes', rotulo: 'Configurações' }],
     },

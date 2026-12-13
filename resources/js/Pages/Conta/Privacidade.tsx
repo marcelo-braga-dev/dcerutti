@@ -23,7 +23,7 @@ export default function Privacidade({ pendente, whatsapp, volta }: { pendente: b
           <Box>
             <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'secondary.main' }}>LGPD · Lei 13.709/2018</Typography>
             <Typography component="h1" sx={{ fontFamily: FONTE_TITULO, fontSize: 36, color: 'marca.marrom-950', mt: 0.5 }}>Política de privacidade</Typography>
-            <Typography color="text.secondary">Versão de 09/11/2026</Typography>
+            <Typography color="text.secondary">Versão de 13/12/2026</Typography>
           </Box>
           {pendente && (
             <Stack spacing={1.5} sx={{ bgcolor: 'marca.bege', p: 2.5, borderRadius: 3 }}>
@@ -38,13 +38,13 @@ export default function Privacidade({ pendente, whatsapp, volta }: { pendente: b
             A {empresa?.razaoSocial || loja}{empresa?.cnpj ? ` (CNPJ ${empresa.cnpj})` : ''}, loja em Maravilha (SC), é a controladora dos dados pessoais tratados neste catálogo. Contato para assuntos de privacidade: WhatsApp {whatsapp}{empresa?.email ? ` ou e-mail ${empresa.email}` : ''}.
           </Secao>
           <Secao titulo="Quais dados coletamos">
-            Nome, WhatsApp, e-mail, endereço, cidade e CEP informados no cadastro; os pedidos e condicionais que você envia; as preferências que você ou seu vendedor anotam (como tamanhos); as anotações do atendimento (o que você procura, as peças de interesse e quando combinamos de falar de novo); seu usuário do Instagram, se você falar com a loja por lá; nome e WhatsApp que você informa nas páginas abertas de peças e vitrines; como você usa o catálogo (páginas e peças que abre, buscas, tamanhos escolhidos, o que põe na sacola, data e hora do acesso e o tipo de aparelho); e dados técnicos de acesso (endereço IP e navegador) usados para manter sua sessão e proteger o login.
+            Nome, WhatsApp, e-mail, endereço, cidade e CEP informados no cadastro; os pedidos e condicionais que você envia; as preferências que você ou seu vendedor anotam (como tamanhos); as anotações do atendimento (o que você procura, as peças de interesse e quando combinamos de falar de novo); seu usuário do Instagram, se você falar com a loja por lá; nome e WhatsApp que você informa nas páginas abertas de peças e vitrines; como você usa o catálogo (páginas e peças que abre, buscas, tamanhos escolhidos, o que põe na sacola, data e hora do acesso e o tipo de aparelho); e dados técnicos de acesso (endereço IP e navegador) usados para manter sua sessão e proteger o login. Se você entrar pelo Google, recebemos dele seu nome, seu e-mail e o identificador da sua conta Google; não recebemos sua senha nem acessamos seus e-mails, contatos ou arquivos.
           </Secao>
           <Secao titulo="Para que usamos">
             Para identificar você, mostrar o catálogo, registrar e atender seus pedidos e condicionais pelo WhatsApp da loja, combinar entrega e pagamento, falar com você depois da compra sobre a entrega e as peças, e prevenir fraudes e acessos indevidos. Ofertas e novidades, só se você aceitar: dá para deixar de receber a qualquer momento em &quot;Minha conta&quot; ou pedindo a quem te atende. O registro de como você usa o catálogo serve para seu vendedor entender do que você gosta e oferecer peças e tamanhos certos, e para a loja saber o que procurar para o estoque. Não vendemos seus dados e não os usamos para publicidade de terceiros.
           </Secao>
           <Secao titulo="Com quem compartilhamos">
-            Com a equipe da loja (seu vendedor e a gerência) e com o WhatsApp e o Instagram, quando você fala com a loja por eles. Os dados ficam guardados em servidor contratado pela loja no Brasil.
+            Com a equipe da loja (seu vendedor e a gerência) e com o WhatsApp e o Instagram, quando você fala com a loja por eles. Se você usar &quot;Continuar com o Google&quot;, o Google fica sabendo que você entrou na loja. Os dados ficam guardados em servidor contratado pela loja no Brasil.
           </Secao>
           <Secao titulo="Por quanto tempo guardamos">
             Enquanto sua conta existir; o registro de uso do catálogo, por até 12 meses; os dados de quem falou com a loja sem criar ficha, por até 12 meses depois do fim do atendimento. Se você pedir a exclusão, apagamos seu acesso, seus dados pessoais e esse registro; mantemos apenas os valores dos pedidos, sem identificar você, para os relatórios de vendas da loja.

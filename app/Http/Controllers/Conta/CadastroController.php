@@ -10,6 +10,7 @@ use App\Models\Cliente;
 use App\Models\User;
 use App\Services\Config;
 use App\Services\Contas;
+use App\Services\LoginGoogle;
 use App\Services\Notificacoes;
 use App\Services\Rodizio;
 use App\Support\Consentimento;
@@ -29,8 +30,9 @@ use function Illuminate\Support\defer;
 /** A cliente cria a conta pela loja (src/app/(conta)/cadastro, acoes/conta.ts → cadastrarCliente). */
 class CadastroController extends Controller
 {
-    public function show(Request $request): Response
+    public function show(Request $request, LoginGoogle $google): Response
     {
+        $identidade = $request->boolean('google') && $google->aceitaCadastro() ? $google->pendente($request) : null;
         $vendedores = User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']);
         $convite = $vendedores->firstWhere('id', $request->query('v'));
 
@@ -39,19 +41,30 @@ class CadastroController extends Controller
             // Cadastro mínimo (docs/31): sem escolher vendedora; vale o convite ou a padrão da loja.
             'vendedores' => [],
             'volta' => Url::caminhoInterno($request->query('volta')),
+            // Cadastro pelo Google: nome e e-mail vêm de lá e não há senha.
+            'google' => ['ligado' => $google->aceitaCadastro(), 'identidade' => $identidade ? ['nome' => $identidade['nome'], 'email' => $identidade['email']] : null],
         ]);
     }
 
-    public function store(Request $request, Contas $contas, Config $config, Notificacoes $notificacoes, Rodizio $rodizio): RedirectResponse
+    public function store(Request $request, Contas $contas, Config $config, Notificacoes $notificacoes, Rodizio $rodizio, LoginGoogle $google): RedirectResponse
     {
         $chave = 'cadastro:ip:'.$request->ip();
         if (RateLimiter::tooManyAttempts($chave, (int) config('services.cadastro_por_ip'))) {
             throw ValidationException::withMessages(['erro' => 'Muitos cadastros a partir desta conexão. Tente de novo em '.max(1, (int) ceil(RateLimiter::availableIn($chave) / 60)).' min.']);
         }
+        $identidade = null;
+        if ($request->boolean('google')) {
+            $identidade = $google->aceitaCadastro() ? $google->pendente($request) : null;
+            if (! $identidade) {
+                throw ValidationException::withMessages(['erro' => 'O tempo para concluir pelo Google acabou. Toque em "Continuar com o Google" de novo.']);
+            }
+            // O e-mail é o confirmado pelo Google, nunca o do formulário.
+            $request->merge(['email' => $identidade['email']]);
+        }
         $d = $request->validate([
             'nome' => ['required', 'string', 'min:3', 'max:120'], 'telefone' => ['required', 'string'], 'cpf' => ['nullable', 'string'],
             'endereco' => ['nullable', 'string', 'max:200'], 'cidade' => ['nullable', 'string', 'max:80'], 'email' => ['required', 'email'],
-            'senha' => ['required', 'string', 'min:8'], 'vendedorId' => ['nullable', 'string'], 'aceitaOfertas' => ['nullable', 'boolean'], 'aceite' => ['accepted'],
+            'senha' => $identidade ? ['exclude'] : ['required', 'string', 'min:8'], 'vendedorId' => ['nullable', 'string'], 'aceitaOfertas' => ['nullable', 'boolean'], 'aceite' => ['accepted'],
         ], [
             'nome.*' => 'Informe seu nome completo.', 'telefone.required' => 'Informe o WhatsApp com DDD, ex.: (49) 99999-9999.', 'email.*' => 'Informe um e-mail válido.',
             'senha.*' => 'A senha precisa ter pelo menos 8 caracteres.', 'aceite.accepted' => 'Para criar a conta, aceite a política de privacidade.',
@@ -82,8 +95,11 @@ class CadastroController extends Controller
             throw ValidationException::withMessages(['erro' => 'A loja ainda não tem vendedores cadastrados. Tente novamente mais tarde.']);
         }
         RateLimiter::hit($chave, 3600); // conta cada cadastro concluído
-        $cliente = DB::transaction(function () use ($d, $pessoa, $email, $contas, $vendedor) {
-            $user = $contas->criar($d['nome'], $email, $d['senha'], Papel::Cliente, $pessoa['telefone'], now());
+        $cliente = DB::transaction(function () use ($d, $pessoa, $email, $contas, $vendedor, $identidade, $google) {
+            $user = $contas->criar($d['nome'], $email, $d['senha'] ?? null, Papel::Cliente, $pessoa['telefone'], now());
+            if ($identidade) {
+                $google->ligar($user, $identidade['sub']);
+            }
 
             // C-03: nunca liga a conta nova a uma ficha existente pelo telefone; só herda a vendedora dela.
             return Cliente::query()->create([
@@ -95,6 +111,7 @@ class CadastroController extends Controller
         $rodizio->registrar($cliente->vendedorId, $motivo, 'cadastro', $cliente->nome, $cliente->id);
         // D-28: quem atende fica sabendo da cliente nova.
         defer(fn () => $notificacoes->notificar(Notificacoes::responsaveis($cliente->vendedorId), TipoNotificacao::ClienteNova, "Cliente nova: {$cliente->nome}", "Criou a conta pela loja · {$cliente->telefone}".($motivo === 'rodizio' ? ' · veio pelo rodízio' : ''), "/painel/clientes/{$cliente->id}"));
+        $google->esquecerPendente($request);
         Auth::loginUsingId($cliente->userId);
         $request->session()->regenerate();
 

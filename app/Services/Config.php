@@ -40,6 +40,8 @@ class Config
         'empresa' => ['razaoSocial' => '', 'cnpj' => '42.388.147/0001-40', 'endereco' => '', 'email' => '', 'horario' => ''],
         // Textos de Trocas e devoluções e Termos de uso; vazio = o modelo de App\Support\Politicas.
         'politicas' => ['trocas' => '', 'termos' => ''],
+        // Login pelo Google (App\Services\LoginGoogle): `segredo` é a chave secreta criptografada; nunca vai para a tela.
+        'loginGoogle' => ['ligado' => false, 'clientId' => '', 'segredo' => '', 'cadastro' => true, 'equipe' => false],
         'pagamentoOnline' => [
             'ligado' => false, 'pix' => true, 'cartao' => true, 'pagarNaSacola' => false, 'confirmarAoPagar' => true,
             'minutosPix' => 30, 'minutosCheckout' => 60, 'parcelasMax' => 6, 'parcelasSemJuros' => 1, 'quemEstorna' => 'gestor',

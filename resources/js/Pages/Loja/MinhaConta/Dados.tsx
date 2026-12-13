@@ -1,5 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
+import { AcessoGoogle, type SituacaoGoogle } from '@/Components/conta/Google';
 import { ContaCliente, rotulo, type ResumoConta } from '@/Components/loja/ContaCliente';
 import { estiloTitulo } from '@/Components/loja/Vitrine';
 import { formatarData } from '@/lib/datas';
@@ -14,12 +15,13 @@ type Props = {
   cliente: { nome: string; telefone: string; cpf: string | null; cep: string | null; endereco: string | null; cidade: string | null; aceitaOfertas: boolean } | null;
   vendedor: { nome: string; telefone: string } | null;
   aceitouPrivacidadeEm: string | null;
+  google: SituacaoGoogle;
 };
 
 const mascaraCpf = (v: string) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 
 /** Meus dados e exclusão da conta (porta de src/app/(loja)/minha-conta/page.tsx). */
-export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }: Props) {
+export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm, google }: Props) {
   const { flash, errors } = usePage().props as unknown as { flash: { sucesso: string | null }; errors: Record<string, string> };
   const form = useForm({ nome: cliente?.nome ?? '', telefone: cliente?.telefone ?? '', cpf: cliente?.cpf ?? '', cep: cliente?.cep ?? '', endereco: cliente?.endereco ?? '', cidade: cliente?.cidade ?? '', aceitaOfertas: cliente?.aceitaOfertas ?? false });
   const [excluindo, setExcluindo] = useState(false);
@@ -67,7 +69,8 @@ export default function Dados({ conta, cliente, vendedor, aceitouPrivacidadeEm }
             <Typography sx={{ ...rotulo, mb: 1 }}>Acesso</Typography>
             <Typography variant="body2">E-mail: <strong style={{ wordBreak: 'break-all' }}>{conta.email}</strong></Typography>
             <Typography variant="caption" color="text.secondary">Para trocar o e-mail, fale com a loja.</Typography>
-            <Box><Button href="/esqueci-senha" size="small" sx={{ mt: 1.5, px: 0, textDecoration: 'underline' }}>Trocar a senha</Button></Box>
+            <Box><Button href="/esqueci-senha" size="small" sx={{ mt: 1.5, px: 0, textDecoration: 'underline' }}>{google.temSenha ? 'Trocar a senha' : 'Criar uma senha'}</Button></Box>
+            <AcessoGoogle google={google} />
             {aceitouPrivacidadeEm && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>Política de privacidade aceita em {formatarData(aceitouPrivacidadeEm)}.</Typography>}
           </Paper>
         </Stack>

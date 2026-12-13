@@ -129,6 +129,7 @@ class VendedorController extends Controller
 
         return DB::transaction(function () use ($id, $d, $email, $telefone, $senha, $meta, $mes, $contas, $papel) {
             if ($id) {
+                $contas->antesDeTrocarEmail($id, $email);
                 User::query()->whereKey($id)->update(['name' => trim($d['nome']), 'email' => $email, 'telefone' => $telefone]);
                 if ($senha !== '') {
                     $contas->trocarSenha($id, $senha);

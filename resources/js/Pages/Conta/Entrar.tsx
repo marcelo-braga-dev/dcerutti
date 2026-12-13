@@ -1,13 +1,14 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Link, Stack, TextField, Typography } from '@mui/material';
+import { BotaoGoogle } from '@/Components/conta/Google';
 import ContaLayout from '@/Layouts/ContaLayout';
 
-type Props = { volta: string | null; redefinida: boolean; whatsappLoja: string };
+type Props = { volta: string | null; redefinida: boolean; whatsappLoja: string; google: { ligado: boolean; pendente: string | null } };
 
 /** Porta de src/app/(conta)/entrar/page.tsx. */
-export default function Entrar({ volta, redefinida, whatsappLoja }: Props) {
+export default function Entrar({ volta, redefinida, whatsappLoja, google }: Props) {
   const { flash } = usePage().props;
-  const form = useForm({ email: '', senha: '', volta: volta ?? '' });
+  const form = useForm({ email: google.pendente ?? '', senha: '', volta: volta ?? '' });
   const ajuda = `https://wa.me/55${whatsappLoja}?text=${encodeURIComponent('Oi! Preciso de ajuda para entrar na loja.')}`;
   return (
     <ContaLayout>
@@ -16,6 +17,8 @@ export default function Entrar({ volta, redefinida, whatsappLoja }: Props) {
       <Typography color="text.secondary" sx={{ mb: 3 }}>Entre para ver os preços, montar a sua sacola e pedir pelo WhatsApp.</Typography>
       {redefinida && <Alert severity="success" sx={{ mb: 2 }}>Senha nova salva. Entre com ela.</Alert>}
       {flash.erro && <Alert severity="error" sx={{ mb: 2 }}>{flash.erro}</Alert>}
+      {google.pendente ? <Alert severity="info" sx={{ mb: 2.5 }}>Já existe uma conta com {google.pendente}. Entre com a senha desta vez; depois, o Google entra direto.</Alert>
+        : google.ligado && <BotaoGoogle volta={volta} divisor="ou com e-mail e senha" />}
       <Box component="form" noValidate onSubmit={e => { e.preventDefault(); form.post('/entrar', { onFinish: () => form.reset('senha') }); }}>
         <Stack spacing={2.5}>
           <TextField label="E-mail" type="email" name="email" autoComplete="email" placeholder="voce@email.com" value={form.data.email}

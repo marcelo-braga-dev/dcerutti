@@ -2,16 +2,17 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Alert, Avatar, Box, Button, Card, Chip, CircularProgress, Stack, TextField, Typography } from '@mui/material';
 import { DeleteOutlined, PhotoCamera } from '@mui/icons-material';
+import { AcessoGoogle, type SituacaoGoogle } from '@/Components/conta/Google';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 import { formatarData } from '@/lib/datas';
 import { rotuloPapel } from '@/lib/papeis';
 
-type Props = { perfil: { nome: string; email: string; telefone: string | null; foto: string | null; papel: string; desde: string | null } };
+type Props = { perfil: { nome: string; email: string; telefone: string | null; foto: string | null; papel: string; desde: string | null }; google: SituacaoGoogle };
 
 /** Meu perfil (equipe): foto, nome e WhatsApp. A foto aparece no topo do painel e no menu do perfil. */
-export default function Perfil({ perfil }: Props) {
+export default function Perfil({ perfil, google }: Props) {
   const { flash, errors } = usePage().props as ReturnType<typeof usePage>['props'] & { errors: Record<string, string> };
   const form = useForm({ nome: perfil.nome, telefone: perfil.telefone ?? '' });
   const entrada = useRef<HTMLInputElement>(null);
@@ -65,6 +66,7 @@ export default function Perfil({ perfil }: Props) {
           <TextField label="WhatsApp" name="telefone" value={form.data.telefone} onChange={e => form.setData('telefone', e.target.value)} error={!!form.errors.telefone}
             helperText={form.errors.telefone ?? 'Com DDD. Usado nos avisos da equipe.'} placeholder="(49) 99999-0000" slotProps={{ htmlInput: { inputMode: 'tel' } }} />
           <TextField label="E-mail (login)" value={perfil.email} disabled helperText="Para trocar o e-mail, fale com o gestor." />
+          <AcessoGoogle google={google} />
           {perfil.desde && <Typography variant="body2" color="text.secondary">Na equipe desde {formatarData(perfil.desde)}.</Typography>}
           <Box><Button type="submit" variant="contained" loading={form.processing} disabled={!form.isDirty}>Salvar</Button></Box>
         </Card>

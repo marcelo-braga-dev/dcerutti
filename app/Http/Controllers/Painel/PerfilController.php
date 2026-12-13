@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Painel;
 use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
 use App\Services\Arquivos;
+use App\Services\LoginGoogle;
 use App\Support\Telefone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,12 +17,13 @@ class PerfilController extends Controller
 {
     private const LIMITE_FOTO = 8 * 1024 * 1024;
 
-    public function show(Request $request): Response
+    public function show(Request $request, LoginGoogle $google): Response
     {
         $u = $request->user();
 
         return Inertia::render('Painel/Perfil', [
             'perfil' => ['nome' => $u->name, 'email' => $u->email, 'telefone' => $u->telefone, 'foto' => $u->image, 'papel' => $u->papel->value, 'desde' => $u->createdAt?->toIso8601String()],
+            'google' => $google->situacao($u),
         ]);
     }
 

@@ -23,6 +23,7 @@ use App\Queries\Cupons;
 use App\Queries\Loja;
 use App\Services\Catalogo;
 use App\Services\Config;
+use App\Services\LoginGoogle;
 use App\Services\Loja\AvisosDePedido;
 use App\Services\Loja\Navegacao;
 use App\Services\Pagamentos\Cobrancas;
@@ -76,7 +77,7 @@ class MinhaContaController extends Controller
         return Inertia::render("Loja/MinhaConta/{$pagina}", ['conta' => $this->resumo($u, $this->loja->ficha($u)), ...$props]);
     }
 
-    public function dados(Request $request): Response
+    public function dados(Request $request, LoginGoogle $google): Response
     {
         $u = $request->user();
         $c = $this->loja->ficha($u);
@@ -88,6 +89,7 @@ class MinhaContaController extends Controller
                 'aceitaOfertas' => Consentimento::aceita($c),
             ] : null,
             'vendedor' => $c?->vendedor ? ['nome' => $c->vendedor->name, 'telefone' => $contato['telefone']] : null,
+            'google' => $google->situacao($u),
             'aceitouPrivacidadeEm' => $u->aceitouPrivacidadeEm?->toIso8601String(),
         ]);
     }

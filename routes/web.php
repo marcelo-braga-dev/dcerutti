@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\CaixaController;
 use App\Http\Controllers\Conta\CadastroController;
 use App\Http\Controllers\Conta\EntrarController;
+use App\Http\Controllers\Conta\GoogleController;
 use App\Http\Controllers\Conta\PoliticaController;
 use App\Http\Controllers\Conta\PrivacidadeController;
 use App\Http\Controllers\Conta\SenhaController;
@@ -126,7 +127,12 @@ Route::middleware('guest')->group(function () {
     Route::post('/entrar', [EntrarController::class, 'store']);
     Route::get('/cadastro', [CadastroController::class, 'show'])->name('cadastro');
     Route::post('/cadastro', [CadastroController::class, 'store']);
+    Route::middleware('throttle:30,1')->group(function () {
+        Route::get('/entrar/google', [GoogleController::class, 'ir'])->name('entrar.google');
+        Route::get('/entrar/google/retorno', [GoogleController::class, 'retorno'])->name('entrar.google.retorno');
+    });
 });
+Route::delete('/conta/google', [GoogleController::class, 'desligar'])->middleware('auth')->name('conta.google.desligar');
 Route::get('/esqueci-senha', [SenhaController::class, 'esqueci'])->name('senha.esqueci');
 Route::post('/esqueci-senha', [SenhaController::class, 'pedir']);
 Route::get('/redefinir-senha', [SenhaController::class, 'redefinir'])->name('senha.redefinir');

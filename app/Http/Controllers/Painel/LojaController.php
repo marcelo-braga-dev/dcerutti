@@ -12,6 +12,7 @@ use App\Support\Instagram;
 use App\Support\Telefone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -32,7 +33,7 @@ class LojaController extends Controller
 
     public function configuracoes(): Response
     {
-        return Inertia::render('Painel/Configuracoes/Index', ['cfg' => $this->config->todas(), 'vendedores' => ConsultasEquipe::vendedoresAtivos()]);
+        return Inertia::render('Painel/Configuracoes/Index', ['cfg' => Arr::except($this->config->todas(), 'loginGoogle'), 'vendedores' => ConsultasEquipe::vendedoresAtivos()]);
     }
 
     public function salvarConfiguracoes(Request $request): RedirectResponse

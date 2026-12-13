@@ -174,6 +174,7 @@ class FichaClienteController extends Controller
         $id = DB::transaction(function () use ($atual, $dados, $d, $email, $telefone, $contas, $vendedorId, $vendedorAntes) {
             $userId = $atual?->userId;
             if ($userId) {
+                $email && $contas->antesDeTrocarEmail($userId, $email);
                 User::query()->whereKey($userId)->update(['name' => $dados['nome'], 'telefone' => $telefone, ...($email ? ['email' => $email] : [])]);
                 if (! empty($d['senha'])) {
                     $contas->trocarSenha($userId, $d['senha']);

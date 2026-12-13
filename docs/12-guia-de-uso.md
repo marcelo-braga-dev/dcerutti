@@ -21,7 +21,7 @@ Cada área do painel está a **um clique** no menu lateral (D-35). As páginas d
 | Gestão (gestor) | **Produtos** | Produtos e estoque · Importar estoque |
 | Gestão (gestor) | **Resultados** | Resultados · Pagamentos online (se ligado) |
 | Gestão (gestor) | **Equipe** | Vendedores · Acompanhamento · Atendimento da equipe · Números de WhatsApp |
-| Gestão (gestor) | **Configurações** | Geral · Pagamento online · Identidade visual · Página inicial |
+| Gestão (gestor) | **Configurações** | Geral · Pagamento online · Login com Google · Identidade visual · Página inicial |
 
 No computador, a seta ao lado do logo recolhe o menu numa faixa só de ícones (o painel lembra a escolha). No celular, o botão **Menu** abre o mesmo menu numa gaveta.
 

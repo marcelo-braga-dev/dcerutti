@@ -57,6 +57,8 @@
 | Ver custos, margem, lucro | — | — | — | — | ✅ |
 | Resultados | — | — | — | — | ✅ |
 | Configurações da loja | — | — | — | — | ✅ |
+| Login com Google: credenciais, ligar, cadastro e acesso da equipe | — | — | — | — | ✅ |
+| Entrar pelo Google (conta de mesmo e-mail é ligada depois de entrar uma vez com a senha) | — | ✅ | Se o gestor liberar | Se o gestor liberar | Se o gestor liberar |
 | Identidade visual (cores, logos, favicon; D-25) | — | — | — | — | ✅ |
 | Sugestões para você: montar, enviar, acompanhar e cancelar ([23](23-selecoes.md)) | — | Responder pelo link | Suas | Suas | Todas |
 | Notificações: as próprias, com preferências; busca geral (com o escopo de cada um) | — | — | ✅ | ✅ (com peça esgotada, como o gestor) | ✅ |

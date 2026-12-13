@@ -53,7 +53,7 @@ function Avisos() {
   const [atual, setAtual] = useState(0);
   const cidade = loja?.cidadeCondicional.split('/')[0] ?? '';
   const itens = loja ? [
-    { icone: <HomeOutlined sx={{ fontSize: 16 }} />, texto: `Prove em casa em ${cidade}: pague só o que ficar` },
+    { icone: <HomeOutlined sx={{ fontSize: 16 }} />, href: '/servicos', texto: `Prove em casa em ${cidade}: pague só o que ficar` },
     loja.frete?.gratisAcima ? { icone: <LocalShippingOutlined sx={{ fontSize: 16 }} />, texto: `Frete grátis acima de ${brl(loja.frete.gratisAcima)}` } : null,
     loja.parcelas > 1 ? { icone: <CreditCard sx={{ fontSize: 16 }} />, texto: `Parcele em até ${loja.parcelas}x` } : null,
     { icone: <ChatBubbleOutlined sx={{ fontSize: 16 }} />, texto: 'Atendimento de pessoa para pessoa no WhatsApp' },
@@ -64,7 +64,7 @@ function Avisos() {
     return () => clearInterval(t);
   }, [itens.length]);
   if (!itens.length) return null;
-  const aviso = (i: (typeof itens)[number]) => <><Box component="span" sx={{ color: 'marca.areia', display: 'flex' }}>{i.icone}</Box>{i.texto}</>;
+  const aviso = (i: (typeof itens)[number]) => <><Box component="span" sx={{ color: 'marca.areia', display: 'flex' }}>{i.icone}</Box>{'href' in i && i.href ? <LinkSimples href={i.href} sx={{ '&:hover': { textDecoration: 'underline', textUnderlineOffset: 3 } }}>{i.texto}</LinkSimples> : i.texto}</>;
   return (
     <Box className="loja-grao" sx={{ bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: '0.78rem', fontWeight: 500, height: 36, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', letterSpacing: '0.01em' }}>
       <Stack component="ul" direction="row" sx={{ display: { xs: 'none', md: 'flex' }, m: 0, p: 0, listStyle: 'none', alignItems: 'center', gap: 5 }}>
@@ -208,6 +208,7 @@ function Rodape() {
           </Box>
           {coluna('Comprar', LINKS_RODAPE.map(l => <LinkSimples key={l.href} href={l.href} sx={link}>{l.rotulo}</LinkSimples>))}
           {coluna('Ajuda', <>
+            <LinkSimples href="/servicos" sx={link}>Como funciona</LinkSimples>
             <LinkSimples href="/minha-conta" sx={link}>Minha conta</LinkSimples>
             <LinkSimples href="/minha-conta/favoritos" sx={link}>Favoritos</LinkSimples>
             <LinkSimples href="/sacola" sx={link}>Sacola</LinkSimples>

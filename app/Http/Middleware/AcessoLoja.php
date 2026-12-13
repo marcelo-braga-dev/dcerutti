@@ -13,22 +13,23 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Loja (src/app/(loja)/layout.tsx). D-09: com `catalogoPublico` desligado, toda a loja exige login. LGPD: cliente sem
  * aceite registrado aceita a política antes de usar a loja (Minha conta fica liberada para poder excluir a conta).
- * Compartilha o que o topo, o rodapé e a sacola precisam.
+ * Compartilha o que o topo, o rodapé e a sacola precisam. Com `loja:aberta`, quem não tem acesso vê a página mesmo assim,
+ * mas sem os dados da loja.
  */
 class AcessoLoja
 {
     public function __construct(private Config $config, private Catalogo $catalogo, private Loja $loja) {}
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $modo = null): Response
     {
         $u = $request->user();
         $caminho = '/'.ltrim($request->getRequestUri(), '/');
         $volta = $caminho === '/' ? '' : '?volta='.rawurlencode($caminho);
         if (! $u && ! $this->config->get('catalogoPublico')) {
-            return redirect('/entrar'.$volta);
+            return $modo === 'aberta' ? $next($request) : redirect('/entrar'.$volta);
         }
         if (Loja::ehCliente($u) && ! $u->aceitouPrivacidadeEm && ! $request->is('minha-conta', 'minha-conta/*')) {
-            return redirect('/privacidade'.$volta);
+            return $modo === 'aberta' ? $next($request) : redirect('/privacidade'.$volta);
         }
         $cfg = $this->config;
         Inertia::share('loja', fn () => [

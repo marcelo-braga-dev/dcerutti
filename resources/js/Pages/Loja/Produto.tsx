@@ -90,7 +90,7 @@ export default function Produto({ produto: p, atendimento, combina, mais, avisos
             <Comprar p={p} atendimento={atendimento} avisos={avisos} cliente={cliente} grupo={grupo} />
 
             <Box component="ul" sx={{ m: 0, p: 2, listStyle: 'none', display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 2, rowGap: 2, borderRadius: 4, bgcolor: 'background.default' }}>
-              <Vantagem icone={<HomeOutlined />} titulo="Prove em casa">Em {loja?.cidadeCondicional}, pague só o que ficar.</Vantagem>
+              <Vantagem icone={<HomeOutlined />} titulo="Prove em casa">Em {loja?.cidadeCondicional}, pague só o que ficar. <LinkSimples href="/servicos" sx={{ textDecoration: 'underline' }}>Como funciona</LinkSimples></Vantagem>
               <Vantagem icone={<LocalShippingOutlined />} titulo="Entrega">{frete ? (frete.gratisAcima > 0 ? `Frete grátis acima de ${brl(frete.gratisAcima)}.` : `${brl(frete.valor)} por pedido.`) : 'Combinada pelo WhatsApp.'}</Vantagem>
               <Vantagem icone={<ChatBubbleOutlined />} titulo="Atendimento">Seu pedido vai para {atendimento.nome === 'a loja' ? 'a loja' : atendimento.nome.split(' ')[0]}.</Vantagem>
               <Vantagem icone={<VerifiedOutlined />} titulo={p.marca ? 'Original' : 'Pronta-entrega'}>{p.marca ? `${p.marca}, com estoque` : 'Com estoque'} em Maravilha (SC).</Vantagem>

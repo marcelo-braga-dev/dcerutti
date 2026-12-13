@@ -257,7 +257,7 @@ export default function Sacola({ frete, cepsCondicional, cepInicial, enderecoIni
                     <ToggleButton value="compra" role="tab" aria-selected={modo === 'compra'}>Pedido</ToggleButton>
                     <ToggleButton value="condicional" role="tab" aria-selected={modo === 'condicional'}>Condicional</ToggleButton>
                   </ToggleButtonGroup>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{modo === 'compra' ? 'Você compra as peças e combina pagamento e entrega.' : `Receba em casa em ${cidadeCondicional}, prove e pague só o que ficar.`}</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{modo === 'compra' ? 'Você compra as peças e combina pagamento e entrega.' : `Receba em casa em ${cidadeCondicional}, prove e pague só o que ficar.`}{modo === 'condicional' && <> <LinkSimples href="/servicos" sx={{ textDecoration: 'underline' }}>Como funciona</LinkSimples></>}</Typography>
                 </Box>
 
                 {modo === 'compra' ? (

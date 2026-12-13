@@ -59,6 +59,19 @@ class LojaTest extends TestCase
         $this->assertNotNull($this->conta->fresh()->aceitouPrivacidadeEm);
     }
 
+    public function test_servicos_abre_sem_conta_mas_sem_mostrar_os_dados_da_loja(): void
+    {
+        $this->configurar(['cepsCondicional' => ['89874-000'], 'cidadeCondicional' => 'Maravilha/SC']);
+        $this->get('/servicos')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/Servicos')
+            ->where('cepsCondicional', ['89874-000'])->where('cidade', 'Maravilha')->missing('loja'));
+        $this->get('/catalogo')->assertRedirect();
+
+        $this->conta->update(['aceitouPrivacidadeEm' => null]);
+        $this->actingAs($this->conta)->get('/servicos')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->missing('loja'));
+        $this->conta->update(['aceitouPrivacidadeEm' => now()]);
+        $this->actingAs($this->conta)->get('/servicos')->assertInertia(fn (AssertableInertia $p) => $p->has('loja.menu'));
+    }
+
     public function test_catalogo_filtra_e_conta_e_a_peca_abre_pela_referencia(): void
     {
         ['ref' => $ref] = $this->produtoDeTeste(['P' => 2, 'M' => 0]);

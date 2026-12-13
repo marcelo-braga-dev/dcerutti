@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AreaAlteracao;
 use App\Enums\OrigemPreco;
 use App\Models\Categoria;
 use App\Models\ImportacaoEstoque as Registro;
@@ -334,7 +335,7 @@ class ImportacaoEstoque
     public function aplicar(array $p, ?string $usuarioId, string $arquivo, string $nomeOriginal): void
     {
         $obs = "Importação da planilha {$nomeOriginal}";
-        DB::transaction(function () use ($p, $usuarioId, $arquivo, $nomeOriginal, $obs) {
+        HistoricoDeAlteracoes::comOrigem("Planilha {$nomeOriginal}", fn () => DB::transaction(function () use ($p, $usuarioId, $arquivo, $nomeOriginal, $obs) {
             $marcas = Marca::query()->get(['id', 'nome'])->mapWithKeys(fn ($m) => [self::chave($m->nome) => $m->id])->all();
             foreach ($p['marcasNovas'] as $nome) {
                 $s = self::slug($nome) ?: 'marca';
@@ -360,7 +361,7 @@ class ImportacaoEstoque
                     Variante::query()->where('codigoInterno', $v['codigoInterno'])->whereKeyNot($v['id'])->update(['codigoInterno' => null]);
                 }
             }
-            $precosAntes = Produto::query()->whereIn('id', array_column($p['produtosMudados'], 'id'))->get(['id', 'preco', 'precoCheio'])->keyBy('id');
+            $precosAntes = Produto::query()->whereIn('id', array_column($p['produtosMudados'], 'id'))->get()->keyBy('id');
             $mudancasDePreco = [];
             foreach ($p['produtosMudados'] as $m) {
                 $dados = $m['dados'];
@@ -371,10 +372,13 @@ class ImportacaoEstoque
                     $dados['marcaId'] = $marcas[self::chave($dados['marca'])];
                     unset($dados['marca']);
                 }
-                Produto::query()->whereKey($m['id'])->update($dados);
+                ($precosAntes[$m['id']] ?? null)?->update($dados);
             }
             HistoricoDePreco::registrar($mudancasDePreco, OrigemPreco::Planilha, $usuarioId);
+            $noEstoque = [];
+            $codigos = Variante::query()->whereIn('id', array_column($p['variantesMudadas'], 'id'))->get(['id', 'codigoInterno', 'ean'])->keyBy('id');
             foreach ($p['variantesMudadas'] as $v) {
+                $noEstoque[] = ['produtoId' => $v['produtoId'], 'campos' => self::mudancasDoTamanho($v, $codigos[$v['id']] ?? null)];
                 Variante::query()->whereKey($v['id'])->update(array_filter(['estoque' => $v['para'], 'codigoInterno' => $v['codigoInterno'] ?? null], fn ($x) => $x !== null) + (array_key_exists('ean', $v) ? ['ean' => $v['ean']] : []));
                 if ($v['para'] !== $v['de']) {
                     $movimentos[] = $mov($v['id'], $v['para'] - $v['de'], 'ajuste');
@@ -382,10 +386,12 @@ class ImportacaoEstoque
             }
             foreach ($p['variantesNovas'] as $v) {
                 $c = Variante::query()->create(['produtoId' => $v['produtoId'], 'tamanho' => $v['tamanho'], 'ordem' => $v['ordem'], 'estoque' => $v['estoque'], 'codigoInterno' => $v['codigoInterno'], 'ean' => $v['ean']]);
+                $noEstoque[] = ['produtoId' => $v['produtoId'], 'campos' => [['campo' => "Estoque (tam. {$v['tamanho']})", 'de' => null, 'para' => (string) $v['estoque']]], 'detalhe' => 'Tamanho novo'];
                 if ($v['estoque']) {
                     $movimentos[] = $mov($c->id, $v['estoque'], 'entrada');
                 }
             }
+            HistoricoDeAlteracoes::produtos(AreaAlteracao::Estoque, $noEstoque, $usuarioId);
             foreach ($p['produtosNovos'] as $n) {
                 $criado = Produto::query()->create([
                     'referencia' => $n['referencia'], 'nome' => $n['nome'], 'marcaId' => $marcas[self::chave($n['marca'])], 'categoriaId' => $categorias[self::chave($n['categoria'])],
@@ -403,7 +409,20 @@ class ImportacaoEstoque
                 MovimentoEstoque::query()->insert($lote);
             }
             Registro::query()->create(['arquivo' => $arquivo, 'nomeOriginal' => $nomeOriginal, 'usuarioId' => $usuarioId, 'resumo' => self::resumir($p, 100)]);
-        });
+        }));
         $this->catalogo->invalidar();
+    }
+
+    /** O que a planilha muda num tamanho, para o histórico de alterações. @return list<array{campo: string, de: ?string, para: ?string}> */
+    private static function mudancasDoTamanho(array $v, ?Variante $antes): array
+    {
+        $campos = $v['de'] === $v['para'] ? [] : [['campo' => "Estoque (tam. {$v['tamanho']})", 'de' => (string) $v['de'], 'para' => (string) $v['para']]];
+        foreach (['codigoInterno' => 'Código', 'ean' => 'EAN'] as $campo => $rotulo) {
+            if (! empty($v[$campo]) && $v[$campo] !== $antes?->$campo) {
+                $campos[] = ['campo' => "{$rotulo} (tam. {$v['tamanho']})", 'de' => $antes?->$campo, 'para' => $v[$campo]];
+            }
+        }
+
+        return $campos;
     }
 }

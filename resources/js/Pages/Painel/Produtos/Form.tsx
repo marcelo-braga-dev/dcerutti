@@ -321,7 +321,7 @@ function EstoqueDoProduto({ produto: p, movimentos, historicoPreco, podeExcluir 
           )}
         </CardContent></Card>
         <Card><CardContent>
-          <Typography variant="h6" sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}><Paid color="secondary" />Histórico de preço</Typography>
+          <Typography variant="h6" sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}><Paid color="secondary" />Histórico de preço<Button size="small" href={`/painel/historico?periodo=tudo&produto=${p.id}`} sx={{ ml: 'auto' }}>Ver todas as alterações</Button></Typography>
           {historicoPreco.length === 0 ? <Typography variant="body2" color="text.secondary">Sem mudanças de preço registradas.</Typography> : (
             <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />} sx={{ maxHeight: 260, overflowY: 'auto' }}>
               {historicoPreco.map((h, i) => (
@@ -338,7 +338,7 @@ function EstoqueDoProduto({ produto: p, movimentos, historicoPreco, podeExcluir 
         </CardContent></Card>
         {podeExcluir && <Card sx={{ borderColor: 'error.light' }}><CardContent>
           <Typography variant="h6" color="error" sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 1 }}><DeleteOutlined />Excluir produto</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>Apaga fotos, tamanhos, custo e histórico. Se já entrou em pedido, não dá: desligue &quot;Ativo no catálogo&quot;.</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>Apaga fotos, tamanhos e custo. Se já entrou em pedido, não dá: desligue &quot;Ativo no catálogo&quot;.</Typography>
           <Button variant="outlined" color="error" size="small" onClick={async () => (await pedirConfirmacao({ titulo: `Excluir ${p.referencia}?`, texto: 'A peça, as fotos, os tamanhos e o estoque são apagados de vez. Não dá para desfazer.', acao: 'Excluir produto', perigo: true })) && router.delete(`/painel/produtos/${p.id}`)}>Excluir produto</Button>
         </CardContent></Card>}
       </Stack>

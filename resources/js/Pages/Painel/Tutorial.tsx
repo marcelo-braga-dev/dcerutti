@@ -107,11 +107,12 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     catalogo && {
       id: 'produtos', titulo: 'Produtos e estoque', resumo: 'É o catálogo da loja: as peças, os preços, as fotos e o estoque de cada tamanho. O que estiver aqui e ativo aparece para as clientes.', soGestor: gestor,
-      onde: [['Menu lateral', 'Catálogo', `Produtos e estoque · Importar planilha · Marcas e categorias · Promoções e reajustes`]],
+      onde: [['Menu lateral', 'Catálogo', `Produtos e estoque · Importar planilha · Marcas e categorias · Promoções e reajustes · Histórico de alterações`]],
       passos: [
         'Cadastre ou edite peças: fotos, vídeos, preço, tamanhos e estoque.',
         'Em “Importar planilha” (menu Catálogo), envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
         'Peça inativa some da loja, mas continua no histórico.',
+        'Em “Histórico de alterações”, confira o que mudou em preços, peças e estoque: antes, depois, quem e quando.',
         'Em “Marcas e categorias”, corrija os nomes, junte as repetidas e escolha o que aparece no menu da loja.',
         'Em “Promoções e reajustes”, escolha as peças por marca, categoria ou fornecedor, confira a prévia e agende o desconto com início e fim: o preço volta sozinho. O reajuste muda o preço de várias peças de uma vez.',
         'Cada mudança de preço fica no “Histórico de preço” da peça, com quem mudou e de onde veio (painel, planilha, promoção ou reajuste).',

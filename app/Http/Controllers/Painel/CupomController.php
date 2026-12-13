@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Painel;
 
 use App\Enums\AcaoEquipe;
+use App\Enums\AreaAlteracao;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Cliente;
@@ -17,6 +18,7 @@ use App\Services\Cupons\AvaliadorDeCupom;
 use App\Services\Cupons\Campanhas;
 use App\Services\Cupons\CupomNoPedido;
 use App\Services\Equipe;
+use App\Services\HistoricoDeAlteracoes;
 use App\Support\Datas;
 use App\Support\Dinheiro;
 use App\Support\Escopo;
@@ -234,6 +236,7 @@ class CupomController extends Controller
                         throw ValidationException::withMessages(['erro' => 'Este cupom já foi usado: código, tipo, valor, teto, promoção e abrangência não podem mudar. Desative-o e crie outro.']);
                     }
                 }
+                $valiaPara = self::abrangencia($atual);
                 $atual->update($dados);
                 $atual->categorias()->delete();
                 $atual->marcas()->delete();
@@ -247,15 +250,37 @@ class CupomController extends Controller
                 $atual->clientes()->delete();
                 $c = $atual;
             } else {
+                $valiaPara = [];
                 $c = Cupom::query()->create([...$dados, 'criadoPorId' => $request->user()->id]);
             }
             $c->categorias()->createMany(array_map(fn ($x) => ['categoriaId' => $x], $categorias));
             $c->marcas()->createMany(array_map(fn ($x) => ['marcaId' => $x], $marcas));
             $c->produtos()->createMany($produtos->map(fn ($p) => ['produtoId' => $p->id])->all());
             $c->clientes()->createMany(array_map(fn ($x) => ['clienteId' => $x], $clientes));
+            $valePara = self::abrangencia($c);
+            $campos = [];
+            foreach (array_keys($valiaPara + $valePara) as $campo) {
+                if (($valiaPara[$campo] ?? null) !== ($valePara[$campo] ?? null)) {
+                    $campos[] = ['campo' => $campo, 'de' => $valiaPara[$campo] ?? null, 'para' => $valePara[$campo] ?? null];
+                }
+            }
+            if ($campos) {
+                HistoricoDeAlteracoes::registrar(AreaAlteracao::Cupom, HistoricoDeAlteracoes::EDITADO, "Cupom {$c->codigo}", $campos);
+            }
 
             return $c->id;
         });
+    }
+
+    /** Para quais peças e clientes o cupom vale, em texto (histórico de alterações). @return array<string, string> */
+    private static function abrangencia(Cupom $c): array
+    {
+        $c->load(['categorias.categoria:id,nome', 'marcas.marca:id,nome', 'produtos.produto:id,referencia'])->loadCount('clientes');
+
+        return array_filter([
+            'Só nas categorias' => $c->categorias->pluck('categoria.nome')->sort()->implode(', '), 'Só nas marcas' => $c->marcas->pluck('marca.nome')->sort()->implode(', '),
+            'Só nas peças' => $c->produtos->pluck('produto.referencia')->sort()->implode(', '), 'Só para clientes' => $c->clientes_count ? "{$c->clientes_count} escolhidas" : '',
+        ]);
     }
 
     /** Acompanhamento da equipe (D-26): quem criou, mudou, ligou, desligou ou apagou cada cupom. */
@@ -268,7 +293,7 @@ class CupomController extends Controller
 
     public function alternar(Request $request, int $id): RedirectResponse
     {
-        $n = Cupom::query()->whereKey($id)->update(['ativo' => $request->boolean('ativo')]);
+        $n = Cupom::query()->find($id)?->update(['ativo' => $request->boolean('ativo')]);
         if ($n) {
             $this->registrar($request, AcaoEquipe::CupomEditado, $id, $request->boolean('ativo') ? 'ativou' : 'desativou');
         }
@@ -282,8 +307,9 @@ class CupomController extends Controller
         if (Pedido::query()->where('cupomId', $id)->exists()) {
             return back()->withErrors(['erro' => 'Este cupom já foi usado em pedidos: desative em vez de apagar.']);
         }
-        $codigo = Cupom::query()->whereKey($id)->value('codigo');
-        if (! $codigo || ! Cupom::query()->whereKey($id)->delete()) {
+        $cupom = Cupom::query()->find($id);
+        $codigo = $cupom?->codigo;
+        if (! $cupom?->delete()) {
             return back()->withErrors(['erro' => 'Cupom não encontrado.']);
         }
         $this->registrar($request, AcaoEquipe::CupomApagado, $id, codigo: $codigo);

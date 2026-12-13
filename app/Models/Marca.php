@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AreaAlteracao;
+use App\Models\Concerns\ComHistorico;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -9,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Marca extends Modelo
 {
+    use ComHistorico;
+
     protected $table = 'marca';
 
     public $timestamps = false;
@@ -50,5 +54,21 @@ class Marca extends Modelo
     public function cupons(): HasMany
     {
         return $this->hasMany(CupomMarca::class, 'marcaId');
+    }
+
+    protected function areaDoHistorico(): AreaAlteracao
+    {
+        return AreaAlteracao::Classificacao;
+    }
+
+    protected function tituloDoHistorico(): string
+    {
+        return "Marca {$this->nome}";
+    }
+
+    /** @return array<string, string> */
+    protected function camposDoHistorico(): array
+    {
+        return ['nome' => 'Nome', 'noMenu' => 'No menu da loja'];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AreaAlteracao;
 use App\Enums\MotivoEstoque;
 use App\Exceptions\ErroNegocio;
 use App\Models\MovimentoEstoque;
@@ -67,6 +68,11 @@ class Estoque
         if ($delta !== 0) {
             DB::update('UPDATE variante SET estoque = ? WHERE id = ?', [$novo, $v->id]);
             MovimentoEstoque::query()->create(['varianteId' => $v->id, 'delta' => $delta, 'motivo' => $tipo, 'usuarioId' => $usuarioId, 'observacao' => $observacao ?: null]);
+            $tamanho = DB::table('variante')->where('id', $v->id)->value('tamanho');
+            HistoricoDeAlteracoes::produtos(AreaAlteracao::Estoque, [[
+                'produtoId' => $v->produtoId, 'campos' => [['campo' => "Estoque (tam. {$tamanho})", 'de' => (string) $v->estoque, 'para' => (string) $novo]],
+                'detalhe' => ($tipo === MotivoEstoque::Entrada ? 'Entrada' : 'Ajuste').($observacao ? " · {$observacao}" : ''),
+            ]], $usuarioId);
         }
 
         return $v->produtoId;

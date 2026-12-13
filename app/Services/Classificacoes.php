@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\AreaAlteracao;
 use App\Enums\GrupoCategoria;
 use App\Exceptions\ErroNegocio;
 use App\Models\Categoria;
@@ -88,7 +89,10 @@ class Classificacoes
         $this->recusarFixa($m, 'sair do catálogo');
         [$coluna, $cuponsDe] = $m instanceof Marca ? ['marcaId', CupomMarca::class] : ['categoriaId', CupomCategoria::class];
         $pecas = DB::transaction(function () use ($m, $destino, $coluna, $cuponsDe) {
+            $mudam = Produto::query()->where($coluna, $m->id)->pluck('id');
             $pecas = Produto::query()->where($coluna, $m->id)->update([$coluna => $destino->id]);
+            $campo = ['campo' => $m instanceof Marca ? 'Marca' : 'Categoria', 'de' => $m->nome, 'para' => $destino->nome];
+            HistoricoDeAlteracoes::produtos(AreaAlteracao::Produto, $mudam->map(fn ($id) => ['produtoId' => $id, 'campos' => [$campo], 'detalhe' => "{$m->nome} saiu do catálogo"])->all(), auth()->id());
             $cupons = $cuponsDe::query()->where($coluna, $m->id)->pluck('cupomId');
             $cuponsDe::query()->insertOrIgnore($cupons->map(fn ($id) => ['cupomId' => $id, $coluna => $destino->id])->all());
             $this->avisarImportacao($m, $destino->nome);

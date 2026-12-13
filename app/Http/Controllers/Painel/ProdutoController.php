@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Painel;
 
 use App\Enums\AcaoEquipe;
+use App\Enums\AreaAlteracao;
 use App\Enums\MotivoEstoque;
 use App\Enums\OrigemPreco;
 use App\Enums\SituacaoItemPromocao;
@@ -21,6 +22,7 @@ use App\Services\Arquivos;
 use App\Services\Catalogo;
 use App\Services\Equipe;
 use App\Services\Estoque;
+use App\Services\HistoricoDeAlteracoes;
 use App\Services\HistoricoDePreco;
 use App\Services\Promocoes;
 use App\Support\Dinheiro;
@@ -265,12 +267,15 @@ class ProdutoController extends Controller
             $p->videos()->delete();
             $p->videos()->createMany(array_map(fn ($v, $ordem) => [...$v, 'ordem' => $ordem], $videos, array_keys($videos)));
             if ($gravaCusto) {
-                $custo === null ? Custo::query()->where('produtoId', $p->id)->delete() : Custo::query()->updateOrCreate(['produtoId' => $p->id], ['valor' => number_format($custo, 2, '.', '')]);
+                $custo === null ? Custo::query()->find($p->id)?->delete() : Custo::query()->updateOrCreate(['produtoId' => $p->id], ['valor' => number_format($custo, 2, '.', '')]);
             }
 
             return $p->id;
         });
         $this->arquivos->removerSemUso(array_values(array_diff($anteriores, $atuais)));
+        if ($antes) {
+            HistoricoDeAlteracoes::midia($antes, $antes->imagens->pluck('url')->all(), $imagens, $antes->videos->pluck('url')->all(), array_column($videos, 'url'));
+        }
         $this->catalogo->invalidar();
         $this->registrar($request->user(), $salvo, $dados, $precoAntes);
 
@@ -331,6 +336,7 @@ class ProdutoController extends Controller
         DB::transaction(function () use ($id, $tamanho, $d, $estoque, $request) {
             $v = Variante::query()->create(['produtoId' => $id, 'tamanho' => $tamanho, 'codigoInterno' => ($d['codigoInterno'] ?? null) ?: null, 'ean' => ($d['ean'] ?? null) ?: null, 'estoque' => (int) $d['estoque'], 'ordem' => Pecas::posicaoTamanho($tamanho)]);
             $estoque->registrarEstoqueInicial($v->id, (int) $d['estoque'], $request->user()->id);
+            $this->registrarTamanho($id, null, "{$tamanho} ({$d['estoque']} em estoque)");
         });
         $this->catalogo->invalidar();
 
@@ -347,9 +353,15 @@ class ProdutoController extends Controller
             $this->falhar('Este tamanho tem pedidos ou reserva. Zere o estoque em vez de remover.');
         }
         $v->delete();
+        $this->registrarTamanho($id, "{$v->tamanho} ({$v->estoque} em estoque)", null);
         $this->catalogo->invalidar();
 
         return back()->with('sucesso', "Tamanho {$v->tamanho} removido.");
+    }
+
+    private function registrarTamanho(int $produtoId, ?string $de, ?string $para): void
+    {
+        HistoricoDeAlteracoes::produtos(AreaAlteracao::Produto, [['produtoId' => $produtoId, 'campos' => [['campo' => 'Tamanho', 'de' => $de, 'para' => $para]]]], auth()->id());
     }
 
     /** Entrada soma; ajuste define a quantidade contada. Tudo fica no histórico (movimento_estoque). */

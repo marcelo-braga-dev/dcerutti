@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\AreaAlteracao;
 use App\Models\Configuracao;
+use App\Support\RotulosConfig;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -91,11 +93,13 @@ class Config
     /** @param array<string, mixed> $parcial */
     public function salvar(array $parcial): void
     {
+        $antes = $this->todas();
         foreach ($parcial as $chave => $valor) {
             // "Sem valor" (ex.: frete a combinar) é o JSON null: a coluna não aceita NULL do SQL.
             DB::table('configuracao')->updateOrInsert(['chave' => $chave], ['valor' => json_encode($valor, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)]);
         }
         $this->valores = null;
+        rescue(fn () => HistoricoDeAlteracoes::lote(AreaAlteracao::Config, RotulosConfig::diferencas($antes, $this->todas(), array_keys($parcial)), auth()->id()));
     }
 
     /** @return array{nome: string, slogan: string|null} */

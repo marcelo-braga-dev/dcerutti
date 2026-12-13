@@ -2,8 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\AreaAlteracao;
 use App\Enums\Estacao;
 use App\Enums\Genero;
+use App\Models\Concerns\ComHistorico;
+use App\Services\HistoricoDeAlteracoes;
+use App\Support\Dinheiro;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -14,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class Produto extends Modelo
 {
+    use ComHistorico;
+
     protected $table = 'produto';
 
     const CREATED_AT = 'criadoEm';
@@ -81,5 +87,40 @@ class Produto extends Modelo
     public function vitrines(): HasMany
     {
         return $this->hasMany(VitrinePeca::class, 'produtoId');
+    }
+
+    protected function areaDoHistorico(): AreaAlteracao
+    {
+        return AreaAlteracao::Produto;
+    }
+
+    protected function tituloDoHistorico(): string
+    {
+        return HistoricoDeAlteracoes::tituloDoProduto($this);
+    }
+
+    /** Preço mudado tem linha própria (App\Services\HistoricoDePreco): aqui ele só entra ao criar e ao excluir. @return array<string, string> */
+    protected function camposDoHistorico(): array
+    {
+        return [
+            'referencia' => 'Referência', 'nome' => 'Nome', 'marcaId' => 'Marca', 'categoriaId' => 'Categoria', 'subcategoria' => 'Subcategoria', 'genero' => 'Gênero', 'estacao' => 'Estação', 'cor' => 'Cor',
+            'composicao' => 'Composição', 'descricao' => 'Descrição', 'destaques' => 'Destaques', 'imperdivel' => 'Imperdível', 'ativo' => 'Ativo no catálogo', 'fornecedor' => 'Fornecedor',
+            ...($this->wasRecentlyCreated || ! $this->exists ? ['preco' => 'Preço de venda', 'precoCheio' => 'Preço cheio'] : []),
+        ];
+    }
+
+    protected function valorNoHistorico(string $campo, mixed $valor): ?string
+    {
+        return match ($campo) {
+            'marcaId' => Marca::query()->whereKey($valor)->value('nome'),
+            'categoriaId' => Categoria::query()->whereKey($valor)->value('nome'),
+            'preco', 'precoCheio' => Dinheiro::brl($valor),
+            default => HistoricoDeAlteracoes::texto($valor),
+        };
+    }
+
+    protected function produtoDoHistorico(): ?int
+    {
+        return $this->id;
     }
 }

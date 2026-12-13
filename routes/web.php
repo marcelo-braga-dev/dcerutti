@@ -29,6 +29,7 @@ use App\Http\Controllers\Painel\EmpresaController;
 use App\Http\Controllers\Painel\EnvioPecaController;
 use App\Http\Controllers\Painel\EquipeController;
 use App\Http\Controllers\Painel\FichaClienteController;
+use App\Http\Controllers\Painel\HistoricoController;
 use App\Http\Controllers\Painel\ImportacaoController;
 use App\Http\Controllers\Painel\InicioController as PainelInicio;
 use App\Http\Controllers\Painel\InteresseController;
@@ -315,6 +316,7 @@ Route::middleware(['auth', 'papel:gerente,gestor'])->group(function () {
     Route::post('/painel/{tipo}', [ClassificacaoController::class, 'store'])->whereIn('tipo', ['marcas', 'categorias']);
     Route::put('/painel/{tipo}/{id}', [ClassificacaoController::class, 'update'])->whereIn('tipo', ['marcas', 'categorias'])->whereNumber('id');
     Route::post('/painel/{tipo}/{id}/menu', [ClassificacaoController::class, 'menu'])->whereIn('tipo', ['marcas', 'categorias'])->whereNumber('id');
+    Route::get('/painel/historico', HistoricoController::class)->name('painel.historico');
     Route::get('/painel/promocoes', [PromocaoController::class, 'index'])->name('painel.promocoes');
     Route::get('/painel/promocoes/nova', [PromocaoController::class, 'create'])->name('painel.promocoes.nova');
     Route::post('/painel/promocoes/previa', [PromocaoController::class, 'previa']);

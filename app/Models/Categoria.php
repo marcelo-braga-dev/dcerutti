@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\AreaAlteracao;
 use App\Enums\GrupoCategoria;
+use App\Models\Concerns\ComHistorico;
+use App\Services\HistoricoDeAlteracoes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -10,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Categoria extends Modelo
 {
+    use ComHistorico;
+
     protected $table = 'categoria';
 
     public $timestamps = false;
@@ -41,5 +46,29 @@ class Categoria extends Modelo
     public function cupons(): HasMany
     {
         return $this->hasMany(CupomCategoria::class, 'categoriaId');
+    }
+
+    protected function areaDoHistorico(): AreaAlteracao
+    {
+        return AreaAlteracao::Classificacao;
+    }
+
+    protected function tituloDoHistorico(): string
+    {
+        return "Categoria {$this->nome}";
+    }
+
+    /** @return array<string, string> */
+    protected function camposDoHistorico(): array
+    {
+        return ['nome' => 'Nome', 'noMenu' => 'No menu da loja', 'grupo' => 'Grupo'];
+    }
+
+    protected function valorNoHistorico(string $campo, mixed $valor): ?string
+    {
+        return match ($campo) {
+            'grupo' => $valor->noMenu(),
+            default => HistoricoDeAlteracoes::texto($valor),
+        };
     }
 }

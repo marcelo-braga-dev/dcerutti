@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Produto;
 use App\Services\Arquivos;
 use App\Services\Catalogo;
+use App\Services\HistoricoDeAlteracoes;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,7 @@ class MidiaController extends Controller
             $atual->videos()->createMany(array_map(fn ($v, $ordem) => ['url' => $v['url'], 'capa' => $v['capa'] ?? null, 'ordem' => $ordem], array_values($videos), array_keys(array_values($videos))));
         });
         $arquivos->removerSemUso(array_values(array_diff($antes, $agora)));
+        HistoricoDeAlteracoes::midia($atual, $fotosAntes, $imagens, $atual->videos->pluck('url')->all(), array_values(array_column($videos, 'url')));
         $catalogo->invalidar();
 
         return back()->with('sucesso', 'Fotos e vídeos salvos.');

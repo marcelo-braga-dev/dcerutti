@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\AreaAlteracao;
 use App\Enums\OrigemPreco;
 use App\Models\HistoricoPreco;
+use App\Models\Promocao;
 use App\Support\Datas;
 use App\Support\Dinheiro;
 
@@ -36,6 +38,16 @@ class HistoricoDePreco
         foreach (array_chunk($linhas, 500) as $lote) {
             HistoricoPreco::query()->insert($lote);
         }
+        $detalhe = match ($origem) {
+            OrigemPreco::Promocao => 'Promoção '.Promocao::query()->whereKey($promocaoId)->value('nome'),
+            OrigemPreco::Reajuste => 'Reajuste '.Promocao::query()->whereKey($promocaoId)->value('nome'),
+            default => null,
+        };
+        // Produto novo já entra no histórico com o preço.
+        HistoricoDeAlteracoes::produtos(AreaAlteracao::Preco, array_map(fn ($l) => ['produtoId' => $l['produtoId'], 'detalhe' => $detalhe, 'campos' => array_values(array_filter([
+            $l['precoDe'] === $l['precoPara'] ? null : HistoricoDeAlteracoes::dinheiro('Preço de venda', $l['precoDe'], $l['precoPara']),
+            $l['precoCheioDe'] === $l['precoCheioPara'] ? null : HistoricoDeAlteracoes::dinheiro('Preço cheio', $l['precoCheioDe'], $l['precoCheioPara']),
+        ]))], array_values(array_filter($linhas, fn ($l) => $l['precoDe'] !== null))), $usuarioId);
     }
 
     /**

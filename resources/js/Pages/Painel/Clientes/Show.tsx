@@ -15,7 +15,7 @@ import { ETAPAS } from '@/lib/atendimento';
 import { BuscarEEnviarPeca } from '@/Components/painel/EnviarPeca';
 
 type Props = {
-  cliente: ClienteForm; vendedor: { id: string; nome: string } | null; totalComprado: number; hoje: string;
+  cliente: ClienteForm & { foto: string | null }; vendedor: { id: string; nome: string } | null; totalComprado: number; hoje: string;
   pedidos: { id: string; codigo: string; tipo: 'compra' | 'condicional'; status: 'pendente' | 'confirmado' | 'cancelado'; total: number }[];
   vendas: { id: string; valor: number; data: string; observacao: string | null }[];
   sugestoes: { id: string; codigo: string; titulo: string; status: string; validaAte: string; enviadaEm: string | null; criadaEm: string; pecas: number; quer: number }[];
@@ -45,7 +45,7 @@ export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje
     <PainelLayout titulo={c.nome}>
       <Head title={c.nome} />
       <Link href="/painel/clientes" variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Clientes</Link>
-      <CabecalhoPagina sobre="Ficha do cliente" titulo={c.nome} acoes={<>
+      <CabecalhoPagina sobre="Ficha do cliente" titulo={c.nome} foto={c.foto} acoes={<>
         {c.telefone && <Button variant="outlined" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
         <Button variant="outlined" href={`/painel/condicional/nova?cliente=${c.id}`}>Sugerir peças</Button>
         <Button variant="contained" color="success" href={`/painel/pedidos/novo?cliente=${c.id}`}>Montar pedido</Button>

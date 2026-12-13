@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Models\Variante;
 use App\Queries\Cupons;
 use App\Queries\Loja;
+use App\Services\Arquivos;
 use App\Services\Catalogo;
 use App\Services\Config;
 use App\Services\LoginGoogle;
@@ -314,7 +315,7 @@ class MinhaContaController extends Controller
      * LGPD, exclusão: apaga o acesso e anonimiza a ficha e os pedidos (os valores ficam, sem identificar a pessoa). Com
      * pedido em aberto ou cobrança online aberta, recusa.
      */
-    public function excluir(Request $request, Navegacao $navegacao): RedirectResponse
+    public function excluir(Request $request, Navegacao $navegacao, Arquivos $arquivos): RedirectResponse
     {
         $u = $request->user();
         $c = Cliente::query()->where('userId', $u->id)->first(['id']);
@@ -342,6 +343,7 @@ class MinhaContaController extends Controller
             }
             $u->delete(); // sessões e credencial saem em cascata
         });
+        $arquivos->apagarFotoPerfil($u->image);
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

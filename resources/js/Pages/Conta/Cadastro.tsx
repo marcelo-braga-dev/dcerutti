@@ -1,11 +1,11 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, Link, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Checkbox, FormControlLabel, FormHelperText, Link, Stack, TextField, Typography } from '@mui/material';
 import { Check } from '@mui/icons-material';
 import { BotaoGoogle } from '@/Components/conta/Google';
 import ContaLayout from '@/Layouts/ContaLayout';
 import { formatarTelefone } from '@/lib/telefone';
 
-type Props = { convite: { id: string; nome: string } | null; vendedores: { id: string; nome: string }[]; volta: string | null; google: { ligado: boolean; identidade: { nome: string; email: string } | null } };
+type Props = { convite: { id: string; nome: string } | null; vendedores: { id: string; nome: string }[]; volta: string | null; google: { ligado: boolean; identidade: { nome: string; email: string; foto: string | null } | null } };
 
 const rotulo = { fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'secondary.main' } as const;
 
@@ -13,7 +13,7 @@ const rotulo = { fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.14em', 
 export default function Cadastro({ convite, volta, google }: Props) {
   const g = google.identidade;
   // Cadastro mínimo (docs/31): nome, WhatsApp, e-mail e senha. Endereço, CPF e ofertas ela completa depois em Minha conta.
-  const form = useForm({ google: !!g, nome: g?.nome ?? '', telefone: '', email: g?.email ?? '', senha: '', vendedorId: convite?.id ?? '', aceite: false, volta: volta ?? '' });
+  const form = useForm({ google: !!g, nome: g?.nome ?? '', telefone: '', email: g?.email ?? '', senha: '', vendedorId: convite?.id ?? '', aceite: true, volta: volta ?? '' });
   const erros = form.errors as Record<string, string>;
   return (
     <ContaLayout>
@@ -32,6 +32,12 @@ export default function Cadastro({ convite, volta, google }: Props) {
         ))}
       </Stack>
       {erros.erro && <Alert severity="error" sx={{ mb: 2 }}>{erros.erro}</Alert>}
+      {g && (
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2.5 }}>
+          <Avatar src={g.foto ?? undefined} alt="" slotProps={{ img: { referrerPolicy: 'no-referrer' } }} sx={{ width: 52, height: 52, bgcolor: 'secondary.main' }}>{g.nome[0]?.toUpperCase()}</Avatar>
+          <Box><Typography sx={{ fontWeight: 600 }}>{g.nome}</Typography><Typography variant="body2" color="text.secondary">Nome, e-mail{g.foto ? ' e foto' : ''} da sua conta Google.</Typography></Box>
+        </Stack>
+      )}
       {google.ligado && (!g || erros.erro) && <BotaoGoogle volta={volta} convite={convite?.id} divisor="ou preencha os dados" />}
       <Box component="form" noValidate onSubmit={e => {
         e.preventDefault();

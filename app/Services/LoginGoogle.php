@@ -38,7 +38,7 @@ class LoginGoogle
 
     private const VALIDADE_MIN = 15;
 
-    public function __construct(private Config $config) {}
+    public function __construct(private Config $config, private Arquivos $arquivos) {}
 
     public function clientId(): string
     {
@@ -117,7 +117,7 @@ class LoginGoogle
      * Confere a volta do Google e troca o código pela identidade da pessoa.
      *
      * @param  array<string, mixed>|null  $ida
-     * @return array{sub: string, email: string, nome: string}
+     * @return array{sub: string, email: string, nome: string, foto: ?string}
      */
     public function identidade(Request $request, ?array $ida): array
     {
@@ -154,7 +154,7 @@ class LoginGoogle
             throw new ErroNegocio('O e-mail desta conta Google ainda não foi confirmado. Confirme no Google ou entre com e-mail e senha.');
         }
 
-        return ['sub' => (string) $dados['sub'], 'email' => mb_strtolower(trim((string) $dados['email'])), 'nome' => Str::limit(trim((string) ($dados['name'] ?? '')), 120, '')];
+        return ['sub' => (string) $dados['sub'], 'email' => mb_strtolower(trim((string) $dados['email'])), 'nome' => Str::limit(trim((string) ($dados['name'] ?? '')), 120, ''), 'foto' => self::enderecoDaFoto($dados['picture'] ?? null)];
     }
 
     /** Pessoa já ligada a esta conta Google. */
@@ -163,13 +163,13 @@ class LoginGoogle
         return Account::query()->where('providerId', self::PROVEDOR)->where('accountId', $sub)->with('user')->first()?->user;
     }
 
-    /** @param array{sub: string, email: string, nome: string} $identidade */
+    /** @param array{sub: string, email: string, nome: string, foto: ?string} $identidade */
     public function guardarPendente(Request $request, array $identidade): void
     {
         $request->session()->put(self::SESSAO_PENDENTE, [...$identidade, 'em' => now()->getTimestamp()]);
     }
 
-    /** @return array{sub: string, email: string, nome: string, em: int}|null */
+    /** @return array{sub: string, email: string, nome: string, foto: ?string, em: int}|null */
     public function pendente(Request $request): ?array
     {
         $p = $request->session()->get(self::SESSAO_PENDENTE);
@@ -197,6 +197,23 @@ class LoginGoogle
     {
         Account::query()->updateOrCreate(['userId' => $u->id, 'providerId' => self::PROVEDOR], ['accountId' => $sub]);
         $u->forceFill(['emailVerified' => true])->saveQuietly();
+    }
+
+    /**
+     * Copia a foto do Google para os arquivos da loja (400 × 400), no cadastro. Sem foto, ou se a cópia falhar, a conta
+     * segue com a inicial do nome: a foto nunca impede o cadastro.
+     */
+    public function copiarFoto(User $u, ?string $endereco): void
+    {
+        if (! $endereco || $u->image) {
+            return;
+        }
+        rescue(function () use ($u, $endereco) {
+            $r = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->get($endereco);
+            if ($r->successful()) {
+                $u->update(['image' => $this->arquivos->salvarFotoPerfil($u->id, $r->body())]);
+            }
+        });
     }
 
     /** @return array{disponivel: bool, ligado: bool, temSenha: bool} Para a tela da própria pessoa. */
@@ -248,6 +265,16 @@ class LoginGoogle
             && ! empty($d['sub']);
 
         return $ok ? $d : null;
+    }
+
+    /** Só endereços de foto do próprio Google (o servidor vai buscar), no tamanho que a loja usa. */
+    private static function enderecoDaFoto(mixed $url): ?string
+    {
+        if (! is_string($url) || ! preg_match('#^https://[a-z0-9-]+\.googleusercontent\.com/[^\s@\\\\]+$#i', $url)) {
+            return null;
+        }
+
+        return preg_replace('/=s\d+(-c)?$/', '=s400-c', $url);
     }
 
     private function http(): PendingRequest

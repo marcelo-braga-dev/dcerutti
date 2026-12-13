@@ -56,7 +56,7 @@ export default function ConfigLoginGoogle({ cfg, segredoFinal, segredoIlegivel, 
           <TextField name="segredo" label="Chave secreta do cliente" type="password" value={d.segredo} onChange={x => form.setData('segredo', x.target.value.trim())} error={!!e.segredo} autoComplete="new-password"
             helperText={e.segredo ?? (segredoFinal ? `Em uso: ${segredoFinal}. Deixe em branco para manter.` : 'Fica criptografada no servidor e não aparece de novo aqui.')} />
           {marcar('ligado', 'Login com Google ligado', 'Desligado, o botão some e quem usa o Google precisa entrar com a senha.')}
-          {marcar('cadastro', 'Clientes novas podem criar conta pelo Google', 'Nome e e-mail vêm do Google; a cliente informa só o WhatsApp e aceita a política de privacidade.')}
+          {marcar('cadastro', 'Clientes novas podem criar conta pelo Google', 'Nome, e-mail e foto vêm do Google; a cliente informa só o WhatsApp e aceita a política de privacidade.')}
           {marcar('equipe', 'A equipe também pode entrar pelo Google', 'Vale para vendedores, gerentes e gestores. Quem tiver acesso ao Google da pessoa entra no painel: peça a verificação em duas etapas.')}
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
             <Button type="submit" variant="contained" loading={form.processing}>Salvar</Button>

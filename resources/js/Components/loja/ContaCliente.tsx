@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import { Box, Button, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Button, Stack, Typography } from '@mui/material';
 import { WhatsApp } from '@mui/icons-material';
 import LojaLayout from '@/Layouts/LojaLayout';
 import { EtiquetaStatus, EtiquetaTipo } from '@/Components/ui/Basicos';
@@ -39,9 +39,7 @@ export function ContaCliente({ conta, titulo, children }: { conta: ResumoConta; 
       <Box sx={{ pt: { xs: 2, sm: 4 }, maxWidth: 1152, mx: 'auto' }}>
         <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2 }}>
           <Stack direction="row" spacing={2} sx={{ minWidth: 0, alignItems: 'center' }}>
-            <Box aria-hidden sx={{ width: { xs: 56, sm: 64 }, height: { xs: 56, sm: 64 }, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: '50%', bgcolor: 'marca.marrom-950', fontSize: 24 }}>
-              <Box component="span" sx={{ color: 'marca.creme' }}>{primeiro[0]}</Box>
-            </Box>
+            <Avatar src={usuario?.foto ?? undefined} alt="" sx={{ width: { xs: 56, sm: 64 }, height: { xs: 56, sm: 64 }, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 24 }}>{primeiro[0]}</Avatar>
             <Box sx={{ minWidth: 0 }}>
               <Typography sx={{ fontSize: '0.66rem', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'secondary.main' }}>Minha conta</Typography>
               <Typography component="h1" noWrap sx={{ ...estiloTitulo, fontSize: { xs: '1.875rem', sm: '2.25rem' }, lineHeight: 1.2 }}>Olá, {primeiro}</Typography>

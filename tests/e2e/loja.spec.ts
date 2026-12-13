@@ -81,6 +81,7 @@ test.describe('acesso', () => {
     await page.fill('input[name=telefone]', '49999990000');
     await page.fill('input[name=email]', 'cliente@dcerutti.local');
     await page.fill('input[name=senha]', 'senha-teste-1');
+    await page.locator('input[name=aceite]').uncheck(); // já vem marcado
     await page.getByRole('button', { name: 'Criar conta' }).click();
     await expect(page.getByText(/aceite a política/)).toBeVisible();
     // Depois de um erro a senha volta vazia (nunca é devolvida ao navegador): digita de novo.

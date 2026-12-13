@@ -6,14 +6,17 @@ import { Alert, Avatar, Box, Button, Chip, IconButton, Stack, Typography, type C
 import { AddCircle, WhatsApp } from '@mui/icons-material';
 
 /** Título da página com rótulo acima e ações à direita (src/components/ui/basicos.tsx). */
-export function CabecalhoPagina({ sobre, titulo, acoes, children }: { sobre?: string; titulo: string; acoes?: ReactNode; children?: ReactNode }) {
+export function CabecalhoPagina({ sobre, titulo, foto, acoes, children }: { sobre?: string; titulo: string; foto?: string | null; acoes?: ReactNode; children?: ReactNode }) {
   return (
     <Stack direction="row" sx={{ flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: 3 }}>
-      <Box>
-        {sobre && <Typography variant="overline" color="secondary" sx={{ lineHeight: 1.5, display: 'block' }}>{sobre}</Typography>}
-        <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 26, sm: 32 } }}>{titulo}</Typography>
-        {children && <Typography color="text.secondary" sx={{ mt: 1 }}>{children}</Typography>}
-      </Box>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 2, minWidth: 0 }}>
+        {foto && <Avatar src={foto} alt="" sx={{ width: 56, height: 56 }} />}
+        <Box>
+          {sobre && <Typography variant="overline" color="secondary" sx={{ lineHeight: 1.5, display: 'block' }}>{sobre}</Typography>}
+          <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 26, sm: 32 } }}>{titulo}</Typography>
+          {children && <Typography color="text.secondary" sx={{ mt: 1 }}>{children}</Typography>}
+        </Box>
+      </Stack>
       {acoes && <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>{acoes}</Stack>}
     </Stack>
   );

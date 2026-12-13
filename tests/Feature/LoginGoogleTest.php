@@ -12,8 +12,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Enviado;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Imagick;
+use ImagickPixel;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MundoDeTeste;
@@ -127,7 +130,7 @@ class LoginGoogleTest extends TestCase
     {
         $this->entrarPeloGoogle('nova@exemplo.com', ida: '/entrar/google?volta=/sacola&v='.$this->vendedora->id)
             ->assertRedirect('/cadastro?'.http_build_query(['google' => 1, 'v' => $this->vendedora->id, 'volta' => '/sacola']));
-        $this->get('/cadastro?google=1')->assertInertia(fn (AssertableInertia $p) => $p->where('google.identidade', ['nome' => 'Maria do Google', 'email' => 'nova@exemplo.com']));
+        $this->get('/cadastro?google=1')->assertInertia(fn (AssertableInertia $p) => $p->where('google.identidade', ['nome' => 'Maria do Google', 'email' => 'nova@exemplo.com', 'foto' => null]));
 
         // O e-mail do formulário não vale: só o confirmado pelo Google.
         $dados = ['google' => true, 'nome' => 'Maria Nova', 'telefone' => '(49) 99999-1234', 'email' => 'gestor@exemplo.com', 'vendedorId' => $this->vendedora->id, 'volta' => '/sacola'];
@@ -148,6 +151,53 @@ class LoginGoogleTest extends TestCase
         $this->post('/entrar', ['email' => 'nova@exemplo.com', 'senha' => 'senha-nova-1'])->assertRedirect('/');
         $this->delete('/conta/google')->assertSessionHasNoErrors();
         $this->assertFalse($this->temGoogle($u));
+    }
+
+    public function test_foto_do_google_e_copiada_no_cadastro_e_sai_com_a_conta(): void
+    {
+        $pasta = storage_path('framework/testing/arquivos');
+        File::deleteDirectory($pasta);
+        config(['services.arquivos.dir' => $pasta]);
+        $img = new Imagick;
+        $img->newImage(96, 96, new ImagickPixel('#6d402a'));
+        $img->setImageFormat('png');
+        Http::fake(['lh3.googleusercontent.com/*' => Http::response($img->getImageBlob())]);
+
+        $this->entrarPeloGoogle('foto@exemplo.com', muda: ['picture' => 'https://lh3.googleusercontent.com/a/abc=s96-c']);
+        $this->concluirCadastro();
+
+        $u = User::query()->where('email', 'foto@exemplo.com')->sole();
+        $this->assertStringStartsWith('/arquivos/perfis/', (string) $u->image);
+        $this->assertCount(1, File::files("{$pasta}/perfis"));
+        Http::assertSent(fn (Enviado $r) => $r->url() === 'https://lh3.googleusercontent.com/a/abc=s400-c');
+        $ficha = Cliente::query()->where('userId', $u->id)->value('id');
+        $this->actingAs($this->gestora)->get("/painel/clientes/{$ficha}")->assertInertia(fn (AssertableInertia $p) => $p->where('cliente.foto', $u->image));
+
+        $this->actingAs($u)->delete('/minha-conta')->assertRedirect('/entrar');
+        $this->assertCount(0, File::files("{$pasta}/perfis"));
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function fotosQueNaoEntram(): array
+    {
+        return ['outro servidor' => ['http://169.254.169.254/latest'], 'domínio parecido' => ['https://googleusercontent.com.golpe.com/a'], 'foto fora do ar' => ['https://lh3.googleusercontent.com/a/abc']];
+    }
+
+    #[DataProvider('fotosQueNaoEntram')]
+    public function test_foto_invalida_ou_fora_do_ar_nao_impede_o_cadastro(string $foto): void
+    {
+        Http::fake(['lh3.googleusercontent.com/*' => Http::failedConnection()]);
+
+        $this->entrarPeloGoogle('foto@exemplo.com', muda: ['picture' => $foto]);
+        $this->concluirCadastro();
+
+        $this->assertNull(User::query()->where('email', 'foto@exemplo.com')->sole()->image);
+        Http::assertNotSent(fn (Enviado $r) => str_contains($r->url(), '169.254') || str_contains($r->url(), 'golpe'));
+    }
+
+    private function concluirCadastro(): void
+    {
+        $this->post('/cadastro', ['google' => true, 'nome' => 'Maria Foto', 'telefone' => '(49) 99999-1234', 'aceite' => true])->assertSessionHasNoErrors()->assertRedirect('/');
     }
 
     public function test_cadastro_pelo_google_sem_identidade_na_sessao_e_recusado(): void

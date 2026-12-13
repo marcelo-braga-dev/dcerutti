@@ -41,8 +41,8 @@ class CadastroController extends Controller
             // Cadastro mínimo (docs/31): sem escolher vendedora; vale o convite ou a padrão da loja.
             'vendedores' => [],
             'volta' => Url::caminhoInterno($request->query('volta')),
-            // Cadastro pelo Google: nome e e-mail vêm de lá e não há senha.
-            'google' => ['ligado' => $google->aceitaCadastro(), 'identidade' => $identidade ? ['nome' => $identidade['nome'], 'email' => $identidade['email']] : null],
+            // Cadastro pelo Google: nome, e-mail e foto vêm de lá e não há senha.
+            'google' => ['ligado' => $google->aceitaCadastro(), 'identidade' => $identidade ? ['nome' => $identidade['nome'], 'email' => $identidade['email'], 'foto' => $identidade['foto']] : null],
         ]);
     }
 
@@ -111,6 +111,9 @@ class CadastroController extends Controller
         $rodizio->registrar($cliente->vendedorId, $motivo, 'cadastro', $cliente->nome, $cliente->id);
         // D-28: quem atende fica sabendo da cliente nova.
         defer(fn () => $notificacoes->notificar(Notificacoes::responsaveis($cliente->vendedorId), TipoNotificacao::ClienteNova, "Cliente nova: {$cliente->nome}", "Criou a conta pela loja · {$cliente->telefone}".($motivo === 'rodizio' ? ' · veio pelo rodízio' : ''), "/painel/clientes/{$cliente->id}"));
+        if ($identidade) {
+            $google->copiarFoto($cliente->user, $identidade['foto']);
+        }
         $google->esquecerPendente($request);
         Auth::loginUsingId($cliente->userId);
         $request->session()->regenerate();

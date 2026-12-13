@@ -65,7 +65,7 @@ class FichaClienteController extends Controller
     {
         /** @var User $u */
         $u = $request->user();
-        $c = $this->daEquipe($request, $id)->load('user:id,email');
+        $c = $this->daEquipe($request, $id)->load('user:id,email,image');
         $pedidos = Pedido::query()->where('clienteId', $c->id)->orderByDesc('criadoEm')->limit(20)->get(['id', 'codigo', 'tipo', 'status', 'total']);
         $vendas = Venda::query()->where('clienteId', $c->id)->orderByDesc('data')->limit(20)->get(['id', 'valor', 'data', 'observacao']);
         $sugestoes = Escopo::vendedor(Sugestao::query(), $u)->where('clienteId', $c->id)->with('itens:id,sugestaoId,escolha')->orderByDesc('criadaEm')->limit(20)->get();
@@ -75,7 +75,7 @@ class FichaClienteController extends Controller
         return Inertia::render('Painel/Clientes/Show', [
             'cliente' => [
                 'id' => $c->id, 'nome' => $c->nome, 'telefone' => $c->telefone, 'cpf' => $c->cpf, 'email' => $c->email, 'endereco' => $c->endereco, 'cidade' => $c->cidade, 'cep' => $c->cep,
-                'preferencias' => $c->preferencias, 'instagram' => $c->instagram, 'vendedorId' => $c->vendedorId, 'temAcesso' => (bool) $c->userId,
+                'preferencias' => $c->preferencias, 'instagram' => $c->instagram, 'vendedorId' => $c->vendedorId, 'temAcesso' => (bool) $c->userId, 'foto' => $c->user?->image,
                 'aceitaOfertasEm' => $c->aceitaOfertasEm?->toIso8601String(), 'descadastradaEm' => $c->descadastradaEm?->toIso8601String(),
             ],
             'vendedor' => $vendedor ? ['id' => $vendedor->id, 'nome' => $vendedor->name] : null,

@@ -84,7 +84,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos }: { d
       <Head title="Editar página inicial" />
       <Box data-editor-ui sx={{ position: 'sticky', top: 0, zIndex: 1300, bgcolor: 'marca.marrom-950', color: 'marca.creme', boxShadow: 6 }}>
         <Stack direction="row" useFlexGap sx={{ maxWidth: 1440, mx: 'auto', px: { xs: 1.5, sm: 3 }, minHeight: 64, py: 1, flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1 }}>
-          <Button href="/painel" startIcon={<ArrowBack />} sx={{ ...claro, bgcolor: 'rgba(246,242,236,.1)' }}>Painel</Button>
+          <Button href="/painel/identidade" startIcon={<ArrowBack />} sx={{ ...claro, bgcolor: 'rgba(246,242,236,.1)' }}>Identidade visual</Button>
           <Box sx={{ minWidth: 0, mr: 'auto' }}>
             <Typography sx={{ fontSize: 14, fontWeight: 600 }}>Editando a página inicial</Typography>
             <Typography sx={{ fontSize: 12, color: 'marca.areia', display: { xs: 'none', xl: 'block' } }}>Clique nos textos marcados para editar · Link muda o destino · {'{cidade}'}, {'{frete}'}, {'{parcelas}'} e {'{modelos}'} viram os dados da loja</Typography>

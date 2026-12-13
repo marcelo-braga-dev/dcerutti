@@ -112,7 +112,6 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           { href: '/painel/produtos/importar', rotulo: 'Importar planilha' },
           { href: '/painel/marcas-e-categorias', rotulo: 'Marcas e categorias' },
           { href: '/painel/promocoes', rotulo: 'Promoções e reajustes' },
-          { href: '/editar/inicio', rotulo: 'Editar página inicial' },
         ]),
         grupo('equipe', 'Equipe', 'equipe', [
           { href: '/painel/vendedores', rotulo: 'Pessoas da equipe' },

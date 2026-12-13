@@ -111,9 +111,9 @@ Pedido: menu lateral com submenus, mais prático. Substitui a decisão D-35 (ite
 | Atendimento | Fila de hoje, Todos os atendimentos, Novo atendimento, Respostas prontas |
 | Clientes | Clientes (Meus clientes), Cadastrar cliente, Interesse na loja |
 | Divulgação | Sugestões, Nova sugestão, Vitrines, Cupons, Campanhas* |
-| Catálogo* | Produtos e estoque, Cadastrar produto, Importar planilha, Editar página inicial |
+| Catálogo* | Produtos e estoque, Cadastrar produto, Importar planilha |
 | Equipe* | Vendedores, Novo vendedor, Acompanhamento, Atendimento da equipe, Números de WhatsApp |
-| Configurações* | Geral, Pagamento online, Identidade visual |
+| Configurações* | Geral, Pagamento online, Identidade visual (com o botão Editar página inicial) |
 | Como usar | direto |
 
 \* só o gestor. Definição em `resources/js/lib/menu-painel.ts`; teste em `tests/e2e/menu.spec.ts`.

@@ -191,7 +191,7 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
               {[
                 { href: '/painel/configuracoes/pagamento', t: 'Pagamento online', d: 'Mercado Pago, Pix e cartão', i: <CreditCardOutlined /> },
                 { href: '/painel/configuracoes/google', t: 'Login com Google', d: 'Entrar sem senha, credenciais', i: <LoginOutlined /> },
-                { href: '/painel/identidade', t: 'Identidade visual', d: 'Logo, cores e nome da loja', i: <PaletteOutlined /> },
+                { href: '/painel/identidade', t: 'Identidade visual', d: 'Logo, cores e página inicial', i: <PaletteOutlined /> },
                 { href: '/painel/configuracoes/empresa', t: 'Empresa e políticas', d: 'CNPJ, trocas e termos', i: <BadgeOutlined /> },
                 { href: '/painel/rodizio', t: 'Rodízio de clientes', d: 'Quem recebe as clientes novas', i: <SyncAltOutlined /> },
                 { href: '/painel/vendedores', t: 'Vendedores', d: 'Equipe e metas', i: <GroupsOutlined /> },

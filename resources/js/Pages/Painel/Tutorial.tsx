@@ -107,7 +107,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     },
     catalogo && {
       id: 'produtos', titulo: 'Produtos e estoque', resumo: 'É o catálogo da loja: as peças, os preços, as fotos e o estoque de cada tamanho. O que estiver aqui e ativo aparece para as clientes.', soGestor: gestor,
-      onde: [['Menu lateral', 'Catálogo', `Produtos e estoque · Importar planilha · Marcas e categorias · Promoções e reajustes${gestor ? ' · Editar página inicial' : ''}`]],
+      onde: [['Menu lateral', 'Catálogo', `Produtos e estoque · Importar planilha · Marcas e categorias · Promoções e reajustes`]],
       passos: [
         'Cadastre ou edite peças: fotos, vídeos, preço, tamanhos e estoque.',
         'Em “Importar planilha” (menu Catálogo), envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
@@ -137,7 +137,7 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
     gestor && {
       id: 'configuracoes', titulo: 'Configurações', resumo: 'Reúne as regras e a aparência da loja: frete, prazos, pagamento online, cores, logo e os textos da página inicial. Mexa só quando precisar mudar algo da loja toda.', soGestor: true,
       onde: [['Menu lateral', 'Configurações', 'Geral · Pagamento online · Login com Google · Identidade visual · Empresa e políticas']],
-      passos: ['Frete, prazos, condicional, atendimento e vitrines.', 'Pagamento online (Mercado Pago), cores e logo da loja, e textos da página inicial.'],
+      passos: ['Frete, prazos, condicional, atendimento e vitrines.', 'Pagamento online (Mercado Pago).', 'Em “Identidade visual”, mude cores e logo. O botão “Editar página inicial”, no alto dela, abre os textos, as fotos e os links da página inicial.'],
       links: [{ href: '/painel/configuracoes', rotulo: 'Configurações' }],
     },
   ];

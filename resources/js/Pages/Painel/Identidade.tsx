@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Stack, TextField, Typography } from '@mui/material';
+import { EditOutlined, OpenInNew, WebOutlined } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina } from '@/Components/ui/Basicos';
+import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 import { brl } from '@/lib/dinheiro';
 import { CORES, CORES_PADRAO, contraste, coresDe, LOGO_CLARA_PADRAO, LOGO_PADRAO, lerCor, PARES_CONTRASTE, type Identidade, type Token } from '@/lib/identidade';
 
@@ -58,7 +60,8 @@ export default function EditorIdentidade({ inicial, padrao }: { inicial: Identid
   return (
     <PainelLayout>
       <Head title="Identidade visual" />
-      <CabecalhoPagina sobre="Loja" titulo="Identidade visual">Cores, logos e favicon da loja, do painel e do caixa. Veja na prévia antes de salvar.</CabecalhoPagina>
+      <CabecalhoPagina sobre="Loja" titulo="Identidade visual">A página inicial, o nome, as cores e as logos da loja.</CabecalhoPagina>
+      <PaginaInicialDaLoja naoSalvo={mudou} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xl: 'minmax(0,1fr) 460px' }, gap: 3, alignItems: 'start', pb: 12 }}>
         <Stack spacing={3} sx={{ minWidth: 0 }}>
           <Bloco titulo="Nome da loja" sub="Aparece nos títulos das páginas, nas mensagens do WhatsApp, nos e-mails, no rodapé e no cartão do pedido.">
@@ -119,6 +122,29 @@ export default function EditorIdentidade({ inicial, padrao }: { inicial: Identid
         </Stack>
       </Box>
     </PainelLayout>
+  );
+}
+
+/** A página inicial tem editor próprio, em tela cheia: aqui fica a entrada dele. */
+function PaginaInicialDaLoja({ naoSalvo }: { naoSalvo: boolean }) {
+  const editar = async () => {
+    if (naoSalvo && !(await pedirConfirmacao({ titulo: 'Sair sem salvar?', texto: 'As mudanças de nome, cores ou logos desta página ainda não foram salvas e serão perdidas.', acao: 'Sair sem salvar' }))) return;
+    router.visit('/editar/inicio');
+  };
+  return (
+    <Card component="section" aria-labelledby="titulo-pagina-inicial" variant="outlined" sx={{ p: { xs: 2.5, sm: 3 }, mb: 3, display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, gap: { xs: 2, md: 3 } }}>
+      <Stack direction="row" sx={{ gap: 2, flex: 1, minWidth: 0 }}>
+        <Box aria-hidden sx={{ width: 48, height: 48, flexShrink: 0, display: 'grid', placeItems: 'center', borderRadius: 3, bgcolor: 'marca.bege', color: 'marca.marrom-950' }}><WebOutlined /></Box>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography id="titulo-pagina-inicial" component="h2" variant="h6">Página inicial da loja</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Mude os textos, as fotos e os links, e escolha quais seções aparecem. Abre em tela cheia, do jeito que a cliente vê.</Typography>
+        </Box>
+      </Stack>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.25, flexShrink: 0 }}>
+        <Button component="a" href="/" target="_blank" rel="noopener" variant="outlined" endIcon={<OpenInNew />}>Ver no site</Button>
+        <Button variant="contained" startIcon={<EditOutlined />} onClick={editar}>Editar página inicial</Button>
+      </Stack>
+    </Card>
   );
 }
 

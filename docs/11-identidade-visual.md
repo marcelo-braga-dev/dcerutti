@@ -77,7 +77,7 @@ As fontes são carregadas por `next/font/google` em `src/app/layout.tsx`, expost
 
 ### Editor visual da página inicial
 
-Em **Painel → Configurações › Página inicial** (`/editar/inicio`, só o gestor) a home aparece como na loja, com uma barra fixa no topo. É edição visual (inline): o gestor muda o conteúdo da página que já existe, sem mexer no layout.
+Em **Painel → Configurações › Identidade visual**, botão **Editar página inicial** (`/editar/inicio`, só o gestor), a home aparece como na loja, com uma barra fixa no topo. É edição visual (inline): o gestor muda o conteúdo da página que já existe, sem mexer no layout.
 
 - **Textos:** cada texto editável tem um contorno tracejado; clique e digite (uma linha, Enter confirma; colar traz só o texto). Texto apagado volta ao de fábrica. Nos textos, `{cidade}`, `{frete}` e `{parcelas}` viram os dados de Configurações.
 - **Fotos do banner** (Feminino, Masculino, Novidades): "Trocar foto" envia uma foto (reduzida no navegador para caber no limite de 2 MB e gravada em WebP de até 2000 px em `armazenamento/paginas/`); "Usar foto automática" volta à foto tirada das peças.

@@ -7,6 +7,7 @@ use App\Services\Manutencao;
 use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pagamentos\Modo;
 use App\Services\Promocoes;
+use App\Services\WhatsApp\Conexoes;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -44,6 +45,20 @@ Artisan::command('promocoes:agenda', function (Promocoes $promocoes) {
 })->purpose('Liga e encerra as promoções agendadas');
 
 Schedule::command('promocoes:agenda')->everyMinute()->withoutOverlapping();
+
+/** WhatsApp (docs/33): a conexão de cada número, todo minuto; mensagens que os avisos não trouxeram, a cada 5 minutos. */
+Artisan::command('whatsapp:conferir {--mensagens : Também busca mensagens que faltaram}', function (Conexoes $conexoes) {
+    if (! config('services.whatsapp.url')) {
+        return;
+    }
+    $this->info('Conectados: '.$conexoes->conferir());
+    if ($this->option('mensagens')) {
+        $this->info('Mensagens recuperadas: '.$conexoes->conferirMensagens());
+    }
+})->purpose('Confere os números de WhatsApp e recupera mensagens que faltaram');
+
+Schedule::command('whatsapp:conferir')->everyMinute()->withoutOverlapping(10);
+Schedule::command('whatsapp:conferir --mensagens')->everyFiveMinutes()->withoutOverlapping(10);
 
 /** Importa a planilha de estoque (.xlsx do sistema da loja), o mesmo que Produtos → Importar estoque (docs/25). */
 Artisan::command('estoque:importar {arquivo} {--confirmar : Grava (sem isto, só mostra o que faria)}', function (ImportacaoEstoque $imp, Config $config) {

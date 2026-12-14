@@ -15,7 +15,7 @@ class RotulosConfig
         'whatsappLoja' => 'WhatsApp da loja', 'cepsCondicional' => 'CEPs do condicional', 'cidadeCondicional' => 'Cidade do condicional', 'frete' => 'Frete', 'parcelas' => 'Parcelas na loja',
         'diasExpiracao' => 'Validade do pedido', 'catalogoPublico' => 'Catálogo público', 'vendedorPadraoId' => 'Vendedor padrão', 'rodizio' => 'Rodízio de clientes', 'cupons' => 'Cupons',
         'proximaCompra' => 'Cupom de próxima compra', 'historico' => 'Navegação das clientes', 'atendimento' => 'Atendimento', 'vitrines' => 'Vitrines', 'instagramLoja' => 'Instagram', 'caixa' => 'Caixa da loja',
-        'identidade' => 'Identidade visual', 'inicio' => 'Página inicial', 'empresa' => 'Empresa', 'politicas' => 'Políticas', 'loginGoogle' => 'Login com Google', 'pagamentoOnline' => 'Pagamento online',
+        'identidade' => 'Identidade visual', 'inicio' => 'Página inicial', 'empresa' => 'Empresa', 'politicas' => 'Políticas', 'loginGoogle' => 'Login com Google', 'pagamentoOnline' => 'Pagamento online', 'whatsapp' => 'Conversas do WhatsApp',
     ];
 
     private const CAMPOS = [
@@ -28,6 +28,9 @@ class RotulosConfig
         'logoClara' => 'Logo para fundo escuro', 'favicon' => 'Favicon', 'textos' => 'Texto', 'imagens' => 'Foto', 'links' => 'Link', 'ocultas' => 'Seções ocultas', 'razaoSocial' => 'Razão social',
         'cnpj' => 'CNPJ', 'endereco' => 'Endereço', 'email' => 'E-mail', 'horario' => 'Horário', 'trocas' => 'Trocas e devoluções', 'termos' => 'Termos de uso', 'diasPosVenda' => 'Dias do pós-venda',
         'entrega' => 'entrega', 'satisfacao' => 'satisfação', 'sugestao' => 'sugestão', 'reativacao' => 'reativação',
+        'diasResposta' => 'Dias para responder sem limite', 'retomadasPorDia' => 'Pessoas chamadas por dia', 'mesesMensagens' => 'Meses guardando mensagens', 'mesesArquivos' => 'Meses guardando arquivos',
+        'semana' => 'segunda a sexta', 'sabado' => 'sábado', 'domingo' => 'domingo', 'abre' => 'abre', 'fecha' => 'fecha', 'avisos' => 'Avisos automáticos', 'foraDoHorario' => 'Resposta fora do horário',
+        'pagamento' => 'Pagamento aprovado', 'pedido' => 'Andamento do pedido', 'textoForaDoHorario' => 'Texto fora do horário',
     ];
 
     private const DINHEIRO = ['frete.valor', 'frete.gratisAcima', 'proximaCompra.minimoParaGerar'];

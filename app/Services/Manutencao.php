@@ -17,6 +17,7 @@ use App\Models\Sugestao;
 use App\Models\User;
 use App\Models\Variante;
 use App\Models\Venda;
+use App\Services\WhatsApp\Limpeza;
 use App\Support\Datas;
 use App\Support\Dinheiro;
 use App\Support\Texto;
@@ -45,7 +46,7 @@ class Manutencao
     {
         $agora ??= CarbonImmutable::now();
         $r = [];
-        foreach (['historico' => 'limparHistorico', 'sacolas' => 'avisarSacolasParadas', 'equipe' => 'limparAcompanhamento', 'atendimentos' => 'limparAtendimentos', 'notificacoes' => 'verificarNotificacoes'] as $nome => $passo) {
+        foreach (['historico' => 'limparHistorico', 'sacolas' => 'avisarSacolasParadas', 'equipe' => 'limparAcompanhamento', 'atendimentos' => 'limparAtendimentos', 'notificacoes' => 'verificarNotificacoes', 'whatsapp' => 'limparWhatsApp'] as $nome => $passo) {
             try {
                 $r[$nome] = $this->{$passo}($agora);
             } catch (\Throwable $e) {
@@ -55,6 +56,12 @@ class Manutencao
         }
 
         return $r;
+    }
+
+    /** Conversas, arquivos e avisos do WhatsApp fora do prazo (docs/33). */
+    public function limparWhatsApp(CarbonImmutable $agora): int
+    {
+        return app(Limpeza::class)->rodar($agora);
     }
 
     /** Histórico das clientes com mais de 12 meses sai (D-18). */

@@ -1,0 +1,40 @@
+# /etc/systemd/system/dcerutti-whatsapp.service (instalado por deploy/whatsapp-instalar.sh; docs/33)
+[Unit]
+Description=D'Cerutti - motor de WhatsApp (GOWA v10.1.0)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=dcerutti-wa
+Group=dcerutti-wa
+WorkingDirectory=/opt/dcerutti-whatsapp
+UMask=0077
+Environment=HOME=/opt/dcerutti-whatsapp
+Environment=APP_HOST=127.0.0.1
+Environment=APP_PORT=3020
+Environment=APP_OS=DCerutti
+Environment=APP_STATICS_REQUIRE_AUTH=true
+Environment=APP_UI_ENABLED=false
+Environment=APP_UI_AUTO_UPDATE=false
+Environment=MCP_ENABLED=false
+Environment=WHATSAPP_AUTO_DOWNLOAD_MEDIA=false
+Environment=WHATSAPP_AUTO_MARK_READ=false
+Environment=WHATSAPP_WEBHOOK_INCLUDE_OUTGOING=false
+Environment=WHATSAPP_WEBHOOK_MAX_ATTEMPTS=20
+Environment=WHATSAPP_WEBHOOK_RETRY_DELAY=1s
+Environment=WHATSAPP_WEBHOOK_IGNORE_JIDS=@g.us,@newsletter,status@broadcast
+Environment=WHATSAPP_WEBHOOK_EVENTS=message,message.reaction,message.revoked,message.edited,message.ack,device.paired,device.connected,device.disconnected,device.logged_out,device.temporary_ban,device.reachout_timelock
+# APP_BASIC_AUTH, WHATSAPP_WEBHOOK e WHATSAPP_WEBHOOK_SECRET: fora da unit, que qualquer usuário do servidor lê.
+EnvironmentFile=/opt/dcerutti-whatsapp/gateway.env
+ExecStart=/opt/dcerutti-whatsapp/whatsapp rest
+Restart=always
+RestartSec=5
+MemoryMax=512M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/dcerutti-whatsapp
+
+[Install]
+WantedBy=multi-user.target

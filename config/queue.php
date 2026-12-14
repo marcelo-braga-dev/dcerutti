@@ -44,6 +44,16 @@ return [
             'after_commit' => false,
         ],
 
+        // Conversas do WhatsApp (docs/33): filas próprias; o envio espera o motor por até 2 minutos.
+        'whatsapp' => [
+            'driver' => env('WHATSAPP_QUEUE_DRIVER', 'database'),
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'whatsapp-entrada',
+            'retry_after' => 240,
+            'after_commit' => true,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

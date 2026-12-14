@@ -32,6 +32,13 @@ class Config
         'historico' => ['ligado' => true, 'avisarSacola' => true, 'horasSacola' => 1],
         'atendimento' => ['ligado' => false, 'diasPosVenda' => ['entrega' => 1, 'satisfacao' => 7, 'sugestao' => 30, 'reativacao' => 90]],
         'vitrines' => ['ligadas' => false],
+        // Conversas do WhatsApp (docs/33): limites que protegem o número e prazos de guarda.
+        'whatsapp' => [
+            'diasResposta' => 7, 'retomadasPorDia' => 20, 'mesesMensagens' => 12, 'mesesArquivos' => 6,
+            'horario' => ['semana' => ['abre' => '08:00', 'fecha' => '18:00'], 'sabado' => ['abre' => '08:00', 'fecha' => '12:00'], 'domingo' => ['abre' => '', 'fecha' => '']],
+            // O que sai sozinho: tudo nasce desligado (D-37).
+            'avisos' => ['foraDoHorario' => false, 'pagamento' => false, 'pedido' => false, 'textoForaDoHorario' => 'Oi! Recebemos a sua mensagem. Agora estamos fora do horário de atendimento e respondemos assim que a loja abrir. 💛'],
+        ],
         'instagramLoja' => 'dcerutti_',
         // Pix do caixa (docs/32): chave e cidade do recebedor para o QR com o valor (Pix copia e cola do Banco Central).
         'caixa' => ['descontoMaxVendedor' => 10, 'parcelasMax' => 6, 'chavePix' => '', 'cidadePix' => 'Maravilha'],

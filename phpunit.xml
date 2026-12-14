@@ -32,6 +32,12 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="PAGAMENTO_GATEWAY" value="falso"/>
+        <env name="WHATSAPP_MOTOR" value="falso"/>
+        <env name="WHATSAPP_URL" value="http://whatsapp.teste"/>
+        <env name="WHATSAPP_USUARIO" value="teste"/>
+        <env name="WHATSAPP_SENHA" value="teste"/>
+        <env name="WHATSAPP_SEGREDO" value="segredo-de-teste"/>
+        <env name="WHATSAPP_QUEUE_DRIVER" value="sync"/>
         <env name="MP_WEBHOOK_SECRET" value="segredo-de-teste"/>
         <env name="MP_AMBIENTE" value=""/>
         <env name="MP_ACCESS_TOKEN" value=""/>

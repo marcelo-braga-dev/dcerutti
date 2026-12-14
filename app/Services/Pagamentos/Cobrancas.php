@@ -15,6 +15,7 @@ use App\Services\Config;
 use App\Services\Estoque;
 use App\Services\Notificacoes;
 use App\Services\Pedidos\Pedidos;
+use App\Services\WhatsApp\Avisos;
 use App\Support\Dinheiro;
 use App\Support\Links;
 use App\Support\Pagamento;
@@ -410,6 +411,9 @@ class Cobrancas
                 Log::error('Pagamento: aprovado, mas a confirmação automática falhou', ['pedido' => $pedido->codigo, 'erro' => $e->getMessage()]);
                 $ef['avisos'][] = ['tipo' => 'problema', 'titulo' => "Pago, mas não confirmou sozinho: {$pedido->codigo}", 'texto' => "{$e->getMessage()} Confirme o pedido pelo painel."];
             }
+        }
+        if (in_array('aprovado', array_column($ef['avisos'], 'tipo'), true)) {
+            rescue(fn () => Avisos::pagamentoAprovado($pedido->id));
         }
         $link = "/painel/pedidos/{$pedido->id}";
         $linkEmail = rtrim((string) config('app.url'), '/').$link;

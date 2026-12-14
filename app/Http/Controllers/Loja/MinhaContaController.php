@@ -19,6 +19,7 @@ use App\Models\Produto;
 use App\Models\Sugestao;
 use App\Models\User;
 use App\Models\Variante;
+use App\Models\WhatsAppConversa;
 use App\Queries\Cupons;
 use App\Queries\Loja;
 use App\Services\Arquivos;
@@ -29,6 +30,7 @@ use App\Services\Loja\AvisosDePedido;
 use App\Services\Loja\Navegacao;
 use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pedidos\Pedidos;
+use App\Services\WhatsApp\Conversas;
 use App\Support\Consentimento;
 use App\Support\Contato;
 use App\Support\Cpf;
@@ -336,6 +338,7 @@ class MinhaContaController extends Controller
                 AtendimentoItem::query()->whereIn('atendimentoId', $atendimentos)->delete();
                 Atendimento::query()->whereIn('id', $atendimentos)->update(['contatoNome' => null, 'contatoTelefone' => null, 'contatoInstagram' => null, 'proximoContatoEm' => null, 'aceitouOfertasEm' => null]);
                 PosVendaContato::query()->where('clienteId', $c->id)->delete();
+                app(Conversas::class)->apagar(WhatsAppConversa::query()->where('clienteId', $c->id));
                 Cliente::query()->whereKey($c->id)->update([
                     'nome' => $anonimo, 'telefone' => '', 'cpf' => null, 'email' => null, 'endereco' => null, 'cidade' => null, 'cep' => null, 'preferencias' => null,
                     'instagram' => null, 'aceitaOfertasEm' => null, 'descadastradaEm' => null, 'userId' => null, 'ultimoLoginEm' => null, 'ultimoAcessoEm' => null,

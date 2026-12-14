@@ -20,6 +20,7 @@ use App\Services\Equipe;
 use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pedidos\Historico;
 use App\Services\Pedidos\Pedidos;
+use App\Services\WhatsApp\Avisos;
 use App\Support\Escopo;
 use App\Support\Pagamento;
 use Illuminate\Http\JsonResponse;
@@ -234,7 +235,11 @@ class DetalhePedidoController extends Controller
         if ($d['pagamento'] === 'a_combinar' && Cobranca::query()->where('pedidoId', $p->id)->whereIn('status', Pagamento::ATIVAS)->exists()) {
             $this->falhar('Há um link de pagamento ativo. Cancele o link no pagamento online antes de voltar para "a combinar".');
         }
+        $entregaEra = $p->entregaSituacao->value;
         $p->update(['pagamentoSituacao' => $d['pagamento'], 'entregaSituacao' => $d['entrega']]);
+        if ($entregaEra !== $d['entrega']) {
+            Avisos::andamento($p->id, $d['entrega']);
+        }
         if ($era !== $d['pagamento']) {
             $rotulo = ['a_combinar' => 'Pagamento a combinar', 'aguardando' => 'Aguardando pagamento', 'pago' => 'Pagamento recebido'][$d['pagamento']];
             $this->historico->registrar($p->id, AcaoPedido::Editado, $request->user()->id, [$rotulo]);

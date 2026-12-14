@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AtividadeController;
 use App\Http\Controllers\Api\PagamentoController as PagamentoApi;
 use App\Http\Controllers\Api\SinalEquipeController;
 use App\Http\Controllers\Api\UploadController;
+use App\Http\Controllers\Api\WhatsAppController;
 use App\Http\Controllers\CaixaController;
 use App\Http\Controllers\Conta\CadastroController;
 use App\Http\Controllers\Conta\EntrarController;
@@ -23,6 +24,8 @@ use App\Http\Controllers\Painel\AvisoEstoqueController;
 use App\Http\Controllers\Painel\BuscaController;
 use App\Http\Controllers\Painel\ClassificacaoController;
 use App\Http\Controllers\Painel\ClienteController;
+use App\Http\Controllers\Painel\ConfigWhatsAppController;
+use App\Http\Controllers\Painel\ConversaController;
 use App\Http\Controllers\Painel\CupomController;
 use App\Http\Controllers\Painel\DetalhePedidoController;
 use App\Http\Controllers\Painel\EmpresaController;
@@ -101,6 +104,10 @@ Route::post('/api/atividade', AtividadeController::class)->name('api.atividade')
 
 // ---------- Pagamento online (docs/27): aviso do Mercado Pago e o link /pagar (sem login; a chave assinada autoriza) ----------
 Route::post('/api/pagamentos/mercadopago', [PagamentoApi::class, 'aviso'])->name('api.pagamentos.aviso');
+// WhatsApp no painel (docs/33): o aviso do motor (assinado) e as novidades que a tela de conversas pergunta.
+Route::post('/api/whatsapp/aviso', [WhatsAppController::class, 'aviso'])->name('api.whatsapp.aviso')->withoutMiddleware(['web']);
+Route::get('/api/whatsapp/novidades', [WhatsAppController::class, 'novidades'])->name('api.whatsapp.novidades')->withoutMiddleware($sinaisSemSessao)->middleware(SessaoSoLeitura::class);
+Route::get('/api/whatsapp/contador', [WhatsAppController::class, 'contador'])->name('api.whatsapp.contador')->withoutMiddleware($sinaisSemSessao)->middleware(SessaoSoLeitura::class);
 Route::get('/api/pagamentos/situacao', [PagamentoApi::class, 'situacao'])->name('api.pagamentos.situacao');
 Route::get('/pagar/{chave}', [PagarController::class, 'show'])->name('pagar');
 Route::post('/pagar/{chave}', [PagarController::class, 'pagar']);
@@ -269,6 +276,26 @@ Route::middleware(['auth', 'papel:vendedor,gerente,gestor'])->group(function () 
     Route::post('/painel/vitrines/{id}/pecas/{pecaId}/oferta', [VitrineController::class, 'oferta'])->whereNumber('pecaId');
     Route::post('/painel/vitrines/{id}/status', [VitrineController::class, 'status']);
     Route::post('/painel/vitrines/{id}/duplicar', [VitrineController::class, 'duplicar']);
+    // Conversas do WhatsApp (docs/33): toda a equipe; cada pessoa vê as suas e as novas.
+    Route::get('/painel/conversas', [ConversaController::class, 'index'])->name('painel.conversas');
+    Route::get('/painel/conversas/janela', [ConversaController::class, 'janela'])->name('painel.conversas.janela');
+    Route::post('/painel/conversas/do-telefone', [ConversaController::class, 'doTelefone']);
+    Route::get('/painel/conversas/arquivos/{midiaId}', [ConversaController::class, 'arquivo'])->whereNumber('midiaId')->name('painel.conversas.arquivo');
+    Route::prefix('/painel/conversas/{id}')->whereNumber('id')->group(function () {
+        Route::get('/foto', [ConversaController::class, 'foto']);
+        Route::post('/resolver', [ConversaController::class, 'resolver']);
+        Route::get('/ofertas', [ConversaController::class, 'ofertas']);
+        Route::get('/antigas', [ConversaController::class, 'antigas']);
+        Route::post('/enviar', [ConversaController::class, 'enviar']);
+        Route::post('/peca', [ConversaController::class, 'peca']);
+        Route::post('/nota', [ConversaController::class, 'nota']);
+        Route::post('/tentar/{mensagemId}', [ConversaController::class, 'tentarDeNovo'])->whereNumber('mensagemId');
+        Route::post('/lida', [ConversaController::class, 'lida']);
+        Route::post('/assumir', [ConversaController::class, 'assumir']);
+        Route::post('/passar', [ConversaController::class, 'passar']);
+        Route::post('/contato', [ConversaController::class, 'contato']);
+        Route::post('/atendimento', [ConversaController::class, 'atendimento']);
+    });
     Route::get('/painel/pecas/{referencia}/envio', [EnvioPecaController::class, 'preparar']);
     Route::post('/painel/pecas/{referencia}/enviada', [EnvioPecaController::class, 'enviada']);
     Route::post('/painel/pedidos/{id}/pagamento/link', [PagamentoPainel::class, 'link']);
@@ -339,6 +366,9 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::get('/painel/configuracoes/pagamento', [PagamentoPainel::class, 'configuracao'])->name('painel.configuracoes.pagamento');
     Route::put('/painel/configuracoes/pagamento', [PagamentoPainel::class, 'salvarConfiguracao']);
     Route::post('/painel/configuracoes/pagamento/testar', [PagamentoPainel::class, 'testar']);
+    Route::get('/painel/conversas/indicadores', [ConversaController::class, 'indicadores'])->name('painel.conversas.indicadores');
+    Route::get('/painel/configuracoes/whatsapp', [ConfigWhatsAppController::class, 'show'])->name('painel.configuracoes.whatsapp');
+    Route::put('/painel/configuracoes/whatsapp', [ConfigWhatsAppController::class, 'salvar']);
     Route::get('/painel/configuracoes/google', [LoginGoogleController::class, 'show'])->name('painel.configuracoes.google');
     Route::put('/painel/configuracoes/google', [LoginGoogleController::class, 'salvar']);
     Route::post('/painel/configuracoes/google/testar', [LoginGoogleController::class, 'testar'])->middleware('throttle:10,1');
@@ -354,6 +384,10 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::post('/painel/numeros/{id}/mover', [NumeroController::class, 'mover'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/principal', [NumeroController::class, 'principal'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/status', [NumeroController::class, 'status'])->whereNumber('id');
+    Route::post('/painel/numeros/{id}/whatsapp/qr', [NumeroController::class, 'qr'])->whereNumber('id');
+    Route::post('/painel/numeros/{id}/whatsapp/leitura', [NumeroController::class, 'leituraDoQr'])->whereNumber('id');
+    Route::post('/painel/numeros/{id}/whatsapp/desconectar', [NumeroController::class, 'desconectarWhatsApp'])->whereNumber('id');
+    Route::post('/painel/numeros/{id}/whatsapp/ajustes', [NumeroController::class, 'ajustarWhatsApp'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/padrao', [NumeroController::class, 'padrao'])->whereNumber('id');
     Route::get('/painel/numeros/{id}/impacto', [NumeroController::class, 'impacto'])->whereNumber('id');
     Route::post('/painel/numeros/vinculos/{vinculoId}/conexao', [NumeroController::class, 'conexao'])->whereNumber('vinculoId');

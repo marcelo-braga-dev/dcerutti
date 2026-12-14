@@ -44,6 +44,9 @@ module.exports = {
       env: { HOME: '/home/dcerutti', PATH: `${PHP_DIR}/bin:/opt/node-22/bin:/usr/local/bin:/usr/bin:/bin` },
     },
     artisan('dcerutti-fila', ['queue:work', '--sleep=3', '--tries=1', '--max-time=3600']),
+    // WhatsApp (docs/33): quem recebe e quem envia em filas separadas; um só enviando, para manter a ordem.
+    artisan('dcerutti-wa-entrada', ['queue:work', 'whatsapp', '--queue=whatsapp-entrada', '--sleep=1', '--timeout=200', '--max-time=3600']),
+    { ...artisan('dcerutti-wa-saida', ['queue:work', 'whatsapp', '--queue=whatsapp-saida', '--sleep=1', '--timeout=130', '--max-time=3600']), kill_timeout: 130000 },
     artisan('dcerutti-agenda', ['schedule:work']),
   ],
 };

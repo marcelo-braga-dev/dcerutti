@@ -11,9 +11,12 @@ use App\Models\NumeroWhatsApp;
 use App\Models\Pedido;
 use App\Models\User;
 use App\Models\VinculoNumero;
+use App\Models\WhatsAppConexao;
+use App\Models\WhatsAppOcorrencia;
 use App\Services\Equipe;
 use App\Services\Notificacoes;
 use App\Services\Numeros;
+use App\Services\WhatsApp\Conexoes;
 use App\Support\Telefone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +32,7 @@ class NumeroController extends Controller
 {
     private const AVISO_DESCONECTAR = 'Agora desconecte o aparelho em Aparelhos conectados, no WhatsApp: tirar daqui não desconecta o aparelho.';
 
-    public function __construct(private Numeros $numeros, private Equipe $equipe, private Notificacoes $notificacoes) {}
+    public function __construct(private Numeros $numeros, private Equipe $equipe, private Notificacoes $notificacoes, private Conexoes $conexoes) {}
 
     private function avisarPessoa(string $usuarioId, string $titulo, string $texto): void
     {
@@ -75,7 +78,7 @@ class NumeroController extends Controller
 
         return Inertia::render('Painel/Numeros/Show', [
             'numero' => ['id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'observacao' => $n->observacao, 'status' => $n->status->value, 'padrao' => $n->padrao],
-            'pedidos' => Pedido::query()->where('numeroId', $id)->count(), 'atendendo' => $atendendo,
+            'pedidos' => Pedido::query()->where('numeroId', $id)->count(), 'atendendo' => $atendendo, 'whatsapp' => $this->whatsapp($id),
             'vinculos' => $vinculos->map(fn ($v) => [
                 'id' => $v->id, 'nome' => $v->usuario->name, 'conexao' => $v->conexao->value, 'inicioEm' => $v->inicioEm->toIso8601String(), 'fimEm' => $v->fimEm?->toIso8601String(),
                 'conectadoEm' => $v->conectadoEm?->toIso8601String(), 'desconectadoEm' => $v->desconectadoEm?->toIso8601String(), 'motivoFim' => $v->motivoFim,
@@ -84,6 +87,51 @@ class NumeroController extends Controller
             'usos' => AtividadeEquipe::query()->where('numeroId', $id)->latest('criadoEm')->take(30)->with('usuario:id,name')->get()
                 ->map(fn ($a) => ['id' => (string) $a->id, 'quem' => $a->usuario?->name, 'tipo' => $a->tipo->value, 'descricao' => $a->descricao, 'criadoEm' => $a->criadoEm->toIso8601String()])->values(),
         ]);
+    }
+
+    /** A conexão do número com o painel (docs/33); null quando o serviço não está instalado. @return ?array<string, mixed> */
+    private function whatsapp(int $id): ?array
+    {
+        if (! config('services.whatsapp.url')) {
+            return null;
+        }
+        $c = WhatsAppConexao::query()->where('numeroId', $id)->first();
+
+        return [
+            'situacao' => $c && $c->situacao !== 'pareando' ? $c->situacao : 'desconectado', 'modo' => $c->modo ?? 'completo', 'equipeToda' => $c->equipeToda ?? true, 'conectadaEm' => $c?->conectadaEm?->toIso8601String(), 'restritoAte' => $c?->restritoAte?->toIso8601String(),
+            'ocorrencias' => $c ? WhatsAppOcorrencia::query()->where('conexaoId', $c->id)->latest('id')->limit(8)->get()->map(fn ($o) => ['id' => $o->id, 'tipo' => $o->tipo, 'detalhe' => $o->detalhe, 'criadoEm' => $o->criadoEm->toIso8601String()])->all() : [],
+        ];
+    }
+
+    /** O QR code para ler com o celular do número. */
+    public function qr(int $id): JsonResponse
+    {
+        $r = $this->tentar(fn () => $this->conexoes->qr(NumeroWhatsApp::query()->findOrFail($id)));
+
+        return response()->json(['ok' => true, 'imagem' => 'data:image/png;base64,'.base64_encode($r['png']), 'segundos' => $r['segundos']]);
+    }
+
+    public function leituraDoQr(Request $request, int $id): JsonResponse
+    {
+        return response()->json(['ok' => true, ...$this->tentar(fn () => $this->conexoes->leu(NumeroWhatsApp::query()->findOrFail($id), $request->user()->id))]);
+    }
+
+    public function desconectarWhatsApp(Request $request, int $id): RedirectResponse
+    {
+        $this->tentar(fn () => $this->conexoes->desconectar(WhatsAppConexao::query()->where('numeroId', $id)->firstOrFail(), $request->user()->id));
+
+        return back()->with('sucesso', 'Número desconectado do painel. As conversas guardadas continuam aqui.');
+    }
+
+    /** Se o painel envia por este número, e se toda a equipe atende por ele. */
+    public function ajustarWhatsApp(Request $request, int $id): RedirectResponse
+    {
+        $d = $request->validate(['modo' => ['required', 'in:completo,leitura'], 'equipeToda' => ['required', 'boolean']]);
+        $c = WhatsAppConexao::query()->where('numeroId', $id)->firstOrFail();
+        $c->update($d);
+        $c->anotar('ajuste', ($d['modo'] === 'leitura' ? 'Só leitura' : 'Lê e envia').' · '.($d['equipeToda'] ? 'toda a equipe' : 'só as pessoas ligadas'), $request->user()->id);
+
+        return back()->with('sucesso', 'Salvo.');
     }
 
     /** Cadastra ou edita o número. */
@@ -154,6 +202,10 @@ class NumeroController extends Controller
         $status = $request->input('status');
         abort_unless(in_array($status, ['ativo', 'pausado', 'desativado'], true), 422);
         $this->tentar(fn () => $this->numeros->mudarStatus($id, $status, $request->user()->id));
+        $c = WhatsAppConexao::query()->where('numeroId', $id)->where('situacao', '<>', 'desconectado')->first();
+        if ($status === 'desativado' && $c) {
+            rescue(fn () => $this->conexoes->desconectar($c, $request->user()->id), report: false);
+        }
 
         return back();
     }

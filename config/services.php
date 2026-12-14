@@ -57,6 +57,15 @@ return [
         'api' => env('MP_API_URL', 'https://api.mercadopago.com'),
     ],
 
+    /** WhatsApp no painel (docs/33): serviço GOWA próprio, instalado por deploy/whatsapp-instalar.sh. Sem `url`, fica desligado. */
+    'whatsapp' => [
+        'motor' => env('WHATSAPP_MOTOR') ?: 'gowa',
+        'url' => env('WHATSAPP_URL'),
+        'usuario' => env('WHATSAPP_USUARIO'),
+        'senha' => env('WHATSAPP_SENHA'),
+        'segredo' => env('WHATSAPP_SEGREDO'),
+    ],
+
     /** Segredo dos links públicos assinados (pedido, sugestão, peça, pagamento): o mesmo do sistema em Next. */
     'links' => [
         'segredo' => env('LINK_PEDIDO_SEGREDO'),

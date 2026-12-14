@@ -19,6 +19,7 @@ use App\Services\Config;
 use App\Services\Equipe;
 use App\Services\Notificacoes;
 use App\Services\Sugestoes;
+use App\Services\WhatsApp\Conversas;
 use App\Support\Datas;
 use App\Support\Escopo;
 use App\Support\Instagram;
@@ -356,7 +357,7 @@ class AtendimentoController extends Controller
             'meuNumero' => $eu?->numeroPrincipal?->status->value === 'ativo' ? ['apelido' => $eu->numeroPrincipal->apelido, 'telefone' => $eu->numeroPrincipal->telefone] : null,
             'respostas' => self::respostasPara($u),
             'vendedores' => $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name']) : null,
-            'loja' => $this->config->nomeDaLoja()['nome'],
+            'loja' => $this->config->nomeDaLoja()['nome'], 'conversaId' => $a->clienteId ? Conversas::escopo($u)->where('clienteId', $a->clienteId)->latest('ultimaMensagemEm')->value('id') : null,
         ]);
     }
 

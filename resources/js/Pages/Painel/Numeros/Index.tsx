@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Stack, TextField, Typography, MenuItem } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Checkbox, FormControlLabel, Stack, TextField, Typography, MenuItem } from '@mui/material';
 import { DragIndicator } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo, Pessoa as PessoaEquipe } from '@/Components/ui/Basicos';
@@ -16,7 +16,7 @@ import { formatarTelefone } from '@/lib/telefone';
 import { temCarteira } from '@/lib/papeis';
 
 type Vinculo = { id: number; usuarioId: string; nome: string; papel: string; conexao: 'aguardando' | 'conectado'; principal: boolean; ultimoUso: string | null };
-type Numero = { id: number; telefone: string; apelido: string; status: StatusNumero; padrao: boolean; clientes: number; vinculos: Vinculo[] };
+type Numero = { id: number; telefone: string; apelido: string; status: StatusNumero; padrao: boolean; todosVeemConversas: boolean; clientes: number; vinculos: Vinculo[] };
 type Pessoa = { id: string; nome: string; papel: string; clientes: number; semNumero: boolean };
 type Impacto = { clientes: number; pendentes: number; principal: boolean; ficaSemNumero: boolean; podeTransferir: boolean; vendedoras: { id: string; name: string }[] };
 type Props = { numeros: Numero[]; equipe: Pessoa[]; pendencias: { id: number; nome: string; numero: string; telefone: string; desde: string }[] };
@@ -126,6 +126,9 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
                     <Typography variant="body2" color="text.secondary">{formatarTelefone(n.telefone)}</Typography>
                     <Typography variant="caption" color="text.secondary">{plural(n.clientes, 'cliente fala', 'clientes falam')} com este número</Typography>
                   </Box>
+                  <FormControlLabel sx={{ alignItems: 'flex-start', m: 0, gap: 0.5 }}
+                    control={<Checkbox size="small" checked={n.todosVeemConversas} onChange={e => postar(`/painel/numeros/${n.id}/conversas`, { todosVeemConversas: e.target.checked })} sx={{ p: 0.5, mt: -0.25 }} />}
+                    label={<><Typography sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>Todos veem todas as conversas</Typography><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{n.todosVeemConversas ? 'Quem está ligado a este número vê e responde também as conversas de colegas.' : 'Cada pessoa vê só as suas conversas e as novas.'}</Typography></>} />
                   {n.vinculos.length > LIMITE_APARELHOS && <Typography variant="caption" color="secondary.main">Mais pessoas que os {LIMITE_APARELHOS} aparelhos que o WhatsApp costuma permitir: confira o limite do seu plano.</Typography>}
                   {n.vinculos.length === 0 ? <Box sx={{ border: '1px dashed', borderColor: 'marca.borda-forte', p: 2, textAlign: 'center', fontSize: 14, color: 'text.secondary' }}>Solte uma pessoa aqui</Box> : n.vinculos.map(v => (
                     <Box key={v.usuarioId} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1, bgcolor: 'rgba(246,242,236,.4)', display: 'grid', gap: 1 }}>

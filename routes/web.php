@@ -388,6 +388,7 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::post('/painel/numeros/{id}/whatsapp/leitura', [NumeroController::class, 'leituraDoQr'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/whatsapp/desconectar', [NumeroController::class, 'desconectarWhatsApp'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/whatsapp/ajustes', [NumeroController::class, 'ajustarWhatsApp'])->whereNumber('id');
+    Route::post('/painel/numeros/{id}/conversas', [NumeroController::class, 'conversas'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/padrao', [NumeroController::class, 'padrao'])->whereNumber('id');
     Route::get('/painel/numeros/{id}/impacto', [NumeroController::class, 'impacto'])->whereNumber('id');
     Route::post('/painel/numeros/vinculos/{vinculoId}/conexao', [NumeroController::class, 'conexao'])->whereNumber('vinculoId');

@@ -54,7 +54,7 @@ class NumeroController extends Controller
 
         return Inertia::render('Painel/Numeros/Index', [
             'numeros' => $numeros->map(fn (NumeroWhatsApp $n) => [
-                'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'status' => $n->status->value, 'padrao' => $n->padrao,
+                'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'status' => $n->status->value, 'padrao' => $n->padrao, 'todosVeemConversas' => $n->todosVeemConversas,
                 // As clientes que falam com este número: as de quem o tem como principal e, no padrão, as de quem está sem número.
                 'clientes' => $n->status->value !== 'ativo' ? 0 : $pessoas->filter(fn ($p) => $p->atendeClientes() && ($p->numeroPrincipalId === $n->id || ($n->padrao && ! $emUso($p))))->sum(fn ($p) => (int) ($clientes[$p->id] ?? 0)),
                 'vinculos' => $n->vinculos->map(fn ($v) => [
@@ -132,6 +132,16 @@ class NumeroController extends Controller
         $c->anotar('ajuste', ($d['modo'] === 'leitura' ? 'Só leitura' : 'Lê e envia').' · '.($d['equipeToda'] ? 'toda a equipe' : 'só as pessoas ligadas'), $request->user()->id);
 
         return back()->with('sucesso', 'Salvo.');
+    }
+
+    /** Número dividido: quem está ligado a ele vê e responde também as conversas das colegas. */
+    public function conversas(Request $request, int $id): RedirectResponse
+    {
+        $todos = (bool) $request->validate(['todosVeemConversas' => ['required', 'boolean']])['todosVeemConversas'];
+        NumeroWhatsApp::query()->findOrFail($id)->update(['todosVeemConversas' => $todos]);
+        WhatsAppConexao::query()->where('numeroId', $id)->first()?->anotar('ajuste', $todos ? 'As pessoas ligadas veem todas as conversas' : 'Cada pessoa vê as suas conversas e as novas', $request->user()->id);
+
+        return back();
     }
 
     /** Cadastra ou edita o número. */

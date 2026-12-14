@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class Conversas
 {
-    /** As conversas que a pessoa pode ver: as dela e as novas, nos números em que atende. */
+    /** As conversas que a pessoa pode ver: as dela e as novas, nos números em que atende; e todas, nos números divididos a que está ligada. */
     public static function escopo(User $u): Builder
     {
         $q = WhatsAppConversa::query();
@@ -31,7 +31,8 @@ class Conversas
         $numeros = VinculoNumero::query()->where('usuarioId', $u->id)->whereNull('fimEm')->select('numeroId');
 
         return $q->whereHas('conexao', fn ($c) => $c->where(fn ($w) => $w->where('equipeToda', true)->orWhereIn('numeroId', $numeros)))
-            ->where(fn ($w) => $w->where('responsavelId', $u->id)->orWhereNull('responsavelId'));
+            ->where(fn ($w) => $w->where('responsavelId', $u->id)->orWhereNull('responsavelId')
+                ->orWhereHas('conexao', fn ($c) => $c->whereIn('numeroId', $numeros)->whereHas('numero', fn ($n) => $n->where('todosVeemConversas', true))));
     }
 
     /** Sem permissão, a mesma resposta de quem não existe. */
@@ -76,16 +77,19 @@ class Conversas
         if ($conexoes->isEmpty()) {
             throw new ErroNegocio('Nenhum número de WhatsApp está ligado a você no painel. Fale com a gestão.');
         }
+        $divididas = $conexoes->filter(fn ($c) => $c->numero->todosVeemConversas && in_array($c->numeroId, $numeros, true))->values();
         $existentes = WhatsAppConversa::query()->whereIn('conexaoId', $conexoes->pluck('id'))->where('telefone', $telefone)->with('responsavel:id,name')->get()
             ->sortBy(fn ($c) => [$conexoes->search(fn ($x) => $x->id === $c->conexaoId), -($c->ultimaMensagemEm?->getTimestamp() ?? 0)])->values();
-        $visivel = $existentes->first(fn ($c) => $u->ehGestor() || ! $c->responsavelId || $c->responsavelId === $u->id);
+        $visivel = $existentes->first(fn ($c) => $u->ehGestor() || ! $c->responsavelId || $c->responsavelId === $u->id || $divididas->contains('id', $c->conexaoId));
         if ($visivel) {
             return $visivel;
         }
         $ficha = Contato::ficha($telefone);
         $dona = $existentes->first()?->responsavel ?? ($ficha?->vendedor?->ativo ? User::query()->find($ficha->vendedorId) : null);
         if ($dona && ! $u->ehGestor() && $dona->id !== $u->id) {
-            throw new ErroNegocio('Quem atende esta pessoa no WhatsApp é '.explode(' ', $dona->name)[0].'. Peça à gestão para passar a conversa.');
+            // Cliente de colega: só por um número dividido, e ela continua a responsável.
+            return $divididas->isNotEmpty() ? $this->achar($divididas->first(), $jid, null, null)
+                : throw new ErroNegocio('Quem atende esta pessoa no WhatsApp é '.explode(' ', $dona->name)[0].'. Peça à gestão para passar a conversa.');
         }
 
         return $this->achar($conexoes->first(), $jid, null, null);
@@ -171,10 +175,17 @@ class Conversas
         }
     }
 
+    /** A conversa é de uma colega, num número dividido: a pessoa responde sem virar responsável. */
+    private static function respondePelaColega(User $u, WhatsAppConversa $conversa): bool
+    {
+        return $conversa->responsavelId && $conversa->responsavelId !== $u->id && $conversa->conexao->numero->todosVeemConversas
+            && VinculoNumero::query()->where('usuarioId', $u->id)->where('numeroId', $conversa->conexao->numeroId)->whereNull('fimEm')->exists();
+    }
+
     /** Contato novo: a primeira a assumir fica. O gestor responde sem virar responsável. */
     public function assumir(User $u, WhatsAppConversa $conversa): void
     {
-        if ($conversa->responsavelId === $u->id || ! $u->atendeClientes()) {
+        if ($conversa->responsavelId === $u->id || ! $u->atendeClientes() || self::respondePelaColega($u, $conversa)) {
             return;
         }
         $n = WhatsAppConversa::query()->whereKey($conversa->id)->whereNull('responsavelId')->update(['responsavelId' => $u->id, 'atualizadoEm' => now()->format('Y-m-d H:i:s.v')]);

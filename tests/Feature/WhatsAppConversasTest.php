@@ -9,6 +9,7 @@ use App\Models\Notificacao;
 use App\Models\NumeroWhatsApp;
 use App\Models\Pedido;
 use App\Models\User;
+use App\Models\VinculoNumero;
 use App\Models\WhatsAppConexao;
 use App\Models\WhatsAppConversa;
 use App\Models\WhatsAppEvento;
@@ -774,5 +775,49 @@ class WhatsAppConversasTest extends TestCase
     {
         $this->getJson('/api/whatsapp/contador')->assertUnauthorized();
         $this->getJson('/painel/conversas/janela')->assertUnauthorized();
+    }
+
+    public function test_numero_dividido_mostra_e_deixa_responder_as_conversas_das_colegas(): void
+    {
+        $c = $this->chega(self::JULIANA);
+        $url = "/painel/numeros/{$this->conexao->numeroId}/conversas";
+        $ve = fn () => count($this->actingAs($this->outra)->getJson('/painel/conversas/janela')->json('tela.conversas'));
+        VinculoNumero::query()->create(['numeroId' => $this->conexao->numeroId, 'usuarioId' => $this->outra->id, 'vinculadoPorId' => $this->gestora->id]);
+        $this->assertSame(0, $ve());
+
+        $this->actingAs($this->vendedora)->post($url, ['todosVeemConversas' => true])->assertForbidden();
+        $this->actingAs($this->gestora)->post($url, ['todosVeemConversas' => true])->assertSessionHasNoErrors();
+        $this->assertSame(1, $ve());
+        $this->enviar($this->outra, $c, 'A Ana já volta!')->assertOk();
+        $this->assertSame($this->vendedora->id, $c->fresh()->responsavelId);
+        $this->assertSame($c->id, $this->comecar($this->outra, '49998765432')->id);
+        // Ver a conversa não abre a carteira da colega.
+        $this->actingAs($this->outra)->getJson("/painel/conversas/janela?c={$c->id}")->assertJsonPath('tela.aberta.id', $c->id)->assertJsonPath('tela.aberta.ficha', null);
+
+        $this->actingAs($this->gestora)->post($url, ['todosVeemConversas' => false])->assertSessionHasNoErrors();
+        $this->assertSame(0, $ve());
+        $this->enviar($this->outra, $c)->assertStatus(422);
+    }
+
+    public function test_numero_dividido_vale_so_para_quem_esta_ligado_a_ele(): void
+    {
+        $this->conexao->numero->update(['todosVeemConversas' => true]);
+        $c = $this->chega(self::JULIANA);
+        $this->enviar($this->outra, $c)->assertStatus(422);
+
+        $v = VinculoNumero::query()->create(['numeroId' => $this->conexao->numeroId, 'usuarioId' => $this->outra->id, 'vinculadoPorId' => $this->gestora->id]);
+        $this->enviar($this->outra, $c)->assertOk();
+        $v->update(['fimEm' => now()]);
+        $this->enviar($this->outra, $c)->assertStatus(422);
+    }
+
+    public function test_numero_dividido_comeca_conversa_com_cliente_da_colega_que_continua_responsavel(): void
+    {
+        $this->conexao->numero->update(['todosVeemConversas' => true]);
+        VinculoNumero::query()->create(['numeroId' => $this->conexao->numeroId, 'usuarioId' => $this->outra->id, 'vinculadoPorId' => $this->gestora->id]);
+
+        $c = $this->comecar($this->outra, $this->cliente->telefone);
+        $this->assertSame($this->vendedora->id, $c->responsavelId);
+        $this->enviar($this->outra, $c)->assertOk();
     }
 }

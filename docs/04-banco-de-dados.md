@@ -61,7 +61,7 @@ contador (sequência de códigos de pedido)
 
 | Tabela | Campos principais | Observações |
 |---|---|---|
-| `numero_whatsapp` | id, telefone (único, só dígitos), apelido, status (`ativo`, `pausado`, `desativado`), padrao, observacao, criadoPorId | Não é apagado depois de usado. O padrão é copiado para `configuracao.whatsappLoja` |
+| `numero_whatsapp` | id, telefone (único, só dígitos), apelido, status (`ativo`, `pausado`, `desativado`), padrao, todosVeemConversas, observacao, criadoPorId | Não é apagado depois de usado. O padrão é copiado para `configuracao.whatsappLoja` |
 | `vinculo_numero` | id, numeroId, usuarioId, conexao, inicioEm, conectadoEm?, fimEm?, desconectadoEm?, motivoFim?, vinculadoPorId?, encerradoPorId? | Histórico de quem teve acesso. `fimEm` nulo = aberto; encerrado sem `desconectadoEm` = pendência de desconectar |
 
 Também: `user.numeroPrincipalId`, `pedido.numeroId` e `atividade_equipe.numeroId`.

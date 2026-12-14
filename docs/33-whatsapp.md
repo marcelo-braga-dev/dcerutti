@@ -253,6 +253,7 @@ O menu ganha **Conversas** como primeiro item do grupo Atendimento, com o contad
 | Cliente cuja vendedora não está naquele número | Continua dela. Ela e a gestora são avisadas, e a gestora liga a vendedora ao número ou passa a conversa |
 | Contato novo, número com uma vendedora | Essa vendedora |
 | Contato novo, número com várias | Fica em **Novas**, e a primeira a responder assume. O servidor garante que só uma consiga |
+| Número com **Todos veem todas as conversas** (Números de WhatsApp) | As pessoas ligadas a ele veem e respondem também as das colegas. A responsável não muda, e a ficha da cliente continua só para a carteira dela |
 | Número sem ninguém ligado | Fila da gestora, com aviso |
 
 ### 6.2 Conversa e atendimento são coisas diferentes

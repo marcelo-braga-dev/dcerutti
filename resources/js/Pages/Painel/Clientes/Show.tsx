@@ -46,7 +46,7 @@ export default function FichaCliente({ cliente: c, vendedor, totalComprado, hoje
       <Head title={c.nome} />
       <Link href="/painel/clientes" variant="body2" color="text.secondary" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}><ArrowBack fontSize="small" />Clientes</Link>
       <CabecalhoPagina sobre="Ficha do cliente" titulo={c.nome} foto={c.foto} acoes={<>
-        {c.telefone && <Button variant="outlined" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
+        {c.telefone && <Button variant="contained" color="whatsapp" data-saudacao href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
         <Button variant="outlined" href={`/painel/condicional/nova?cliente=${c.id}`}>Sugerir peças</Button>
         <Button variant="contained" color="success" href={`/painel/pedidos/novo?cliente=${c.id}`}>Montar pedido</Button>
       </>}>

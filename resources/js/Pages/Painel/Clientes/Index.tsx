@@ -98,7 +98,7 @@ export default function Clientes({ clientes, total, pagina, agrupar, filtros, ve
                     <Box sx={{ color: 'text.secondary' }} title={c.ultimoAcessoEm ? formatarDataHora(c.ultimoAcessoEm) : undefined}>{c.temConta ? tempoDesde(c.ultimoAcessoEm) : '—'}</Box>
                     <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap', justifyContent: { lg: 'flex-end' } }}>
                       {c.sacola && <BotaoSacola clienteId={c.id} nome={c.nome} />}
-                      {c.telefone && <Button size="small" variant="outlined" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
+                      {c.telefone && <Button size="small" variant="outlined" data-saudacao href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener">WhatsApp</Button>}
                       <Button size="small" variant="contained" color="success" href={`/painel/pedidos/novo?cliente=${c.id}`}>Montar pedido</Button>
                     </Stack>
                   </Box>

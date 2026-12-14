@@ -72,4 +72,5 @@ Os documentos de 01 a 28 descrevem as regras de negócio (continuam valendo) e c
 | [29 · Migração para Laravel](docs/29-migracao-laravel.md) | Como o sistema foi levado para Laravel + Inertia, fases e roteiro da virada no servidor |
 | [30 · Visual da loja](docs/30-redesign-loja.md) | Redesenho da loja e do menu do painel |
 | [31 · Plano de lançamento](docs/31-plano-lancamento.md) | Análise completa, ondas de melhoria, etapas do pedido, checkout e rodízio de clientes |
+| [33 · WhatsApp integrado](docs/33-whatsapp.md) | Conversas dentro do painel com GOWA: possibilidades, telas, regras, arquitetura, fases e decisões da loja |
 | [CHANGELOG](CHANGELOG.md) | Histórico de versões |

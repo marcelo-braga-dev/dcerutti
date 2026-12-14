@@ -106,6 +106,28 @@ Os números são da loja. Em **Equipe › Números de WhatsApp**:
 
 Abrindo o número, você vê quem teve acesso e quando, o uso registrado pelo painel e as opções de pausar, desativar e definir como padrão. O número padrão atende as clientes de quem está sem número.
 
+**Conectar o WhatsApp ao painel** (só o gestor, [33](33-whatsapp.md)): abra o número e toque em **Conectar por QR code**. No celular da loja, abra o WhatsApp, entre em **Aparelhos conectados → Conectar um aparelho** e aponte para o código. O celular precisa ser o do número cadastrado: se for outro, o painel desfaz a conexão e diz qual era. Na mesma página dá para limitar o número às pessoas ligadas a ele, deixar o painel só recebendo ou desconectar.
+
+## WhatsApp
+
+Com um número conectado, **Atendimento → WhatsApp** mostra as mensagens do WhatsApp da loja para toda a equipe. **Todo botão de WhatsApp** do painel e do caixa abre este chat por cima da página, já na conversa da pessoa e com o texto pronto no campo: confira e toque em enviar. Se ainda não há conversa, ela começa ali. Textos sem destinatário (convite, fechamento do caixa) pedem para escolher a conversa; para um grupo, use **Grupo ou outro contato**. O **ícone do WhatsApp no alto** abre o mesmo chat numa janela, sem sair da página em que você está (também no caixa). O número no ícone é de quem espera resposta, e o texto começado continua lá se você fechar a janela.
+
+1. Quem espera resposta fica no topo, com o tempo de espera. Você vê as suas e as **novas**, que ainda não têm responsável; o gestor vê todas.
+2. **Responder uma conversa nova** já faz dela sua. O gestor responde sem virar responsável e pode passar a conversa para outra pessoa.
+3. Enter envia e Shift+Enter quebra a linha. `/` abre as respostas prontas. O **+** traz foto, documento e **nota interna**; o cabide envia uma peça; o raio abre as respostas prontas; o microfone grava **áudio** (dá para ouvir antes). Também dá para colar uma foto ou arrastar o arquivo para a conversa. A cliente não vê a nota interna.
+4. Se a mensagem não sair, o balão fica vermelho com o motivo e **Tentar de novo**. Em "O WhatsApp não confirmou", confira no celular antes.
+5. Resposta dada pelo celular também aparece no painel.
+6. Fornecedor, engano ou assunto pessoal: **Não é cliente**. A conversa sai da lista e é apagada depois de 30 dias parada.
+
+7. A mensagem não pede resposta ("obrigada!")? Toque em **Resolver**: ela sai da espera sem enviar nada e volta se a pessoa escrever de novo.
+8. Na ficha ao lado (o botão no alto da conversa mostra ou esconde): **Montar pedido**, **Sugerir peças**, **Cobrar** (link de pagamento de um pedido pendente), **Enviar** ou **Lembrar** um condicional e **Usar** um cupom. O texto vai para o campo de escrever: confira e envie.
+
+**Para proteger o número**, o painel deixa chamar até 20 pessoas por dia que nunca escreveram ou pararam de escrever, com 1 minuto entre uma e outra. Responder quem escreveu há pouco não tem limite. Quando não dá para enviar, o chat diz o motivo.
+
+**Só o gestor:** em **Indicadores**, o tempo até responder, quem está esperando e quantas compraram. Em **Configurações → WhatsApp**, o horário, os limites e os avisos automáticos, que começam desligados.
+
+Para proteger o número, clientes que não escrevem há mais de 7 dias têm limite: 20 por dia, com um minuto entre uma e outra. Quem nunca escreveu para a loja continua sendo chamado pelo WhatsApp do celular.
+
 ## Atendimento online
 
 Liga em **Configurações → Atendimento online ligado**. As conversas continuam no WhatsApp e no Instagram: aqui fica quem atender e quando retomar.

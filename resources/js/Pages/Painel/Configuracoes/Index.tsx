@@ -3,7 +3,7 @@ import { Head, useForm, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Collapse, FormControlLabel, FormHelperText, MenuItem, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 import {
   BadgeOutlined, CampaignOutlined, CreditCardOutlined, GroupsOutlined, HeadsetMicOutlined, Inventory2Outlined, LocalOfferOutlined, LocalShippingOutlined, LoginOutlined, PaletteOutlined,
-  ReceiptLongOutlined, ShieldOutlined, SyncAltOutlined,
+  ReceiptLongOutlined, ShieldOutlined, SyncAltOutlined, WhatsApp,
 } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Pessoa } from '@/Components/ui/Basicos';
@@ -190,6 +190,7 @@ export default function Configuracoes({ cfg, vendedores }: { cfg: Cfg; vendedore
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.25 }}>
               {[
                 { href: '/painel/configuracoes/pagamento', t: 'Pagamento online', d: 'Mercado Pago, Pix e cartão', i: <CreditCardOutlined /> },
+                { href: '/painel/configuracoes/whatsapp', t: 'WhatsApp', d: 'Horário, avisos automáticos e limites', i: <WhatsApp /> },
                 { href: '/painel/configuracoes/google', t: 'Login com Google', d: 'Entrar sem senha, credenciais', i: <LoginOutlined /> },
                 { href: '/painel/identidade', t: 'Identidade visual', d: 'Logo, cores e página inicial', i: <PaletteOutlined /> },
                 { href: '/painel/configuracoes/empresa', t: 'Empresa e políticas', d: 'CNPJ, trocas e termos', i: <BadgeOutlined /> },

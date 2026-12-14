@@ -9,6 +9,7 @@ import {
   AccountCircle, Campaign, ExpandMore, Groups, HelpOutlined, Home, Inventory2, Logout, Menu as MenuIcone, Notifications, OpenInNew, PointOfSale, ReceiptLong,
   Settings, Storefront, SupportAgent, ChevronLeft, ChevronRight, Search, Close, Badge as IconeEquipe, Person } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
+import { BotaoWhatsApp, JanelaWhatsApp, useEsperandoWhatsApp } from '@/Components/painel/JanelaWhatsApp';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
 import { menuDoPainel, paginaAtiva, type ItemMenu, type Pagina } from '@/lib/menu-painel';
 import { BuscaPainel } from '@/Components/painel/BuscaPainel';
@@ -30,16 +31,18 @@ const estiloUrgente = {
   '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
 } as const;
 
-export default function PainelLayout({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNode; children: ReactNode }) {
+/** `cheia`: a página ocupa toda a área, sem margens (Conversas). */
+export default function PainelLayout({ titulo, acoes, cheia, children }: { titulo?: string; acoes?: ReactNode; cheia?: boolean; children: ReactNode }) {
   return (
     <ComTema area="painel">
       <SinalEquipe />
-      <Moldura titulo={titulo} acoes={acoes}>{children}</Moldura>
+      <JanelaWhatsApp />
+      <Moldura titulo={titulo} acoes={acoes} cheia={cheia}>{children}</Moldura>
     </ComTema>
   );
 }
 
-function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNode; children: ReactNode }) {
+function Moldura({ titulo, acoes, cheia, children }: { titulo?: string; acoes?: ReactNode; cheia?: boolean; children: ReactNode }) {
   const { usuario, painel, identidade, menuRecolhido } = usePage().props as ReturnType<typeof usePage>['props'] & { menuRecolhido?: boolean };
   const caminho = usePage().url.split('?')[0];
   const tema = useTheme();
@@ -49,7 +52,8 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
   const [perfil, setPerfil] = useState<HTMLElement | null>(null);
   const [recolhida, setRecolhida] = useState(!!menuRecolhido);
   const gestor = !!usuario?.permissoes.verTudo;
-  const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0, catalogo: usuario?.permissoes.catalogo, cupons: usuario?.permissoes.cupons });
+  const esperando = useEsperandoWhatsApp();
+  const menu = menuDoPainel(gestor, painel?.pendentes ?? 0, { atendimento: painel?.atendimento ? { fila: painel.fila ?? 0 } : null, vitrines: painel?.vitrines, pagamentos: painel?.pagamentos, avisos: painel?.avisos ?? 0, conversas: esperando, catalogo: usuario?.permissoes.catalogo, cupons: usuario?.permissoes.cupons });
   const ativo = paginaAtiva(menu, caminho);
   // Grupos abertos: o da página aberta sempre abre ao chegar; os outros ficam como a pessoa deixou (no navegador).
   // Menu em sanfona: abre só o grupo da página atual; abrir outro grupo fecha o anterior (nada fica guardado).
@@ -239,6 +243,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
               </Button>
             )}
             {acoes}
+            {caminho !== '/painel/conversas' && <BotaoWhatsApp />}
             <IconButton href="/painel/notificacoes" aria-label="Notificações">
               <Badge color="secondary" badgeContent={painel?.notificacoes} max={99}><Notifications /></Badge>
             </IconButton>
@@ -263,7 +268,7 @@ function Moldura({ titulo, acoes, children }: { titulo?: string; acoes?: ReactNo
           </Toolbar>
         </AppBar>
         <BuscaPainel aberta={busca} fechar={() => setBusca(false)} gestor={gestor} catalogo={!!usuario?.permissoes.catalogo} />
-        <Box component="main" aria-busy={trocando} sx={{ p: { xs: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
+        <Box component="main" aria-busy={trocando} sx={cheia && !trocando ? undefined : { p: { xs: 2, md: 3 }, maxWidth: 1400, mx: 'auto' }}>
           {!trocando && children}
           {trocando && (
             // Spinner no meio da área (aparece depois de 150 ms, para não piscar nas trocas rápidas).

@@ -3,6 +3,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Box, Button, Chip, IconButton, InputAdornment, Snackbar, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { Close, QrCodeScanner, Search, TrendingUp } from '@mui/icons-material';
 import { ComTema } from '@/tema/ComTema';
+import { BotaoWhatsApp, JanelaWhatsApp } from '@/Components/painel/JanelaWhatsApp';
 import { SinalEquipe } from '@/Components/painel/SinalEquipe';
 import { CardCaixa, FiltrosDoCaixa } from '@/Components/caixa/Produtos';
 import { Cobrar, VendaConcluida } from '@/Components/caixa/Cobrar';
@@ -271,6 +272,7 @@ export default function Caixa({ produtos, vendedores, gestores, limiteDesconto, 
         {janela === 'autorizacao' && <PedirAutorizacao gestores={gestores} desconto={calc.descontoParte} limite={limiteDesconto} aoAutorizar={a => { v.mudar({ autorizacao: a }); setJanela(null); bip.ok(); avisar(`Desconto autorizado por ${a.gestor}.`); }} fechar={() => setJanela(null)} />}
         {janela === 'atalhos' && <Atalhos fechar={() => setJanela(null)} />}
         <SinalEquipe />
+        <JanelaWhatsApp />
       </Box>
     </ComTema>
   );

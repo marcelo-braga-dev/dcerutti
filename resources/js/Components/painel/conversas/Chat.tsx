@@ -1,0 +1,296 @@
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { Alert, Badge, Box, Button, Drawer, Fab, IconButton, ListItemIcon, Menu, MenuItem, Skeleton, Stack, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { ArrowBack, CheckCircleOutlined, ContentCopy, FileDownloadOutlined, Forum, KeyboardArrowDown, MoreVert, OpenInNew, Person, ViewSidebar, ViewSidebarOutlined, WhatsApp } from '@mui/icons-material';
+import { Balao } from './Balao';
+import { Escrever } from './Escrever';
+import { FichaAoLado } from './FichaAoLado';
+import { FotoContato, VerImagem, type Imagem } from './FotoContato';
+import { Lista } from './Lista';
+import { AvatarEquipe } from '@/Components/ui/Basicos';
+import { rotuloDia, semQueda, type Aberta, type Filtros, type Linha, type Mensagem, type Pronto, type Rascunho, type Resultado, type Tela } from './tipos';
+import { diaDe } from '@/lib/datas';
+import { getJson, postJson } from '@/lib/http';
+import { linkWhatsApp } from '@/lib/whatsapp';
+import type { UsuarioLogado } from '@/types/inertia';
+
+export type DadosDoChat = {
+  filtros: Filtros; versao: string; tela: Tela; respostas: { id: number; titulo: string; texto: string }[]; loja: string; atendimentoLigado: boolean; pagamentoOnline: boolean; equipeAtiva: { id: string; nome: string }[] | null;
+};
+const LEMBRAR_FICHA = 'conversas.ficha';
+/** Fundo da conversa: pontinhos discretos na cor da loja. */
+const FUNDO = { bgcolor: '#f1eae0', backgroundImage: 'radial-gradient(rgba(58,46,39,.07) 1px, transparent 1px)', backgroundSize: '18px 18px' } as const;
+type Novidades = Resultado & { igual?: boolean; saiu?: boolean; versao?: string } & Partial<Tela>;
+
+/** Rascunhos de quem está usando o painel: continuam ao fechar a janela ou trocar de página. */
+let guardados: { de: string; mapa: Map<number, Rascunho> } = { de: '', mapa: new Map() };
+const rascunhosDe = (id: string) => { if (guardados.de !== id) guardados = { de: id, mapa: new Map() }; return guardados.mapa; };
+
+/**
+ * O chat do WhatsApp da loja (docs/33), na página e na janela que abre de qualquer lugar (JanelaWhatsApp). Ocupa a
+ * altura de quem o contém e pergunta por novidades a cada 4 segundos (30 com a aba escondida).
+ */
+export default function Chat({ filtros: iniciais, versao: primeira, tela: inicial, respostas, loja, atendimentoLigado, pagamentoOnline, equipeAtiva, janela = false, pronto: inicialPronto = null, linkFora, mudou, contar }: DadosDoChat & { janela?: boolean; pronto?: Pronto | null; linkFora?: string; mudou?: (f: Filtros) => void; contar?: (esperando: number) => void }) {
+  const { usuario } = usePage().props as unknown as { usuario: UsuarioLogado };
+  const gestor = usuario.permissoes.verTudo;
+  const largo = useMediaQuery(useTheme().breakpoints.up('lg'), { noSsr: true });
+  const [f, setF] = useState<Filtros>(iniciais);
+  const [tela, setTela] = useState<Tela>(inicial);
+  const [semRede, setSemRede] = useState<string | null>(null);
+  const [fichaAberta, setFichaAberta] = useState(false);
+  const [aoLado, setAoLado] = useState(() => localStorage.getItem(LEMBRAR_FICHA) !== 'nao');
+  const [fotos, setFotos] = useState<{ imagens: Imagem[]; inicio: number } | null>(null);
+  const [inserir, setInserir] = useState<(Pronto & { id: number }) | null>(null);
+  // Texto trazido de outra tela: espera a conversa abrir (ou a pessoa escolher uma) e entra no campo, sem enviar.
+  const [pronto, setPronto] = useState(inicialPronto);
+  const [erro, setErro] = useState<string | null>(null);
+  const versao = useRef(primeira);
+  const filtros = useRef(f);
+  const pedido = useRef(0);
+  const rascunhos = rascunhosDe(usuario.id);
+
+  // Resposta atrasada de outra conversa ou de outro filtro é descartada pelo número do pedido.
+  const perguntar = useCallback(async (tudo = false) => {
+    const n = ++pedido.current;
+    const { filtro, q, c } = filtros.current;
+    const r = await getJson<Novidades>(`/api/whatsapp/novidades?${new URLSearchParams({ filtro, q, c: String(c ?? ''), versao: tudo ? '' : versao.current })}`).catch((): Novidades => ({ ok: false }));
+    if (n !== pedido.current) return;
+    if (!r.ok) { setSemRede(r.saiu ? 'Sua sessão terminou. Entre de novo para continuar.' : 'Sem conexão com o painel. Tentando de novo…'); return; }
+    setSemRede(null);
+    if (r.igual) return;
+    versao.current = r.versao!;
+    setTela({ conversas: r.conversas!, contagens: r.contagens!, aberta: r.aberta ?? null, conexoes: r.conexoes!, pessoas: r.pessoas ?? [] });
+  }, []);
+
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    let vivo = true;
+    const girar = () => { t = setTimeout(async () => { await perguntar(); if (vivo) girar(); }, document.hidden ? 30_000 : 4_000); };
+    const voltou = () => { if (!document.hidden) { clearTimeout(t); void perguntar().then(() => { if (vivo) { clearTimeout(t); girar(); } }); } };
+    girar();
+    document.addEventListener('visibilitychange', voltou);
+    return () => { vivo = false; clearTimeout(t); document.removeEventListener('visibilitychange', voltou); };
+  }, [perguntar]);
+
+  const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const mudar = (parte: Partial<Filtros>, atraso = 0) => {
+    const novo = { ...filtros.current, ...parte };
+    filtros.current = novo;
+    setF(novo);
+    mudou?.(novo);
+    clearTimeout(espera.current);
+    espera.current = setTimeout(() => void perguntar(true), atraso);
+  };
+
+  const { esperando } = tela.contagens;
+  useEffect(() => { contar?.(esperando); }, [esperando]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const aberta = tela.aberta?.id === f.c ? tela.aberta : null;
+  useEffect(() => {
+    if (!aberta || !pronto) return;
+    setPronto(null);
+    if (!pronto.saudacao || !aberta.mensagens.length) setInserir({ ...pronto, id: aberta.id });
+  }, [aberta, pronto]);
+  const comecar = async (telefone: string) => {
+    setErro(null);
+    const r = await semQueda(postJson<Resultado & { id?: number }>('/painel/conversas/do-telefone', { telefone }));
+    if (r.ok) mudar({ c: r.id, q: '' }); else setErro(r.erro ?? 'Não foi possível começar a conversa.');
+  };
+  const linha = aberta ?? tela.conversas.find(x => x.id === f.c) ?? null;
+  const alternarFicha = () => { if (!largo) { setFichaAberta(true); return; } setAoLado(!aoLado); localStorage.setItem(LEMBRAR_FICHA, aoLado ? 'nao' : 'sim'); };
+  const fecharFicha = () => (largo ? alternarFicha() : setFichaAberta(false));
+  const verContato = () => { if (linha?.foto) setFotos({ imagens: [{ url: linha.foto, legenda: linha.nome }], inicio: 0 }); };
+  const problemas = tela.conexoes.filter(x => x.situacao !== 'conectado');
+  const ficha = aberta && <FichaAoLado key={aberta.id} conversa={aberta} gestor={gestor} equipe={equipeAtiva} atendimentoLigado={atendimentoLigado} pagamentoOnline={pagamentoOnline} mudou={() => perguntar(true)} escrever={texto => { setInserir({ id: aberta.id, texto }); setFichaAberta(false); }} fechar={fecharFicha} ampliar={verContato} />;
+  const bloco = { minHeight: 0, minWidth: 0, overflow: 'hidden' } as const;
+  return (
+    <>
+      <Stack sx={{ height: '100%', '& > .MuiAlert-root': { borderRadius: 0, flexShrink: 0 } }}>
+        {semRede && <Alert severity="warning" action={semRede.startsWith('Sua') ? <Button color="inherit" size="small" onClick={() => window.location.reload()}>Entrar</Button> : undefined}>{semRede}</Alert>}
+        {erro && <Alert severity="error" onClose={() => setErro(null)}>{erro}</Alert>}
+        {pronto && !f.c && <Alert severity="success" icon={<Forum />} action={linkFora ? <Button color="inherit" size="small" component="a" href={linkFora} target="_blank" rel="noopener" data-fora data-acao="nenhuma">Grupo ou outro contato</Button> : undefined}>A mensagem está pronta. Escolha a conversa, ou busque a pessoa pelo nome ou telefone.</Alert>}
+        {!tela.conexoes.length && <Alert severity="info" action={gestor ? <Button color="inherit" size="small" href="/painel/numeros">Conectar</Button> : undefined}>{gestor ? 'Nenhum número conectado. Abra o número em Números de WhatsApp e leia o QR code com o celular da loja.' : 'O WhatsApp da loja ainda não foi conectado ao painel. Fale com a gestão.'}</Alert>}
+        {problemas.map(x => (
+          <Alert key={x.numeroId} severity={x.situacao === 'restrito' ? 'warning' : 'error'} action={gestor ? <Button color="inherit" size="small" href={`/painel/numeros/${x.numeroId}`}>Ver número</Button> : undefined}>
+            {x.situacao === 'restrito' ? `O WhatsApp restringiu ${x.apelido}: responda só quem escreveu há pouco.` : x.situacao === 'reconectando' ? `${x.apelido} está reconectando. As mensagens podem atrasar.` : `${x.apelido} está desconectado. Atenda pelo celular até conectar de novo.`}
+          </Alert>
+        ))}
+        <Box sx={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '330px minmax(0, 1fr)', lg: aberta && aoLado ? '330px minmax(0, 1fr) 300px' : '350px minmax(0, 1fr)', xl: janela ? undefined : aberta && aoLado ? '390px minmax(0, 1fr) 350px' : '390px minmax(0, 1fr)' } }}>
+          <Box sx={{ ...bloco, display: { xs: f.c ? 'none' : 'block', md: 'block' }, borderRight: { md: 1 }, borderColor: { md: 'divider' } }}>
+            <Lista janela={janela} tela={tela} filtro={f.filtro} q={f.q} aberta={f.c} gestor={gestor} eu={usuario.id} mudarFiltro={filtro => mudar({ filtro })} buscar={q => mudar({ q }, 300)} abrir={c => { setFichaAberta(false); mudar({ c }); }} comecar={comecar} />
+          </Box>
+          <Box sx={{ ...bloco, display: { xs: f.c ? 'block' : 'none', md: 'block' } }}>
+            {aberta ? (
+              <ConversaAberta key={aberta.id} conversa={aberta} usuario={usuario} respostas={respostas} loja={loja} comFicha={largo && aoLado} inserir={inserir?.id === aberta.id ? inserir : null} rascunhos={rascunhos} atualizar={() => perguntar(true)} voltar={() => mudar({ c: null })} verFicha={alternarFicha} verContato={verContato} verFotos={(imagens, inicio) => setFotos({ imagens, inicio })} />
+            ) : f.c ? <Abrindo linha={linha} voltar={() => mudar({ c: null })} /> : (
+              <Stack sx={{ ...FUNDO, height: '100%', alignItems: 'center', justifyContent: 'center', gap: 1, p: 3, textAlign: 'center' }}>
+                <Box sx={{ width: 88, height: 88, borderRadius: '50%', bgcolor: 'background.paper', display: 'grid', placeItems: 'center', color: 'whatsapp.main', mb: 1 }}><Forum sx={{ fontSize: 42 }} /></Box>
+                <Typography sx={{ fontSize: 20, fontWeight: 700 }}>{tela.contagens.esperando ? `${tela.contagens.esperando} ${tela.contagens.esperando === 1 ? 'pessoa espera' : 'pessoas esperam'} resposta` : 'Tudo respondido'}</Typography>
+                <Typography color="text.secondary">{tela.contagens.esperando ? 'Comece por quem está no topo da lista.' : 'Escolha uma conversa na lista para ver as mensagens.'}</Typography>
+              </Stack>
+            )}
+          </Box>
+          {aberta && largo && aoLado && <Box sx={{ ...bloco, borderLeft: 1, borderColor: 'divider' }}>{ficha}</Box>}
+        </Box>
+      </Stack>
+      {aberta && !largo && <Drawer anchor="right" open={fichaAberta} onClose={() => setFichaAberta(false)} slotProps={{ paper: { sx: { width: 'min(380px, 100vw)' } } }}>{ficha}</Drawer>}
+      {fotos && <VerImagem {...fotos} fechar={() => setFotos(null)} />}
+    </>
+  );
+}
+
+const CABECALHO = { alignItems: 'center', gap: 1.25, pl: { xs: 0.5, md: 2 }, pr: 1, height: 68, flexShrink: 0, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' } as const;
+
+/** Enquanto as mensagens chegam: quem é já aparece. */
+function Abrindo({ linha, voltar }: { linha: Linha | null; voltar: () => void }) {
+  return (
+    <Stack sx={{ height: '100%' }}>
+      <Stack direction="row" sx={CABECALHO}>
+        <IconButton onClick={voltar} aria-label="Voltar para a lista" sx={{ display: { md: 'none' } }}><ArrowBack /></IconButton>
+        {linha ? <><FotoContato nome={linha.nome} foto={linha.foto} lado={46} /><Box sx={{ minWidth: 0 }}><Typography noWrap sx={{ fontWeight: 700, fontSize: 17 }}>{linha.nome}</Typography><Typography noWrap variant="body2" color="text.secondary">{linha.telefone}</Typography></Box></> : <Typography color="text.secondary">Abrindo a conversa…</Typography>}
+      </Stack>
+      <Stack role="status" aria-label="Abrindo a conversa" sx={{ ...FUNDO, flex: 1, p: 3, gap: 1.5, justifyContent: 'flex-end' }}>
+        {[210, 280, 160, 240].map((w, i) => <Skeleton key={w} variant="rounded" width={w} height={44} sx={{ alignSelf: i % 2 ? 'flex-end' : 'flex-start' }} />)}
+      </Stack>
+    </Stack>
+  );
+}
+
+function ConversaAberta({ conversa: c, usuario, respostas, loja, comFicha, inserir, rascunhos, atualizar, voltar, verFicha, verContato, verFotos }: {
+  conversa: Aberta; usuario: UsuarioLogado; respostas: DadosDoChat['respostas']; loja: string; comFicha: boolean; inserir: Pronto | null; rascunhos: Map<number, Rascunho>; atualizar: () => Promise<void>; voltar: () => void; verFicha: () => void; verContato: () => void; verFotos: (imagens: Imagem[], inicio: number) => void;
+}) {
+  const [antigas, setAntigas] = useState<{ lista: Mensagem[]; tem: boolean } | null>(null);
+  const [respondendo, setRespondendo] = useState<Mensagem | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [longe, setLonge] = useState(false);
+  const [arrastando, setArrastando] = useState(false);
+  const [solto, setSolto] = useState<{ arquivo: File } | null>(null);
+  // Onde a pessoa parou de ler, ao abrir: a linha "mensagens novas" não anda enquanto a conversa está na tela.
+  const [novas] = useState(() => ({ quantas: c.naoLidas, desde: c.naoLidas ? c.mensagens.filter(m => m.direcao === 'entrada').at(-c.naoLidas)?.id : undefined }));
+  const [vistaAte, setVistaAte] = useState(0);
+  const rolagem = useRef<HTMLDivElement>(null);
+  const noFim = useRef(true);
+  const guardada = useRef<number | null>(null);
+  // As recentes vêm a cada consulta; as que saíram da última página continuam aqui.
+  const vistas = useRef(new Map<number, Mensagem>());
+  c.mensagens.forEach(m => vistas.current.set(m.id, m));
+  (antigas?.lista ?? []).forEach(m => { if (!vistas.current.has(m.id)) vistas.current.set(m.id, m); });
+  const mensagens = [...vistas.current.values()].sort((a, b) => a.horarioEm.localeCompare(b.horarioEm) || a.id - b.id);
+  const ultima = mensagens.at(-1)?.id;
+
+  useLayoutEffect(() => {
+    const el = rolagem.current;
+    if (!el) return;
+    if (guardada.current !== null) { el.scrollTop = el.scrollHeight - guardada.current; guardada.current = null; }
+    else if (noFim.current) { el.scrollTop = el.scrollHeight; setVistaAte(ultima ?? 0); }
+  }, [ultima, mensagens.length]);
+
+  // Foto que carrega ou campo que cresce empurram a conversa: quem está no fim continua no fim.
+  const medida = useRef('');
+  const conteudo = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!conteudo.current) return;
+    const o = new ResizeObserver(() => { const el = rolagem.current; if (el && noFim.current) el.scrollTop = el.scrollHeight; });
+    o.observe(conteudo.current);
+    if (rolagem.current) o.observe(rolagem.current);
+    return () => o.disconnect();
+  }, []);
+
+  const minha = c.responsavel?.id === usuario.id;
+  useEffect(() => {
+    const ler = () => { if (minha && c.naoLidas > 0 && !document.hidden) postJson(`/painel/conversas/${c.id}/lida`, {}).catch(() => {}); };
+    ler();
+    document.addEventListener('visibilitychange', ler);
+    return () => document.removeEventListener('visibilitychange', ler);
+  }, [c.id, c.naoLidas, minha]);
+
+  const verAntigas = async () => {
+    const r = await semQueda(getJson<Resultado & { mensagens: Mensagem[]; temAntigas: boolean }>(`/painel/conversas/${c.id}/antigas?antes=${mensagens[0].id}`));
+    if (!r.ok) { setErro(r.erro ?? 'Não foi possível carregar.'); return; }
+    guardada.current = (rolagem.current?.scrollHeight ?? 0) - (rolagem.current?.scrollTop ?? 0);
+    setAntigas(a => ({ lista: [...r.mensagens, ...(a?.lista ?? [])], tem: r.temAntigas }));
+  };
+  const tentar = async (m: Mensagem) => {
+    const r = await semQueda(postJson<Resultado>(`/painel/conversas/${c.id}/tentar/${m.id}`, {}));
+    setErro(r.ok ? null : (r.erro ?? null));
+    await atualizar();
+  };
+  const assumir = async () => { const r = await semQueda(postJson<Resultado>(`/painel/conversas/${c.id}/assumir`, {})); setErro(r.ok ? null : (r.erro ?? null)); await atualizar(); };
+
+  const resolver = async () => { const r = await semQueda(postJson<Resultado>(`/painel/conversas/${c.id}/resolver`, {})); setErro(r.ok ? null : (r.erro ?? null)); await atualizar(); };
+  const imagens = mensagens.filter(m => m.midia?.url && m.midia.naTela && (m.tipo === 'imagem' || m.tipo === 'figurinha')).map(m => ({ url: m.midia!.url!, legenda: m.texto }));
+  const abaixo = mensagens.filter(m => m.id > vistaAte && m.direcao === 'entrada').length;
+  const aoRolar = () => {
+    const el = rolagem.current;
+    if (!el) return;
+    // O tamanho mudou desde a última vez: não foi a pessoa que saiu do fim.
+    const agora = `${el.scrollHeight}x${el.clientHeight}`;
+    const mudou = agora !== medida.current;
+    medida.current = agora;
+    if (mudou && noFim.current) { el.scrollTop = el.scrollHeight; return; }
+    noFim.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    setLonge(!noFim.current);
+    if (noFim.current && ultima) setVistaAte(ultima);
+  };
+  const irAoFim = () => { const el = rolagem.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  const comArquivo = (e: React.DragEvent) => !c.naoEnvia && e.dataTransfer.types.includes('Files');
+
+  const dias: { dia: string; lista: Mensagem[] }[] = [];
+  mensagens.forEach(m => { const d = diaDe(new Date(m.horarioEm)); if (dias.at(-1)?.dia === d) dias.at(-1)!.lista.push(m); else dias.push({ dia: d, lista: [m] }); });
+  return (
+    <Stack sx={{ height: '100%', minHeight: 0, position: 'relative' }}
+      onDragOver={e => { if (comArquivo(e)) { e.preventDefault(); setArrastando(true); } }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastando(false); }}
+      onDrop={e => { if (!comArquivo(e)) return; e.preventDefault(); setArrastando(false); const a = e.dataTransfer.files[0]; if (a) setSolto({ arquivo: a }); }}>
+      <Stack direction="row" sx={CABECALHO}>
+        <IconButton onClick={voltar} aria-label="Voltar para a lista" sx={{ display: { md: 'none' } }}><ArrowBack /></IconButton>
+        <FotoContato nome={c.nome} foto={c.foto} lado={46} ampliar={verContato} />
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography noWrap component="h2" sx={{ fontWeight: 700, fontSize: 17, lineHeight: 1.3 }}>{c.nome}</Typography>
+          <Stack direction="row" sx={{ alignItems: 'center', gap: 1, fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+            {c.telefone && <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{c.telefone}</Box>}
+            {c.responsavel ? <Stack component="span" direction="row" sx={{ alignItems: 'center', gap: 0.5, minWidth: 0 }}><AvatarEquipe nome={c.responsavel.nome} id={c.responsavel.id} tamanho={20} />{minha ? 'Com você' : `Com ${c.responsavel.nome.split(' ')[0]}`}</Stack> : <Box component="span" sx={{ px: 1, borderRadius: 9, bgcolor: '#fdeccb', color: '#7a4b00', fontWeight: 600 }}>Sem responsável</Box>}
+          </Stack>
+        </Box>
+        {!c.responsavel && usuario.permissoes.carteira && <Button variant="contained" color="whatsapp" onClick={assumir} sx={{ flexShrink: 0 }}>Assumir</Button>}
+        {c.esperandoDesde && <Tooltip title="A última mensagem não pede resposta: tira da espera" arrow><Button variant="outlined" color="success" onClick={resolver} aria-label="Resolver" sx={{ flexShrink: 0, minWidth: 0, px: { xs: 1, xl: 1.5 }, gap: 0.75 }}><CheckCircleOutlined fontSize="small" /><Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Resolver</Box></Button></Tooltip>}
+        <IconButton aria-label="Mais ações" aria-haspopup="menu" aria-expanded={!!menu} onClick={e => setMenu(e.currentTarget)}><MoreVert /></IconButton>
+        <Tooltip title={comFicha ? 'Esconder os dados' : 'Dados do contato'} arrow><IconButton onClick={verFicha} aria-label="Dados do contato" aria-pressed={comFicha} color={comFicha ? 'secondary' : 'default'} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>{comFicha ? <ViewSidebar /> : <ViewSidebarOutlined />}</IconButton></Tooltip>
+      </Stack>
+      <Menu open={!!menu} anchorEl={menu} onClose={() => setMenu(null)} slotProps={{ paper: { sx: { borderRadius: 1.4 } } }}>
+        <MenuItem onClick={() => { setMenu(null); verFicha(); }} sx={{ display: { sm: 'none' } }}><ListItemIcon><ViewSidebarOutlined fontSize="small" /></ListItemIcon>Dados do contato</MenuItem>
+        {c.ficha && <MenuItem component="a" href={`/painel/clientes/${c.ficha.id}`}><ListItemIcon><Person fontSize="small" /></ListItemIcon>Abrir a ficha da cliente</MenuItem>}
+        {c.telefone && <MenuItem onClick={() => { void navigator.clipboard?.writeText(c.telefone!); setMenu(null); }}><ListItemIcon><ContentCopy fontSize="small" /></ListItemIcon>Copiar telefone</MenuItem>}
+        {c.telefoneLink && <MenuItem component="a" href={linkWhatsApp(c.telefoneLink, '')} target="_blank" rel="noopener" data-fora onClick={() => setMenu(null)}><ListItemIcon><WhatsApp fontSize="small" /></ListItemIcon>Abrir no WhatsApp<OpenInNew sx={{ fontSize: 14, ml: 1, color: 'text.secondary' }} /></MenuItem>}
+      </Menu>
+      {erro && <Alert severity="error" onClose={() => setErro(null)} sx={{ borderRadius: 0 }}>{erro}</Alert>}
+      <Box sx={{ ...FUNDO, flex: 1, minHeight: 0, position: 'relative' }}>
+        <Box ref={rolagem} tabIndex={0} role="region" aria-label="Conversa" onScroll={aoRolar}
+          sx={{ position: 'absolute', inset: 0, overflowY: 'auto', overscrollBehavior: 'contain', px: { xs: 1.5, md: 3 }, py: 1.5, '&:focus-visible': { outline: 2, outlineColor: 'secondary.main', outlineOffset: -2 } }}>
+          {(antigas ? antigas.tem : c.temAntigas) && <Box sx={{ textAlign: 'center', mb: 1 }}><Button size="small" onClick={verAntigas} sx={{ bgcolor: 'background.paper', px: 2, borderRadius: 9 }}>Ver mensagens anteriores</Button></Box>}
+          <Stack ref={conteudo} component="ul" role="log" aria-label="Mensagens" sx={{ m: 0, p: 0, listStyle: 'none', maxWidth: 980, mx: 'auto' }}>
+            {dias.map(({ dia, lista }) => (
+              <Stack key={dia} component="li">
+                <Box sx={{ position: 'sticky', top: 0, zIndex: 1, alignSelf: 'center', my: 1, px: 1.5, py: 0.5, borderRadius: 0.8, bgcolor: 'background.paper', boxShadow: '0 1px 2px rgba(58,46,39,.16)', fontSize: 12.5, fontWeight: 600, color: 'text.secondary', '&::first-letter': { textTransform: 'uppercase' } }}>{rotuloDia(lista[0].horarioEm)}</Box>
+                {lista.map((m, i) => {
+                  const marco = m.id === novas.desde;
+                  const antes = lista[i - 1];
+                  return (
+                    <Fragment key={m.id}>
+                      {marco && <Stack direction="row" sx={{ alignItems: 'center', gap: 1.5, my: 1, color: 'whatsapp.dark', fontSize: 13, fontWeight: 700, '&::before, &::after': { content: '""', flex: 1, height: '1px', bgcolor: 'whatsapp.main', opacity: 0.5 } }}>{novas.quantas === 1 ? '1 mensagem nova' : `${novas.quantas} mensagens novas`}</Stack>}
+                      <Balao m={m} primeira={marco || antes?.direcao !== m.direcao || antes?.autor !== m.autor} responder={setRespondendo} tentar={tentar} ampliar={url => verFotos(imagens, imagens.findIndex(x => x.url === url))} />
+                    </Fragment>
+                  );
+                })}
+              </Stack>
+            ))}
+          </Stack>
+        </Box>
+        {longe && <Badge badgeContent={abaixo} color="whatsapp" sx={{ position: 'absolute', right: 18, bottom: 16, zIndex: 2 }}><Fab size="small" onClick={irAoFim} aria-label="Ir para a última mensagem" sx={{ bgcolor: 'background.paper', boxShadow: '0 2px 6px rgba(58,46,39,.3)', '&:hover': { bgcolor: 'background.paper' } }}><KeyboardArrowDown /></Fab></Badge>}
+      </Box>
+      <Escrever conversa={c} respostas={respostas} variaveis={{ nome: c.clienteId ? c.nome.split(' ')[0] : undefined, vendedora: usuario.nome.split(' ')[0], loja }} rascunho={rascunhos.get(c.id) ?? { texto: '', nota: false }} guardar={r => { rascunhos.set(c.id, r); }} inserir={inserir} solto={solto}
+        respondendo={respondendo} pararDeResponder={() => setRespondendo(null)} enviou={() => { noFim.current = true; void atualizar(); }} />
+      {arrastando && <Stack sx={{ position: 'absolute', inset: 12, zIndex: 5, alignItems: 'center', justifyContent: 'center', gap: 1, borderRadius: 1.6, border: '2px dashed', borderColor: 'whatsapp.main', bgcolor: 'rgba(255,253,249,.94)', color: 'whatsapp.dark', fontWeight: 700, pointerEvents: 'none' }}><FileDownloadOutlined sx={{ fontSize: 44 }} />Solte a foto ou o documento aqui</Stack>}
+    </Stack>
+  );
+}

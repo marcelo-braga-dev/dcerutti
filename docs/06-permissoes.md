@@ -27,6 +27,9 @@
 | Corrigir os próprios dados; excluir a própria conta | — | ✅ | — | — | — |
 | Ver pedidos | — | — | Seus | Seus | Todos |
 | Confirmar / editar peças / cancelar pedido | — | — | Seus | Seus | Todos |
+| Indicadores das conversas e Configurações → WhatsApp ([33](33-whatsapp.md)) | — | — | — | — | ✅ |
+| Conversas do WhatsApp: ler e responder ([33](33-whatsapp.md)) | — | — | Suas e novas | Suas e novas | Todas |
+| Conectar ou desconectar número; passar conversa | — | — | — | — | ✅ |
 | Montar seleção, condicional ou venda na loja para cliente | — | — | Seus clientes | Seus clientes | Todos |
 | Ver / cadastrar / editar clientes | — | — | Seus | Seus | Todos |
 | Dar acesso à loja a cliente sem conta | — | — | Seus | Seus | Todos |

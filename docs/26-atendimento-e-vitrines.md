@@ -905,6 +905,8 @@ As definidas estão em [10 · Decisões](10-decisoes.md) (D-30 a D-32).
 
 ## Evolução futura: API oficial
 
+> **Atualização de 14/12/2026:** a loja escolheu integrar com o GOWA ([33 · WhatsApp integrado](33-whatsapp.md), D-37). O texto abaixo fica como registro, e a API oficial passa a ser o plano B.
+
 Não faz parte deste plano, mas é o objetivo declarado pela loja (D-31), e esta estrutura já se prepara para ela. **Reavaliar a forma e a data 30 dias depois de ligar a Fase 1B, ou antes, se:** o limite de aparelhos impedir alguém de atender, houver respostas duplicadas ou do número errado, conversas se perderem mesmo com a fila, ou o volume for alto e constante.
 
 O que já fica pronto para a integração:

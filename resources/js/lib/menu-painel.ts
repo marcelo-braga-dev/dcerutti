@@ -31,6 +31,8 @@ export type SecaoMenu = { titulo?: string; itens: ItemMenu[] };
 
 type Opcoes = {
   atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean; avisos?: number;
+  /** Conversas do WhatsApp esperando resposta (docs/33); null = nenhum número conectado ao painel. */
+  conversas?: number | null;
   /** Gerente e gestor: produtos, estoque e importação; cupons e campanhas. */
   catalogo?: boolean; cupons?: boolean;
 };
@@ -69,11 +71,13 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
           gestor && o.pagamentos && { href: '/painel/pagamentos', rotulo: 'Pagamentos online' },
         ]),
         // docs/26: a fila do dia, a lista completa e as respostas prontas.
-        ...(at ? [grupo('atendimento', 'Atendimento', 'atendimento', [
+        ...(at || o.conversas != null ? [grupo('atendimento', 'Atendimento', 'atendimento', [
+          // docs/33: o WhatsApp da loja dentro do painel; o contador é quem espera resposta.
+          o.conversas != null && { href: '/painel/conversas', rotulo: 'WhatsApp', contador: o.conversas, urgente: true },
           // Quadro único (kanban) com a fila de hoje: o contador é o que pede ação hoje.
-          { href: '/painel/atendimento', rotulo: 'Quadro de atendimento', contador: at.fila, urgente: true },
-          { href: '/painel/atendimento/historico', rotulo: 'Histórico de atendimento' },
-          { href: '/painel/atendimento/respostas', rotulo: 'Respostas prontas' },
+          at && { href: '/painel/atendimento', rotulo: 'Quadro de atendimento', contador: at.fila, urgente: true },
+          at && { href: '/painel/atendimento/historico', rotulo: 'Histórico de atendimento' },
+          at && { href: '/painel/atendimento/respostas', rotulo: 'Respostas prontas' },
         ])] : []),
         grupo('clientes', 'Clientes', 'clientes', [
           { href: '/painel/clientes', rotulo: gestor ? 'Clientes' : 'Meus clientes' },
@@ -127,6 +131,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
         grupo('configuracoes', 'Configurações', 'configuracoes', [
           { href: '/painel/configuracoes', rotulo: 'Geral' },
           { href: '/painel/configuracoes/pagamento', rotulo: 'Pagamento online' },
+          { href: '/painel/configuracoes/whatsapp', rotulo: 'WhatsApp' },
           { href: '/painel/configuracoes/google', rotulo: 'Login com Google' },
           { href: '/painel/identidade', rotulo: 'Identidade visual' },
           { href: '/painel/configuracoes/empresa', rotulo: 'Empresa e políticas' },

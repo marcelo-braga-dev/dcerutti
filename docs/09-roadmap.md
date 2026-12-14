@@ -112,3 +112,21 @@ Estrutura de atendimento online para todas as vendedoras, com os números de Wha
 - [x] Fase 3: Vitrines de feed e link da bio — 09/11/2026
 - Fase 4: Lives (roteiro, tela ao vivo e reserva): retirada do escopo em 09/11/2026, por decisão da loja
 - [x] Fase 5: Pós-venda e indicadores — 09/11/2026
+
+## WhatsApp integrado ao painel — em andamento desde 14/12/2026
+
+Plano e situação em [33 · WhatsApp integrado](33-whatsapp.md) (D-37).
+
+- [x] Backup do banco de volta e planilhas de estoque fora da pasta pública — 14/12/2026
+- [x] Áudio gravado, pedido, condicional, cobrança e cupom pela conversa; envio a partir das outras telas — 14/12/2026
+- [x] Avisos automáticos (desligados), indicadores e página de configurações — 14/12/2026
+- [ ] Antes de clientes reais: texto de privacidade e cópia do backup fora do servidor
+- [x] Fase 0: serviço instalado e provado com um número de teste real
+- [x] Fase 1: conectar por QR code e ler
+- [x] Fase 2: responder
+- [x] Da fase 3: enviar peça do catálogo e abrir atendimento pela conversa
+- [x] Resto da fase 3: condicional, pedido, pagamento e cupom pela conversa; todo botão de WhatsApp do painel e do caixa abre o chat interno
+- [x] Fase 4: áudio, foto do contato e acabamento
+- [x] Fase 5: gestão
+- [x] Fase 6: automações (prontas, desligadas)
+- [ ] Fase 7: inteligência artificial (opcional)

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePage } from '@inertiajs/react';
 import { Avatar, Badge, Box, Button, ButtonBase, IconButton, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material';
 import { ArrowBack, DeleteOutlined, Fullscreen, FullscreenExit, KeyboardOutlined, PauseCircleOutlined, ReceiptLongOutlined, VolumeOff, VolumeUp } from '@mui/icons-material';
+import { BotaoWhatsApp } from '@/Components/painel/JanelaWhatsApp';
 import { brl } from '@/lib/dinheiro';
 import { definirMudo, estaMudo } from './som';
 import { hora, type TurnoResumo } from './Turno';
@@ -76,6 +77,7 @@ export function Topo({ turno, resumo, espera, resumir, retomar, descartar, abrir
       <Tooltip title={mudo ? 'Ligar o som' : 'Desligar o som'}>
         <IconButton onClick={() => { definirMudo(!mudo); setMudo(!mudo); }} aria-label={mudo ? 'Ligar o som' : 'Desligar o som'} sx={{ color: 'marca.creme', display: { xs: 'none', sm: 'inline-flex' } }}>{mudo ? <VolumeOff /> : <VolumeUp />}</IconButton>
       </Tooltip>
+      <BotaoWhatsApp cor="marca.creme" />
       <Tooltip title="Atalhos do teclado (?)"><IconButton onClick={abrirAtalhos} aria-label="Atalhos do teclado" sx={{ color: 'marca.creme', display: { xs: 'none', lg: 'inline-flex' } }}><KeyboardOutlined /></IconButton></Tooltip>
       <Tooltip title="Tela cheia"><IconButton onClick={alternarTela} aria-label="Tela cheia" sx={{ color: 'marca.creme', display: { xs: 'none', lg: 'inline-flex' } }}>{cheia ? <FullscreenExit /> : <Fullscreen />}</IconButton></Tooltip>
       <Tooltip title={`${usuario?.nome} · ${rotuloPapel(usuario?.papel).toLowerCase()}`}>

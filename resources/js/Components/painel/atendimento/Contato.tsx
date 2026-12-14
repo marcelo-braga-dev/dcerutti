@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Button, IconButton, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { Block, CallMissedOutgoing, CheckCircleOutlined, ForumOutlined, Instagram, SkipNext, WhatsApp } from '@mui/icons-material';
 import { linkDirect, montarResposta, type VariaveisResposta } from '@/lib/atendimento';
@@ -31,6 +31,7 @@ type Resposta = { id: number; titulo: string; texto: string };
 
 /** Escolhe a resposta pronta, confere o texto e envia por onde houver contato. */
 export function PainelContato({ id, telefone, instagram, respostas, variaveis, meuNumero }: { id: string; telefone: string | null; instagram: string | null; respostas: Resposta[]; variaveis: VariaveisResposta; meuNumero: { apelido: string; telefone: string } | null }) {
+  const interno = usePage().props.enviaWhatsApp;
   const [texto, setTexto] = useState('');
   return (
     <Stack spacing={1.5}>
@@ -41,7 +42,7 @@ export function PainelContato({ id, telefone, instagram, respostas, variaveis, m
       <TextField label="Mensagem" multiline minRows={4} value={texto} onChange={e => setTexto(e.target.value)} placeholder="Confira o texto antes de enviar." slotProps={{ htmlInput: { maxLength: 2000 } }} />
       {!telefone && !instagram && <Typography variant="body2" color="error.main">Sem WhatsApp nem @: informe um contato abaixo.</Typography>}
       <BotoesContato id={id} telefone={telefone} instagram={instagram} texto={texto} grande />
-      {telefone && <Typography variant="caption" color="text.secondary">{meuNumero ? <>Confira se o WhatsApp aberto é o número <strong>{meuNumero.apelido}</strong>, {formatarTelefone(meuNumero.telefone)}.</> : 'Você está sem número da loja ligado: fale com a gestão.'}</Typography>}
+      {telefone && !interno && <Typography variant="caption" color="text.secondary">{meuNumero ? <>Confira se o WhatsApp aberto é o número <strong>{meuNumero.apelido}</strong>, {formatarTelefone(meuNumero.telefone)}.</> : 'Você está sem número da loja ligado: fale com a gestão.'}</Typography>}
     </Stack>
   );
 }

@@ -8,7 +8,7 @@ Tarefas de manutenção do sistema no servidor (VPS, [D-10](10-decisoes.md)). A 
 
 | Quando | O que | Como |
 |---|---|---|
-| Todo dia (automático) | Backup do banco, das fotos e dos vídeos (`armazenamento/`) | `deploy/backup-mysql.sh` no `cron` |
+| Todo dia (automático) | Backup do banco, das fotos, dos vídeos, das planilhas e dos arquivos das conversas | `deploy/backup-mysql.sh` no `cron` |
 | Todo mês | Espaço em disco: vídeos chegam a 100 MB cada e entram no backup diário | `df -h /www` e `du -sh /www/wwwroot/dcerutti/site/armazenamento` |
 | A cada mudança no Nginx do site | Conferir que o site continua com `proxy_cache off`, o limite de conta só em POST (D-21) e o bloco de envio de vídeos (D-29); o painel do servidor pode reescrever o arquivo | `nginx -T \| grep -A3 dcerutti_conta_chave` e `nginx -T \| grep -A2 'upload/video'` |
 | Depois de cada `nginx -s reload` | Conferir no log que o reload foi aceito: `nginx -t` aprova a sintaxe, mas o reload ainda pode ser recusado (ex.: trocar a chave de uma zona `limit_req` já existente exige um nome novo de zona; por isso a zona chama `dcerutti_conta_post`). Recusado, o Nginx segue com a configuração antiga sem avisar | `tail -n 3 /www/server/nginx/logs/error.log` (não pode haver `[emerg]`) |
@@ -28,6 +28,16 @@ bash deploy/deploy.sh
 ```
 O script para no primeiro erro. Atenção: o build reescreve a pasta `.next` enquanto a versão atual ainda está rodando, então o site pode ficar instável por 1 a 2 minutos. Publique fora do horário de movimento. Se o build falhar, volte para a versão anterior (abaixo) e rode o build de novo.
 
+### WhatsApp do painel ([33](33-whatsapp.md))
+```bash
+systemctl status dcerutti-whatsapp               # o motor (GOWA), em 127.0.0.1:3020
+journalctl -u dcerutti-whatsapp -n 100           # erros do motor
+bash deploy/pm2.sh logs dcerutti-wa-saida        # fila de envio (a de chegada é dcerutti-wa-entrada)
+bash deploy/app.sh php artisan whatsapp:conferir --mensagens   # confere a conexão e busca o que faltou
+bash deploy/whatsapp-instalar.sh                 # instala ou atualiza, mantendo senhas e sessão
+```
+A pasta `/opt/dcerutti-whatsapp/storages` é a sessão do número: quem a copia pode usar o WhatsApp da loja. Não confundir com o `ams-crm-whatsapp-gateway`, que é de outro sistema.
+
 ### Voltar para a versão anterior
 ```bash
 git log --oneline -5
@@ -41,11 +51,11 @@ Se a versão nova tinha migration de banco, restaure também o backup anterior a
 ### Restaurar um backup
 ```bash
 gunzip -c /var/backups/dcerutti/dcerutti-AAAA-MM-DD.sql.gz | mysql dcerutti
-# fotos (extrai a pasta armazenamento/ no diretório indicado):
+# arquivos (extrai armazenamento/ e storage/app/ no diretório indicado):
 tar -xf /var/backups/dcerutti/dcerutti-fotos-AAAA-MM-DD.tar -C /www/wwwroot/dcerutti/site
 bash deploy/pm2.sh reload dcerutti   # limpa o cache do catálogo
 ```
-Para testar sem risco, restaure num banco temporário (`CREATE DATABASE dcerutti_teste;` e `mysql dcerutti_teste`).
+Para testar sem risco: `bash deploy/testar-backup.sh` restaura o último num banco à parte, compara as contagens e apaga a cópia.
 
 ### Criar o primeiro gestor (ou mais um)
 ```bash

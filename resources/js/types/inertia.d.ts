@@ -19,6 +19,10 @@ export type MenuDaLoja = { feminino: GeneroDoMenu; masculino: GeneroDoMenu; unis
 /** Props que toda página recebe (app/Http/Middleware/HandleInertiaRequests.php). */
 export type PropsCompartilhadas = {
   usuario: UsuarioLogado | null;
+  /** Há número conectado: os botões de WhatsApp do painel e do caixa enviam por aqui (docs/33). */
+  enviaWhatsApp: boolean;
+  /** Quem espera resposta no WhatsApp; null = nenhum número conectado ao painel. */
+  esperandoWhatsApp: number | null;
   /** Equipe (id, nome e foto) nas telas do painel: avatar ao lado do nome. */
   equipe?: { id: string; nome: string; foto: string | null }[] | null;
   identidade: IdentidadePublica;

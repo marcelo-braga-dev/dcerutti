@@ -35,7 +35,7 @@ Registro das decisões técnicas e de produto. Uma decisão tomada só muda com 
 **Decisão:** o envio cria o pedido no banco e só depois abre `wa.me`.
 **Motivo:** o painel fica completo mesmo se o cliente desistir de tocar em "enviar" no WhatsApp; pedidos pendentes antigos podem ser cancelados.
 
-### D-08 · Sem integração com a API do WhatsApp — 2026-09-27
+### D-08 · Sem integração com a API do WhatsApp — 2026-09-27 *(substituída pela D-37 nos números conectados)*
 **Decisão:** usar links `wa.me` com texto pré-preenchido.
 **Motivo:** gratuito, sem aprovação da Meta, funciona com o WhatsApp pessoal de cada vendedor.
 
@@ -211,6 +211,11 @@ Registro das decisões técnicas e de produto. Uma decisão tomada só muda com 
 **Contexto:** as páginas que a cliente vê são o que transforma visita em cliente e em venda. A vitrine, por exemplo, mostrava uma peça por linha em foto gigante (página com ~17 mil px no celular) e o pedido só no fim.
 **Decisão:** toda página da cliente segue os critérios de [Identidade visual](11-identidade-visual.md), "Páginas das clientes" (RNF-14): confiança (marca, contato humano, preço sem surpresa, situação honesta), modernidade (celular e Instagram primeiro, barra fixa, gaveta, fotos grandes, retorno imediato, compartilhar), beleza (identidade D-25, hierarquia, espaço) e conversão medida. As páginas são atualizadas uma a uma, na ordem da lista do capítulo 11, começando pela vitrine e pelo link da bio (23/11/2026).
 **Consequência:** cada página atualizada passa pela verificação da lista (fotos no celular e no computador, sem rolagem horizontal, teste ponta a ponta) e entra marcada na tabela de ordem.
+
+### D-37 · WhatsApp dentro do painel, com GOWA — 2026-12-14 *(em vigor; situação em [33](33-whatsapp.md))*
+**Contexto:** pela D-08, o sistema só abre links do WhatsApp. A vendedora sai do painel para conversar, e o sistema não vê as mensagens nem mede a resposta.
+**Decisão:** integrar com o GOWA 10.1.0, em serviço próprio no servidor, atrás de uma camada trocável (`Motor`). Quem conversa é sempre uma pessoa. Só três avisos poderão sair sozinhos (fora do horário, pagamento aprovado e andamento do pedido), desligados de início. Sem disparo em massa e sem robô. Os links da D-08 continuam como reserva, e a API oficial é o plano B.
+**Consequência:** substitui a D-08 nos números conectados e abre exceção à D-18 e à D-26, porque o conteúdo das conversas passa a ser guardado, com prazo e controle de acesso. O GOWA não é oficial e o WhatsApp pode bloquear o número. A loja aceitou esse risco em 14/12/2026, escolheu conectar por QR code e liberou o uso para toda a equipe, menos clientes. As outras perguntas (WA-04 a WA-09 no capítulo 33) seguem as recomendações até a loja responder.
 
 ## Pendentes
 

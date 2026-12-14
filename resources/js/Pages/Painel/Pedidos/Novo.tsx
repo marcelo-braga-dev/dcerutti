@@ -6,6 +6,7 @@ import {
 import { Add, ArrowBack, Check, Checkroom, DeleteOutlined, InfoOutlined, Inventory2, LocalOffer, Person, PointOfSaleOutlined, Remove, Search, ShoppingBag, WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Foto } from '@/Components/ui/Basicos';
+import { abrirWhatsAppNaProximaPagina } from '@/Components/painel/JanelaWhatsApp';
 import { avisarEnvio } from '@/Components/painel/SinalEquipe';
 import { brl } from '@/lib/dinheiro';
 import { getJson, postJson } from '@/lib/http';
@@ -37,6 +38,8 @@ const TIPOS: { valor: Tipo; rotulo: string; legenda: string; icone: ReactNode }[
 
 /** Porta de src/components/painel/montador.tsx: cliente, peças e envio pelo WhatsApp com a imagem da seleção. */
 export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoInicial, buscaInicial, cupons, linhasIniciais = [] }: Props) {
+  // Com o WhatsApp ligado ao painel, o pedido vai pelo chat interno, aberto na página do pedido.
+  const interno = usePage().props.enviaWhatsApp;
   const vendedor = usePage().props.usuario?.nome ?? '';
   const [clienteId, setClienteId] = useState(clienteInicial);
   const [busca, setBusca] = useState(buscaInicial);
@@ -73,7 +76,7 @@ export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoIni
     if (!clienteId) return setErro('Escolha o cliente.');
     if (!linhas.length) return setErro('Adicione pelo menos uma peça.');
     if (tipo === 'balcao') enviar = false; // venda na loja: registra e baixa o estoque, sem WhatsApp
-    const aba = enviar && !navigator.canShare ? window.open('', '_blank') : null;
+    const aba = enviar && !interno && !navigator.canShare ? window.open('', '_blank') : null;
     setEtapa(tipo === 'balcao' ? 'Registrando venda…' : 'Salvando pedido…');
     const r = await postJson<Resposta>('/painel/pedidos', { clienteId, tipo, cupom: cupom.trim() || null, linhas: linhas.map(l => ({ varianteId: l.variante.id, quantidade: l.quantidade })) });
     if (!r.ok) { aba?.close(); setEtapa(null); return setErro(r.erro); }
@@ -85,8 +88,10 @@ export default function NovoPedido({ clientes, iniciais, clienteInicial, tipoIni
         selo: r.tipo === 'condicional' ? 'CONDICIONAL' : 'SELEÇÃO PARA VOCÊ', codigo: r.codigo, titulo: `Olá, ${r.nomeCliente.split(' ')[0]}`,
         subtitulo: `${vendedor.split(' ')[0]} separou estas peças para você`, rodape: 'PAGAMENTO E ENTREGA A COMBINAR', itens: r.itens,
       });
-      const podeCompartilhar = imagem && navigator.canShare?.({ files: [new File([imagem], `${r.codigo}.png`, { type: 'image/png' })] });
-      if (imagem && podeCompartilhar) {
+      const podeCompartilhar = !interno && imagem && navigator.canShare?.({ files: [new File([imagem], `${r.codigo}.png`, { type: 'image/png' })] });
+      if (interno) {
+        abrirWhatsAppNaProximaPagina({ telefone: r.telefone, url, pronto: { texto, arquivo: imagem && new File([imagem], `${r.codigo}.png`, { type: 'image/png' }) } });
+      } else if (imagem && podeCompartilhar) {
         // Celular: compartilha imagem + texto de uma vez; a pessoa escolhe o contato no WhatsApp.
         if (!(await compartilharImagem(imagem, r.codigo, texto))) window.open(url, '_blank');
       } else {

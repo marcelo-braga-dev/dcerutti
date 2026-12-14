@@ -4,6 +4,7 @@ import { Alert, Box, Button, Card, IconButton, InputAdornment, Stack, Tab, Tabs,
 import { AutoAwesome, Check } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Foto } from '@/Components/ui/Basicos';
+import { abrirWhatsAppNaProximaPagina } from '@/Components/painel/JanelaWhatsApp';
 import { tempoDesde } from '@/lib/atividade';
 import { brl, lerValor } from '@/lib/dinheiro';
 import { getJson, postJson } from '@/lib/http';
@@ -43,6 +44,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
   const [pendente, setPendente] = useState(false);
   const [sugerindo, setSugerindo] = useState(false);
   const tamanhos = historico?.maisUsados ?? [];
+  const interno = usePage().props.enviaWhatsApp;
 
   useEffect(() => {
     if (!busca) { setAchados(iniciais); return; }
@@ -82,7 +84,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
     const acima = !gestor && itens.find(i => lerValor(i.pct) > limite);
     if (acima) return setErro(`Desconto acima de ${limite}% em ${acima.peca.nome}: só o gestor ou o gerente dá esse desconto.`);
     // Abre a aba antes da espera: o navegador bloqueia janelas abertas depois de uma resposta do servidor.
-    const aba = enviar ? window.open('about:blank', '_blank') : null;
+    const aba = enviar && !interno ? window.open('about:blank', '_blank') : null;
     setPendente(true);
     type R = { ok: true; id: string; codigo: string; link: string; telefone: string; nomeCliente: string; titulo: string; mensagem: string | null; pecas: number; validaAte: string; temOferta: boolean; cupom: string | null } | { ok: false; erro: string };
     const r = await postJson<R>('/painel/condicional', {
@@ -94,7 +96,7 @@ export default function NovaSugestao({ clientes, clienteInicial, iniciais, limit
     if (enviar) {
       const texto = mensagemDaSugestao({ nomeCliente: r.nomeCliente, nomeVendedor: usuario?.nome ?? '', loja, titulo: r.titulo, mensagem: r.mensagem, link: r.link, pecas: r.pecas, validaAte: new Date(r.validaAte), temOferta: r.temOferta, cupom: r.cupom });
       const url = linkWhatsApp(r.telefone, texto);
-      if (aba) aba.location.href = url; else window.open(url, '_blank');
+      if (interno) abrirWhatsAppNaProximaPagina({ telefone: r.telefone, url, pronto: { texto } }); else if (aba) aba.location.href = url; else window.open(url, '_blank');
     }
     router.visit(`/painel/condicional/${r.id}`);
   };

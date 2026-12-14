@@ -2,6 +2,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Alert, Box, Button, Card, Stack, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
+import { ConexaoWhatsApp, type Conexao } from '@/Components/painel/numeros/ConexaoWhatsApp';
 import { FormNumero } from '@/Components/painel/numeros/FormNumero';
 import { formatarDataHora } from '@/lib/datas';
 import { ACOES, type Acao } from '@/lib/equipe';
@@ -12,11 +13,12 @@ import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 type Vinculo = { id: number; nome: string; conexao: string; inicioEm: string; fimEm: string | null; conectadoEm: string | null; desconectadoEm: string | null; motivoFim: string | null; vinculadoPor: string | null; encerradoPor: string | null };
 type Props = {
   numero: { id: number; telefone: string; apelido: string; observacao: string | null; status: StatusNumero; padrao: boolean };
+  whatsapp: Conexao | null;
   pedidos: number; atendendo: number; vinculos: Vinculo[]; usos: { id: string; quem: string | null; tipo: string; descricao: string | null; criadoEm: string }[];
 };
 
 /** A página de um número: dados, quem teve acesso e o uso registrado (porta de painel/numeros/[id]). */
-export default function Numero({ numero: n, pedidos, atendendo, vinculos, usos }: Props) {
+export default function Numero({ numero: n, whatsapp, pedidos, atendendo, vinculos, usos }: Props) {
   const { flash, errors } = usePage().props as unknown as { flash: { sucesso: string | null }; errors: Record<string, string> };
   const abertos = vinculos.filter(v => !v.fimEm).length;
   const status = async (s: StatusNumero, pergunta?: string) => { if (!pergunta || await pedirConfirmacao({ titulo: pergunta, acao: 'Confirmar' })) router.post(`/painel/numeros/${n.id}/status`, { status: s }, { preserveScroll: true }); };
@@ -44,11 +46,12 @@ export default function Numero({ numero: n, pedidos, atendendo, vinculos, usos }
           </Card>
           <Card variant="outlined" sx={{ p: 2.5 }}>
             <Typography variant="h6">Uso registrado</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Cliques no WhatsApp pelo painel e mudanças neste número. Sem a integração, o que acontece dentro do WhatsApp não aparece aqui.</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Cliques no WhatsApp pelo painel e mudanças neste número. As mensagens trocadas pelo painel ficam em Conversas.</Typography>
             {!usos.length ? <Vazio>Nada registrado ainda.</Vazio> : <Stack spacing={1} sx={{ fontSize: 14 }}>{usos.map(a => <Box key={a.id}><strong>{a.quem}</strong> · {ACOES[a.tipo as Acao]?.rotulo ?? a.tipo}{a.descricao ? ` · ${a.descricao}` : ''} <Box component="span" sx={{ color: 'text.secondary' }}>· {formatarDataHora(a.criadoEm)}</Box></Box>)}</Stack>}
           </Card>
         </Stack>
         <Stack spacing={3}>
+          {whatsapp && <ConexaoWhatsApp numero={n} conexao={whatsapp} />}
           <Card variant="outlined" sx={{ p: 2.5 }}><Typography variant="h6" sx={{ mb: 1.5 }}>Dados</Typography><FormNumero numero={n} /></Card>
           <Card variant="outlined" sx={{ p: 2.5, display: 'grid', gap: 1, justifyItems: 'start' }}>
             <Typography variant="h6">Situação</Typography>

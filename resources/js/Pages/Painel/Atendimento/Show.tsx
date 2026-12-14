@@ -20,12 +20,12 @@ type Peca = { id: number; varianteId: number; quantidade: number; nome: string; 
 type Props = {
   atendimento: LinhaAtendimento & { numeroId: number | null; registros: { id: string; tipo: string; texto: string | null; criadoEm: string; usuario: string | null }[]; pecas: Peca[] };
   pedido: { id: string; codigo: string; status: string; total: string } | null; meuNumero: { apelido: string; telefone: string } | null;
-  respostas: { id: number; titulo: string; texto: string }[]; vendedores: { id: string; name: string }[] | null; loja: string;
+  respostas: { id: number; titulo: string; texto: string }[]; vendedores: { id: string; name: string }[] | null; loja: string; conversaId: number | null;
 };
 const ROTULO_REGISTRO: Record<string, string> = { nota: 'Nota', contato_whatsapp: 'Chamou no WhatsApp', contato_direct: 'Chamou no Direct', etapa: 'Etapa', transferencia: 'Transferência', pedido: 'Pedido', envio_peca: 'Enviou peça' };
 
 /** O atendimento: falar com a cliente, as peças, o histórico, o próximo passo e a gestão (porta de painel/atendimento/[id]). */
-export default function Atendimento({ atendimento: a, pedido, meuNumero, respostas, vendedores, loja }: Props) {
+export default function Atendimento({ atendimento: a, pedido, meuNumero, respostas, vendedores, loja, conversaId }: Props) {
   const { usuario, flash, errors } = usePage().props as unknown as { usuario: UsuarioLogado; flash: { sucesso: string | null }; errors: Record<string, string> };
   const gestor = usuario.permissoes.verTudo;
   const aberto = !a.fechadoEm;
@@ -39,7 +39,7 @@ export default function Atendimento({ atendimento: a, pedido, meuNumero, respost
     <PainelLayout>
       <Head title={`Atendimento ${a.codigo}`} />
       <Button href="/painel/atendimento" size="small" sx={{ mb: 2 }}>← Quadro</Button>
-      <CabecalhoPagina sobre={`Atendimento ${a.codigo}`} titulo={a.nome} acoes={a.clienteId ? <Button variant="outlined" href={`/painel/clientes/${a.clienteId}`}>Ver a ficha</Button> : undefined}>
+      <CabecalhoPagina sobre={`Atendimento ${a.codigo}`} titulo={a.nome} acoes={a.clienteId ? <>{conversaId && <Button variant="contained" color="whatsapp" href={`/painel/conversas?c=${conversaId}`}>Conversa</Button>}<Button variant="outlined" href={`/painel/clientes/${a.clienteId}`}>Ver a ficha</Button></> : undefined}>
         <Stack component="span" direction="row" spacing={1} sx={{ display: 'inline-flex', alignItems: 'center' }}><Etiqueta cor={a.etapa === 'ganho' ? 'oliva' : a.etapa === 'perdido' ? 'cinza' : 'caramelo'}>{ETAPAS[a.etapa]}</Etiqueta><Etiqueta>{CANAIS[a.canal]}</Etiqueta></Stack>
         <Box component="span" sx={{ display: 'block', fontSize: 14, mt: 0.5 }}>
           {[a.telefone && formatarTelefone(a.telefone), a.instagram && `@${a.instagram}`].filter(Boolean).join(' · ') || 'Sem contato'} · {a.responsavel ?? 'Sem responsável'}

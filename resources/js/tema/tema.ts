@@ -13,7 +13,7 @@ declare module '@mui/material/Chip' {
   interface ChipPropsColorOverrides { whatsapp: true; imperdivel: true }
 }
 declare module '@mui/material/Badge' {
-  interface BadgePropsColorOverrides { imperdivel: true }
+  interface BadgePropsColorOverrides { imperdivel: true; whatsapp: true }
 }
 declare module '@mui/material/Fab' {
   interface FabPropsColorOverrides { whatsapp: true }

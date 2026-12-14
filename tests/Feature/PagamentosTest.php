@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Exceptions\ErroPagamento;
+use App\Jobs\AvisarClienteWhatsApp;
 use App\Models\Cliente;
 use App\Models\Cobranca;
 use App\Models\EventoPagamento;
@@ -21,6 +22,7 @@ use App\Services\Pagamentos\Modo;
 use App\Support\Links;
 use App\Support\Pagamento;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\MundoDeTeste;
@@ -209,6 +211,27 @@ class PagamentosTest extends TestCase
         $this->avisar($salva->mpOrderId)->assertOk();
         $this->assertSame(1, \App\Models\Pagamento::query()->where('cobrancaId', $c['id'])->count());
         $this->assertSame(1, Venda::query()->where('pedidoId', $p->id)->count());
+    }
+
+    public function test_aprovado_poe_na_fila_o_aviso_a_cliente_se_a_loja_ligou(): void
+    {
+        Queue::fake([AvisarClienteWhatsApp::class]);
+        $pagar = function (): string {
+            ['p' => $p] = $this->compra();
+            $this->criar($p);
+            $ordem = $this->cobrancas($p)->first()->mpOrderId;
+            $this->falso()->simularPagamento($ordem, ['meio' => 'pix', 'tipoMeio' => 'bank_transfer']);
+            $this->avisar($ordem)->assertOk();
+
+            return $p->id;
+        };
+        $pagar();
+        Queue::assertNothingPushed();
+
+        $w = app(Config::class)->get('whatsapp');
+        app(Config::class)->salvar(['whatsapp' => [...$w, 'avisos' => [...$w['avisos'], 'pagamento' => true]]]);
+        $id = $pagar();
+        Queue::assertPushed(AvisarClienteWhatsApp::class, fn ($j) => $j->aviso === 'pagamento' && $j->id === $id);
     }
 
     public function test_assinatura_errada_401_e_sem_segredo_503(): void

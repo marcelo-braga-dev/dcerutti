@@ -96,7 +96,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
         </>}
       </Box>
 
-      <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5 }}>
+      <Box sx={{ mt: 1.5, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0,1fr))', lg: 'repeat(4, 1fr)' }, gap: 1.5 }}>
         {([['/painel/pedidos/novo', 'Novo pedido', 'Monte para a cliente', <ReceiptLong key="p" />], ['/painel/condicional/nova', 'Novo condicional', 'Separe peças por link', <AutoAwesome key="s" />],
           ['/painel/clientes/novo', 'Nova cliente', 'Cadastre na carteira', <PersonAdd key="c" />], ['/caixa', 'Venda no caixa', 'Balcão da loja', <PointOfSale key="x" />]] as const).map(([href, t, d, i]) => (
           <Card key={href} sx={{ borderRadius: 4 }}><CardActionArea href={href} sx={{ p: 2, display: 'flex', gap: 1.5, justifyContent: 'flex-start' }}>
@@ -110,7 +110,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
         <GraficoMes atual={serie.atual} anterior={serie.anterior} meta={gestor ? totalMeta : eu?.meta ?? 0} titulo={gestor ? 'Vendido no mês pela equipe' : 'Minhas vendas no mês'} />
       </CardContent></Card>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', xl: 'minmax(0,1.4fr) minmax(0,1fr)' }, gap: 3, mt: 4 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0,1fr)', xl: 'minmax(0,1.4fr) minmax(0,1fr)' }, gap: 3, mt: 4 }}>
         {!gestor ? (
           <Card sx={{ alignSelf: 'start' }}><CardContent sx={{ p: { sm: 3.5 } }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
@@ -186,7 +186,7 @@ export default function Inicio({ mes, serie, ranking, totalVendido, totalVendas,
                       <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{c.motivos.join(' · ')}</Typography>
                       <Typography variant="caption" color="text.secondary">{tempoDesde(c.ultimoAcessoEm)}{gestor && c.vendedor && <> · <Pessoa nome={c.vendedor} curto tamanho={16} /></>}</Typography>
                     </Box>
-                    {c.telefone && <Button size="small" variant="contained" color="whatsapp" href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener" sx={{ borderRadius: 99 }}>WhatsApp</Button>}
+                    {c.telefone && <Button size="small" variant="contained" color="whatsapp" data-saudacao href={linkWhatsApp(c.telefone, `Olá, ${c.nome.split(' ')[0]}! Aqui é da ${nomeDaLoja()}.`)} target="_blank" rel="noopener" sx={{ borderRadius: 99 }}>WhatsApp</Button>}
                   </Stack>
                 ))}</Stack>
               )}

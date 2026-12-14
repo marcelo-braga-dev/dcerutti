@@ -134,7 +134,7 @@ bash deploy/deploy.sh               # git pull → npm ci → migrations → bui
 
 ### Backup
 
-- `deploy/backup-mysql.sh` no cron do root (`0 3 * * *`, log em `/var/log/dcerutti-backup.log`): `mysqldump --single-transaction` compactado e um `tar` das fotos (`armazenamento/`), guardados 7 dias em `/var/backups/dcerutti` (só o root lê). Variáveis: `BANCO`, `ARMAZENAMENTO` e `BACKUP_REMOTO` (destino rclone fora do servidor; sem ele, o log avisa que a cópia ficou só aqui). Credenciais do banco em `/root/.my.cnf`.
+- `deploy/backup-mysql.sh` no cron do root (`0 3 * * *`, log em `/var/log/dcerutti-backup.log`): `mysqldump --single-transaction` compactado e um `tar` de `armazenamento/` e `storage/app/` (planilhas e arquivos das conversas), em `/var/backups/dcerutti` (só o root lê). Ficam os 7 mais novos de cada tipo, contados e não pela idade: se o backup parar, os antigos não somem. A sessão do WhatsApp fica fora de propósito: depois de uma perda, leia o QR code de novo. Variáveis: `BANCO` e `BACKUP_REMOTO` (destino rclone fora do servidor; sem ele, o log avisa que a cópia ficou só aqui). Credenciais do banco em `/root/.my.cnf`.
 - `/var/backups/dcerutti/preservado/` nunca é apagada. Guarda o dump de 30/09 com os endereços originais das fotos.
 - Falta o destino externo (L-09). Retenção sugerida para ele: 7 diários + 4 semanais + 3 mensais.
 - Testar a restauração pelo menos uma vez por mês ([Operação](15-operacao.md)).

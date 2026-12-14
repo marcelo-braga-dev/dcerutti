@@ -45,7 +45,7 @@ contador (sequência de códigos de pedido)
 | `produto_video` | id, produtoId, url, capa, ordem | Vídeos (D-29): `url` = `/arquivos/produtos/<REF>/<id>.mp4` ou `.webm`; `capa` = foto WebP tirada do vídeo (pode ser nula). Até 5 por produto; apagados em cascata com o produto |
 | `variante` | id, produtoId, tamanho, ordem, **estoque**, **reservado**, **codigoInterno** (único), ean | Disponível = `estoque − reservado`. Único (produtoId, tamanho). |
 | `custo` | produtoId (PK), valor, atualizadoEm | Tabela separada de propósito: nenhuma consulta de catálogo faz `include` dela por engano. |
-| `importacao_estoque` | id, arquivo, nomeOriginal, usuarioId, resumo (JSON), criadoEm | Histórico das importações da planilha de estoque ([25](25-importacao-de-estoque.md)). `arquivo` = nome em `armazenamento/importacoes/`; `usuarioId` nulo = linha de comando. |
+| `importacao_estoque` | id, arquivo, nomeOriginal, usuarioId, resumo (JSON), criadoEm | Histórico das importações da planilha de estoque ([25](25-importacao-de-estoque.md)). `arquivo` = nome em `storage/app/planilhas/`; `usuarioId` nulo = linha de comando. |
 | `alteracao` | id, area, acao, produtoId?, titulo, campos (JSON: campo, de, para, variacao?), detalhe?, usuarioId?, quem, criadoEm | Histórico de alterações (`App\Services\HistoricoDeAlteracoes`). `produtoId` sem chave estrangeira: continua depois que a peça é excluída. Vendas não entram (ficam em `movimento_estoque` e `venda`). |
 | `movimento_estoque` | id, varianteId, delta, motivo, observacao, pedidoId, usuarioId, criadoEm | Motivos: `entrada`, `ajuste`, `venda` (só mudanças físicas; reservas ficam em `variante.reservado`). A soma dos deltas de uma variante é igual ao estoque dela. |
 

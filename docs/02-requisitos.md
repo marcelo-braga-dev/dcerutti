@@ -97,7 +97,7 @@ Status: ✅ implementado · ⏳ pendente · 🔧 parcial. A coluna **Onde** apon
 | RNF-07 | Datas gravadas em UTC e exibidas no fuso America/Sao_Paulo. | ✅ |
 | RNF-08 | Interface em português (pt-BR), moeda BRL. | ✅ |
 | RNF-09 | Acessibilidade: foco visível, rótulos nos campos, `aria` em seletores de tamanho e abas, textos alternativos. Sem auditoria formal ainda. | 🔧 |
-| RNF-10 | Backup diário do banco e das fotos (`deploy/backup-mysql.sh`, no cron às 3h), 7 dias no servidor. Falta o destino fora do servidor (`BACKUP_REMOTO`, L-09). | 🔧 |
+| RNF-10 | Backup diário do banco e das fotos (`deploy/backup-mysql.sh`, no cron às 3h), 7 cópias no servidor, restauração testada em 14/12/2026. Falta o destino fora do servidor (`BACKUP_REMOTO`, L-09). | 🔧 |
 | RNF-12 | Monitoramento: `/api/saude` responde 200 com o banco no ar e 503 sem ele, para um monitor externo (falta contratar, L-10). | 🔧 |
 | RNF-13 | Testes automatizados de unidade, integração contra MariaDB e ponta a ponta, rodando no CI a cada push na `main` ([Testes](14-testes.md)). | ✅ |
 | RNF-11 | Catálogo privado; abrir ao público é uma chave em Configurações. | ✅ |

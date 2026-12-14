@@ -65,7 +65,7 @@ Na prévia, a tabela **Fornecedores e marcas** mostra cada fornecedor da planilh
 
 - **Prévia primeiro:** enviar a planilha só lê; nada muda até **Importar agora**. Na confirmação, a prévia é refeita com o banco daquele momento.
 - **Tudo ou nada:** a gravação é uma transação; se falhar, nada muda.
-- Uma importação por vez. Cada importação fica no histórico (`importacao_estoque`, com o resumo) e o arquivo em `armazenamento/importacoes/` (não é servido pela web).
+- Uma importação por vez. Cada importação fica no histórico (`importacao_estoque`, com o resumo) e o arquivo em `storage/app/planilhas/` (pasta privada; só o painel baixa).
 - Importar a mesma planilha duas vezes não muda nada na segunda.
 
 ## Código

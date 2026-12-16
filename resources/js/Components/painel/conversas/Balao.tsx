@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Box, Button, CircularProgress, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { AccessTime, Done, DoneAll, Download, ErrorOutlined, HelpOutlined, InsertDriveFile, LockOutlined, Reply, SmartToyOutlined } from '@mui/icons-material';
-import { WHATSAPP } from '@/tema/cores';
+import { COR } from '@/lib/cor-numero';
 import { TocarAudio } from './TocarAudio';
 import { hora, tamanho, type Mensagem } from './tipos';
 
@@ -31,7 +31,7 @@ function Anexo({ m, ampliar }: { m: Mensagem; ampliar: (url: string) => void }) 
   if (a.naTela && (m.tipo === 'imagem' || m.tipo === 'figurinha')) {
     const figurinha = m.tipo === 'figurinha';
     return (
-      <Box component="button" type="button" onClick={() => ampliar(a.url!)} aria-label={`Ampliar a foto${m.texto ? `: ${m.texto.slice(0, 80)}` : ''}`} sx={{ display: 'block', p: 0, border: 0, bgcolor: 'transparent', cursor: 'zoom-in', borderRadius: 0.8, overflow: 'hidden', width: figurinha ? 130 : 290, maxWidth: '100%' }}>
+      <Box component="button" type="button" onClick={() => ampliar(a.url!)} aria-label={`Ampliar a foto${m.texto ? `: ${m.texto.slice(0, 80)}` : ''}`} sx={{ display: 'block', p: 0, border: 0, bgcolor: 'transparent', cursor: 'zoom-in', borderRadius: 1.3, overflow: 'hidden', width: figurinha ? 130 : 290, maxWidth: '100%' }}>
         <Box component="img" src={a.url} alt="" loading="lazy" sx={{ display: 'block', width: '100%', minHeight: figurinha ? undefined : 120, maxHeight: 360, objectFit: 'cover', bgcolor: figurinha ? 'transparent' : 'marca.bege' }} />
       </Box>
     );
@@ -47,7 +47,7 @@ function Anexo({ m, ampliar }: { m: Mensagem; ampliar: (url: string) => void }) 
   );
 }
 
-/** `primeira`: a que abre uma sequência da mesma pessoa; só ela tem a ponta do balão e o nome de quem escreveu. */
+/** `primeira`: a que abre uma sequência da mesma pessoa; só ela tem o canto marcado e o nome de quem escreveu. */
 export function Balao({ m, primeira, responder, tentar, ampliar }: { m: Mensagem; primeira: boolean; responder: (m: Mensagem) => void; tentar: (m: Mensagem) => void; ampliar: (url: string) => void }) {
   if (m.direcao === 'nota') {
     return (
@@ -60,7 +60,7 @@ export function Balao({ m, primeira, responder, tentar, ampliar }: { m: Mensagem
   const nossa = m.direcao === 'saida';
   const Icone = nossa ? ICONE[m.situacao as keyof typeof ICONE] : null;
   const problema = m.situacao === 'falhou' || m.situacao === 'nao_confirmada';
-  const cor = nossa ? WHATSAPP.balao : 'background.paper';
+  const cor = nossa ? COR.balao : '#fffdf9';
   const grande = !m.midia && !!m.texto && !m.responde && soEmoji(m.texto);
   const sobreFoto = !!m.midia?.url && m.midia.naTela && m.tipo === 'imagem' && !m.texto && !m.apagada;
   const rodape = (
@@ -71,14 +71,14 @@ export function Balao({ m, primeira, responder, tentar, ampliar }: { m: Mensagem
     </Stack>
   );
   return (
-    <Stack sx={{ alignItems: nossa ? 'flex-end' : 'flex-start', mt: primeira ? 1 : 0.35, mb: m.reacoes.length ? 1.75 : 0 }}>
+    <Stack sx={{ alignItems: nossa ? 'flex-end' : 'flex-start', mt: primeira ? 1.25 : 0.4, mb: m.reacoes.length ? 1.75 : 0 }}>
       <Stack direction={nossa ? 'row-reverse' : 'row'} sx={{ alignItems: 'center', gap: 0.5, maxWidth: { xs: '92%', sm: '80%' }, minWidth: 0, '&:hover .responder, &:focus-within .responder': { opacity: 1 } }}>
         <Box sx={{
-          position: 'relative', minWidth: 0, px: m.midia && !m.responde ? 0.75 : 1.25, py: m.midia && !m.responde ? 0.75 : 0.85, borderRadius: 1.2, fontSize: 15, lineHeight: 1.42, bgcolor: cor, boxShadow: problema ? t => `0 0 0 1.5px ${t.palette.error.main}` : '0 1px 1.5px rgba(58,46,39,.16)',
-          ...(primeira ? { [nossa ? 'borderTopRightRadius' : 'borderTopLeftRadius']: 0, '&::before': { content: '""', position: 'absolute', top: 0, [nossa ? 'right' : 'left']: -8, width: 9, height: 12, bgcolor: cor, clipPath: nossa ? 'polygon(0 0, 100% 0, 0 100%)' : 'polygon(0 0, 100% 0, 100% 100%)' } } : {}),
+          position: 'relative', minWidth: 0, px: m.midia && !m.responde ? 0.75 : 1.5, py: m.midia && !m.responde ? 0.75 : 1, borderRadius: 1.8, fontSize: 15, lineHeight: 1.42, background: cor, boxShadow: problema ? t => `0 0 0 1.5px ${t.palette.error.main}` : '0 1px 2px rgba(58,46,39,.12), 0 3px 10px -6px rgba(58,46,39,.25)',
+          ...(primeira ? { [nossa ? 'borderTopRightRadius' : 'borderTopLeftRadius']: 5 } : {}),
         }}>
           {nossa && primeira && m.autor && <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: 'secondary.main', px: m.midia ? 0.5 : 0, pb: m.midia ? 0.5 : 0 }}>{m.autor.split(' ')[0]}</Typography>}
-          {m.responde && <Box sx={{ borderLeft: 4, borderColor: 'whatsapp.main', borderRadius: 0.6, bgcolor: 'rgba(58,46,39,.06)', px: 1, py: 0.5, mb: 0.5, fontSize: 13, color: 'text.secondary', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{m.responde}</Box>}
+          {m.responde && <Box sx={{ borderLeft: 4, borderColor: COR.principal, borderRadius: 0.6, bgcolor: 'rgba(58,46,39,.06)', px: 1, py: 0.5, mb: 0.5, fontSize: 13, color: 'text.secondary', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{m.responde}</Box>}
           {m.apagada ? <Typography component="span" variant="body2" sx={{ fontStyle: 'italic', color: 'text.secondary' }}>Mensagem apagada</Typography> : (
             <>
               {m.midia && <Anexo m={m} ampliar={ampliar} />}

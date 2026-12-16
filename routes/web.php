@@ -283,7 +283,7 @@ Route::middleware(['auth', 'papel:vendedor,gerente,gestor'])->group(function () 
     Route::get('/painel/conversas/arquivos/{midiaId}', [ConversaController::class, 'arquivo'])->whereNumber('midiaId')->name('painel.conversas.arquivo');
     Route::prefix('/painel/conversas/{id}')->whereNumber('id')->group(function () {
         Route::get('/foto', [ConversaController::class, 'foto']);
-        Route::post('/resolver', [ConversaController::class, 'resolver']);
+        Route::post('/status', [ConversaController::class, 'status']);
         Route::get('/ofertas', [ConversaController::class, 'ofertas']);
         Route::get('/antigas', [ConversaController::class, 'antigas']);
         Route::post('/enviar', [ConversaController::class, 'enviar']);

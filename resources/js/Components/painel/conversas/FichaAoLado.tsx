@@ -8,8 +8,9 @@ import { getJson, postJson } from '@/lib/http';
 import { mensagemLinkPagamento } from '@/lib/pagamento';
 import { mensagemDaSugestao, mensagemLembrete, type Situacao } from '@/lib/sugestoes';
 import { confirmar } from '@/lib/confirmar';
-import { WHATSAPP } from '@/tema/cores';
+import { COR } from '@/lib/cor-numero';
 import { FotoContato } from './FotoContato';
+import { EtiquetaStatusConversa } from './Status';
 import { semQueda, type Aberta, type Resultado } from './tipos';
 
 /** Bloco da ficha: título pequeno e conteúdo num cartão. */
@@ -17,7 +18,7 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <Box component="section">
       <Typography component="h3" sx={{ fontSize: 12, fontWeight: 700, color: 'text.secondary', mb: 0.75, px: 0.5 }}>{titulo}</Typography>
-      <Stack sx={{ gap: 1, p: 1.5, borderRadius: 1.2, bgcolor: 'background.paper', border: 1, borderColor: 'divider', fontSize: 14 }}>{children}</Stack>
+      <Stack sx={{ gap: 1, p: 1.5, borderRadius: 1.6, bgcolor: 'background.paper', border: 1, borderColor: 'divider', boxShadow: '0 4px 14px -10px rgba(58,46,39,.35)', fontSize: 14 }}>{children}</Stack>
     </Box>
   );
 }
@@ -50,20 +51,21 @@ export function FichaAoLado({ conversa: c, atendimentoLigado, pagamentoOnline, m
   };
   return (
     <Stack sx={{ height: '100%', bgcolor: 'background.default' }}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', pl: 2, pr: 1, height: 68, flexShrink: 0, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', pl: 2, pr: 1, height: 68, flexShrink: 0, bgcolor: COR.principal, color: '#fff' }}>
         <Typography component="h2" sx={{ fontWeight: 700 }}>Dados do contato</Typography>
-        <IconButton onClick={fechar} aria-label="Fechar os dados do contato"><Close /></IconButton>
+        <IconButton color="inherit" onClick={fechar} aria-label="Fechar os dados do contato"><Close /></IconButton>
       </Stack>
       <Box sx={{ overflowY: 'auto', flex: 1, overscrollBehavior: 'contain' }}>
-        <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 0.5, px: 2, py: 3, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider' }}>
-          <FotoContato nome={c.nome} foto={c.foto} lado={112} ampliar={ampliar} />
+        <Stack sx={{ alignItems: 'center', textAlign: 'center', gap: 0.5, px: 2, pb: 2.5, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', position: 'relative', '&::before': { content: '""', position: 'absolute', top: 0, left: 0, right: 0, height: 52, bgcolor: COR.principal } }}>
+          <Box sx={{ position: 'relative', borderRadius: '50%', p: 0.5, bgcolor: 'background.paper', boxShadow: '0 8px 20px -10px rgba(58,46,39,.5)' }}><FotoContato nome={c.nome} foto={c.foto} lado={100} ampliar={ampliar} /></Box>
           <Typography sx={{ fontSize: 19, fontWeight: 700, mt: 1, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{c.nome}</Typography>
           {c.telefone
             ? <Stack direction="row" sx={{ alignItems: 'center', gap: 0.25, color: 'text.secondary', fontSize: 14.5 }}>{c.telefone}<Tooltip title={copiado ? 'Copiado' : 'Copiar telefone'} arrow><IconButton size="small" aria-label="Copiar telefone" onClick={copiar}><ContentCopy sx={{ fontSize: 15 }} /></IconButton></Tooltip></Stack>
             : <Typography variant="body2" color="text.secondary">Telefone não informado pelo WhatsApp</Typography>}
           {c.ficha?.cidade && <Stack direction="row" sx={{ alignItems: 'center', gap: 0.25, color: 'text.secondary', fontSize: 14 }}><PlaceOutlined sx={{ fontSize: 16 }} />{c.ficha.cidade}</Stack>}
-          <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'center', gap: 1, mt: 1, fontSize: 13, fontWeight: 600 }}>
-            <Box sx={{ px: 1.25, py: 0.5, borderRadius: 9, bgcolor: WHATSAPP.balao, color: WHATSAPP.escuro }}>{c.numero}</Box>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: 0.75, mt: 1, fontSize: 13, fontWeight: 600 }}>
+            {c.tipoContato === 'contato' && c.mensagens.length > 0 && <EtiquetaStatusConversa c={c} />}
+            <Box sx={{ px: 1.25, py: 0.5, borderRadius: 9, bgcolor: COR.principal, color: '#fff' }}>{c.numero}</Box>
             {c.responsavel ? <Box sx={{ pl: 0.5, pr: 1.25, py: 0.4, borderRadius: 9, bgcolor: 'rgba(109,64,42,.09)' }}><Pessoa nome={c.responsavel.nome} id={c.responsavel.id} curto /></Box> : <Box sx={{ px: 1.25, py: 0.5, borderRadius: 9, bgcolor: '#fdeccb', color: '#7a4b00' }}>Sem responsável</Box>}
           </Stack>
         </Stack>

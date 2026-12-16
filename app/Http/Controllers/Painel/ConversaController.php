@@ -23,6 +23,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -50,7 +51,7 @@ class ConversaController extends Controller
         return response()->json(['ok' => true, ...$this->dadosDaTela($request->user(), ConversasWhatsApp::filtros($request), $config)]);
     }
 
-    /** @param array{filtro: string, q: string, c: ?int, n: ?int} $f @return array<string, mixed> */
+    /** @param array{filtro: string, quem: string, q: string, c: ?int, n: ?int, ate: int} $f @return array<string, mixed> */
     private function dadosDaTela(User $u, array $f, Config $config): array
     {
         $tela = $this->consulta->tela($u, $f);
@@ -183,10 +184,12 @@ class ConversaController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** "Resolver": a última mensagem não pede resposta ("obrigada!"). Sai da espera e volta quando a pessoa escrever. */
-    public function resolver(Request $request, int $id): JsonResponse
+    /** Os botões de status: esperando resposta, atendendo ou resolvida. */
+    public function status(Request $request, int $id): JsonResponse
     {
-        $this->conversa($request, $id)->update(['esperandoDesde' => null, 'naoLidas' => 0]);
+        $conversa = $this->conversa($request, $id);
+        $status = $request->validate(['status' => ['required', Rule::in(WhatsAppConversa::STATUS)]])['status'];
+        $this->tentar(fn () => $this->conversas->mudarStatus($conversa, $status));
 
         return response()->json(['ok' => true]);
     }

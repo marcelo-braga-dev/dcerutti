@@ -1,3 +1,4 @@
+import type { CorNumero } from '@/lib/cor-numero';
 import type { StatusNumero } from '@/lib/numeros';
 
 /** O que o servidor manda para o quadro de números (App\Http\Controllers\Painel\NumeroController::index). */
@@ -7,7 +8,7 @@ export type ResumoWhatsApp = {
   situacao: Situacao; modo: 'completo' | 'leitura'; conectadaEm: string; restritoAte: string | null; conversas: number; esperando: number; semResponsavel: number; esperaMaisAntiga: string | null; ultimaMensagemEm: string | null;
 };
 /** `whatsapp`: null = o número nunca foi conectado ao painel. */
-export type Numero = { id: number; telefone: string; apelido: string; observacao: string | null; status: StatusNumero; padrao: boolean; clientes: number; vinculos: Vinculo[]; whatsapp: ResumoWhatsApp | null };
+export type Numero = { id: number; telefone: string; apelido: string; cor: CorNumero; observacao: string | null; status: StatusNumero; padrao: boolean; clientes: number; vinculos: Vinculo[]; whatsapp: ResumoWhatsApp | null };
 export type Pessoa = { id: string; nome: string; papel: string; clientes: number; semNumero: boolean };
 export type Pendencia = { id: number; nome: string; numero: string; telefone: string; desde: string };
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, IconButton, InputBase, ListItemIcon, Menu, MenuItem, MenuList, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { AccessTime, Add, Bolt, Checkroom, Close, EmojiEmotionsOutlined, InsertDriveFileOutlined, LockOutlined, PhotoOutlined, Reply, Send } from '@mui/icons-material';
+import { COR } from '@/lib/cor-numero';
 import { Dialogo } from '@/Components/ui/Dialogo';
 import { Foto } from '@/Components/ui/Basicos';
 import { montarResposta, type VariaveisResposta } from '@/lib/atendimento';
@@ -127,7 +128,7 @@ export function Escrever({ conversa: c, respostas, variaveis, rascunho, guardar,
   const doMenu = (f: () => void) => () => { setMais(null); f(); };
 
   return (
-    <Box sx={{ position: 'relative', borderTop: 1, borderColor: nota ? '#ecd9a0' : 'divider', p: { xs: 1, md: 1.25 }, bgcolor: nota ? '#fff3cf' : 'background.default' }}>
+    <Box sx={{ position: 'relative', p: { xs: 1, md: 1.5 }, pt: { xs: 0.75, md: 1 }, bgcolor: nota ? '#fff3cf' : '#f3ece2' }}>
       {bloqueado && (
         <Alert severity="info" sx={{ mb: 1 }} action={c.telefoneLink ? <Button color="inherit" size="small" component="a" href={linkWhatsApp(c.telefoneLink, texto)} target="_blank" rel="noopener" data-fora>Abrir WhatsApp</Button> : undefined}>{c.naoEnvia}</Alert>
       )}
@@ -137,7 +138,7 @@ export function Escrever({ conversa: c, respostas, variaveis, rascunho, guardar,
       {respondendo && (
         <Stack direction="row" sx={faixa}>
           <Reply fontSize="small" color="action" />
-          <Box sx={{ minWidth: 0, flex: 1, borderLeft: 4, borderColor: 'whatsapp.main', pl: 1 }}><Typography sx={{ fontSize: 13, fontWeight: 700 }}>{respondendo.direcao === 'saida' ? 'Loja' : primeiroNome}</Typography><Typography noWrap sx={{ fontSize: 13.5, color: 'text.secondary' }}>{respondendo.texto ?? 'Arquivo'}</Typography></Box>
+          <Box sx={{ minWidth: 0, flex: 1, borderLeft: 4, borderColor: COR.principal, pl: 1 }}><Typography sx={{ fontSize: 13, fontWeight: 700 }}>{respondendo.direcao === 'saida' ? 'Loja' : primeiroNome}</Typography><Typography noWrap sx={{ fontSize: 13.5, color: 'text.secondary' }}>{respondendo.texto ?? 'Arquivo'}</Typography></Box>
           <IconButton size="small" aria-label="Não responder a esta mensagem" onClick={pararDeResponder}><Close fontSize="small" /></IconButton>
         </Stack>
       )}
@@ -156,28 +157,28 @@ export function Escrever({ conversa: c, respostas, variaveis, rascunho, guardar,
           <Typography sx={{ display: { xs: 'none', md: 'block' }, px: 2, py: 0.75, borderTop: 1, borderColor: 'divider', fontSize: 12, color: 'text.secondary' }}>↑ ↓ escolher · Enter usar · Esc cancelar</Typography>
         </Paper>
       )}
-      <Stack direction="row" sx={{ alignItems: 'flex-end', gap: { xs: 0.25, md: 0.5 } }}>
+      <Stack direction="row" sx={{ alignItems: 'flex-end', gap: { xs: 0, md: 0.25 }, p: 0.6, borderRadius: 2.8, bgcolor: 'background.paper', border: 1, borderColor: nota ? '#ecd9a0' : 'divider', boxShadow: '0 8px 24px -14px rgba(58,46,39,.5)', '&:focus-within': { borderColor: nota ? '#c79a2b' : COR.principal, boxShadow: `0 0 0 3px ${COR.halo}` } }}>
         {!gravacao && (
           <>
             <Tooltip title="Foto, documento ou nota" arrow><IconButton aria-label="Anexar" aria-haspopup="menu" aria-expanded={!!mais} onClick={e => setMais(e.currentTarget)} sx={{ width: 44, height: 44 }}><Add sx={{ transition: 'transform .15s', transform: mais ? 'rotate(45deg)' : 'none' }} /></IconButton></Tooltip>
             <Tooltip title="Enviar peça do catálogo" arrow><span><IconButton aria-label="Enviar peça do catálogo" disabled={!!c.naoEnvia} onClick={() => setPeca(true)} sx={{ width: 44, height: 44 }}><Checkroom /></IconButton></span></Tooltip>
             <Tooltip title="Respostas prontas" arrow><Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}><IconButton aria-label="Respostas prontas" disabled={!respostas.length} onClick={e => setMenu(e.currentTarget)} sx={{ width: 44, height: 44 }}><Bolt /></IconButton></Box></Tooltip>
-            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', borderRadius: 2.2, bgcolor: 'background.paper', border: 1, borderColor: 'divider', pl: 2, pr: 0.5, '&:focus-within': { borderColor: nota ? '#c79a2b' : 'whatsapp.main', boxShadow: '0 0 0 3px rgba(24,122,72,.12)' } }}>
+            <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', pl: 1, pr: 0.25 }}>
               <InputBase multiline maxRows={7} fullWidth inputRef={campo} value={texto} onChange={e => { setTexto(e.target.value); setMarcada(0); }} onKeyDown={tecla}
                 onPaste={e => { const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); anexar(f); } }}
-                placeholder={nota ? 'Escreva a nota' : 'Mensagem'} inputProps={{ 'aria-label': nota ? 'Nota interna' : 'Mensagem', maxLength: nota ? 2000 : 4000 }} sx={{ py: 1.1, fontSize: 15.5, lineHeight: 1.4 }} />
+                placeholder={nota ? 'Escreva a nota' : window.matchMedia('(max-width: 600px)').matches ? 'Mensagem' : `Responder por ${c.numero}`} inputProps={{ 'aria-label': nota ? 'Nota interna' : 'Mensagem', maxLength: nota ? 2000 : 4000 }} sx={{ py: 1.1, fontSize: 15.5, lineHeight: 1.4 }} />
               <Tooltip title="Emojis" arrow><IconButton aria-label="Emojis" onClick={e => setEmojis(e.currentTarget)} sx={{ width: 42, height: 42 }}><EmojiEmotionsOutlined /></IconButton></Tooltip>
             </Box>
           </>
         )}
         {gravacao || (!temConteudo && !nota)
           ? <GravarAudio aberta={setGravacao} conversaId={c.id} parado={!!c.naoEnvia} enviou={enviou} falhou={setErro} />
-          : <Tooltip title={nota ? 'Guardar nota' : 'Enviar'} arrow><span><IconButton aria-label={nota ? 'Guardar nota' : 'Enviar'} loading={enviando} disabled={bloqueado || !temConteudo} onClick={enviar} sx={{ width: 44, height: 44, bgcolor: nota ? 'secondary.main' : 'whatsapp.main', color: '#fff', '&:hover': { bgcolor: nota ? 'secondary.dark' : 'whatsapp.dark' }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } }}><Send /></IconButton></span></Tooltip>}
+          : <Tooltip title={nota ? 'Guardar nota' : 'Enviar'} arrow><span><IconButton aria-label={nota ? 'Guardar nota' : 'Enviar'} loading={enviando} disabled={bloqueado || !temConteudo} onClick={enviar} sx={{ width: 44, height: 44, bgcolor: nota ? 'secondary.main' : COR.principal, color: '#fff', '&:hover': { bgcolor: nota ? 'secondary.dark' : COR.escura }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } }}><Send /></IconButton></span></Tooltip>}
       </Stack>
       <input ref={escolherFoto} hidden type="file" accept={FOTOS} aria-label="Escolher foto ou vídeo" onChange={e => { anexar(e.target.files?.[0]); e.target.value = ''; }} />
       <input ref={escolherDocumento} hidden type="file" accept={DOCUMENTOS} aria-label="Escolher documento" onChange={e => { anexar(e.target.files?.[0]); e.target.value = ''; }} />
       <Menu open={!!mais} anchorEl={mais} onClose={() => setMais(null)} anchorOrigin={{ vertical: 'top', horizontal: 'left' }} transformOrigin={{ vertical: 'bottom', horizontal: 'left' }} slotProps={{ paper: { sx: { borderRadius: 1.4, minWidth: 220, '& .MuiMenuItem-root': { py: 1.25 } } } }}>
-        <MenuItem disabled={!!c.naoEnvia} onClick={doMenu(() => escolherFoto.current?.click())}><ListItemIcon><PhotoOutlined sx={{ color: 'whatsapp.main' }} /></ListItemIcon>Foto ou vídeo</MenuItem>
+        <MenuItem disabled={!!c.naoEnvia} onClick={doMenu(() => escolherFoto.current?.click())}><ListItemIcon><PhotoOutlined sx={{ color: COR.principal }} /></ListItemIcon>Foto ou vídeo</MenuItem>
         <MenuItem disabled={!!c.naoEnvia} onClick={doMenu(() => escolherDocumento.current?.click())}><ListItemIcon><InsertDriveFileOutlined sx={{ color: 'marca.vermelho' }} /></ListItemIcon>Documento</MenuItem>
         {respostas.length > 0 && <MenuItem sx={{ display: { sm: 'none' } }} onClick={() => { setMenu(mais); setMais(null); }}><ListItemIcon><Bolt /></ListItemIcon>Resposta pronta</MenuItem>}
         <MenuItem onClick={doMenu(() => { setNota(true); setArquivo(null); pararDeResponder(); setTimeout(() => campo.current?.focus(), 50); })}><ListItemIcon><LockOutlined sx={{ color: '#c79a2b' }} /></ListItemIcon>Nota interna</MenuItem>

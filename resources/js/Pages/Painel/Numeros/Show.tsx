@@ -3,6 +3,7 @@ import { Alert, Box, Button, Card, Stack, Typography } from '@mui/material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Etiqueta, Vazio } from '@/Components/ui/Basicos';
 import { ConexaoWhatsApp, type Conexao } from '@/Components/painel/numeros/ConexaoWhatsApp';
+import type { CorNumero } from '@/lib/cor-numero';
 import { FormNumero } from '@/Components/painel/numeros/FormNumero';
 import { formatarDataHora } from '@/lib/datas';
 import { ACOES, type Acao } from '@/lib/equipe';
@@ -12,7 +13,7 @@ import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
 type Vinculo = { id: number; nome: string; supervisor: boolean; conexao: string; inicioEm: string; fimEm: string | null; conectadoEm: string | null; desconectadoEm: string | null; motivoFim: string | null; vinculadoPor: string | null; encerradoPor: string | null };
 type Props = {
-  numero: { id: number; telefone: string; apelido: string; observacao: string | null; status: StatusNumero; padrao: boolean };
+  numero: { id: number; telefone: string; apelido: string; cor: CorNumero; observacao: string | null; status: StatusNumero; padrao: boolean };
   whatsapp: Conexao | null;
   pedidos: number; atendendo: number; vinculos: Vinculo[]; usos: { id: string; quem: string | null; tipo: string; descricao: string | null; criadoEm: string }[];
 };

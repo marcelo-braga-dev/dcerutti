@@ -250,7 +250,7 @@ class Numeros
     /**
      * Cadastra ou edita. Número que já teve alguém ligado ou pedido não troca de telefone.
      *
-     * @param  array{id?: ?int, telefone: string, apelido: string, observacao: ?string}  $d
+     * @param  array{id?: ?int, telefone: string, apelido: string, cor: ?string, observacao: ?string}  $d
      */
     public function salvar(array $d, string $porId): NumeroWhatsApp
     {
@@ -259,7 +259,7 @@ class Numeros
                 throw new ErroNegocio('Este telefone já está cadastrado.');
             }
             if (empty($d['id'])) {
-                return NumeroWhatsApp::query()->create(['telefone' => $d['telefone'], 'apelido' => $d['apelido'], 'observacao' => $d['observacao'], 'criadoPorId' => $porId]);
+                return NumeroWhatsApp::query()->create(['telefone' => $d['telefone'], 'apelido' => $d['apelido'], 'cor' => $d['cor'] ?? NumeroWhatsApp::corLivre(), 'observacao' => $d['observacao'], 'criadoPorId' => $porId]);
             }
             $n = $this->numeroOuErro($d['id']);
             if ($n->telefone !== $d['telefone']) {
@@ -270,7 +270,7 @@ class Numeros
                     Configuracao::query()->updateOrCreate(['chave' => 'whatsappLoja'], ['valor' => $d['telefone']]);
                 }
             }
-            $n->update(['telefone' => $d['telefone'], 'apelido' => $d['apelido'], 'observacao' => $d['observacao']]);
+            $n->update(['telefone' => $d['telefone'], 'apelido' => $d['apelido'], 'cor' => $d['cor'] ?? $n->cor, 'observacao' => $d['observacao']]);
 
             return $n;
         });

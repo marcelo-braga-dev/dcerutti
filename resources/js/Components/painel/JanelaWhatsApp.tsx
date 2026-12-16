@@ -4,7 +4,8 @@ import { Alert, Badge, Box, Button, CircularProgress, Dialog, IconButton, Stack,
 import { Close, OpenInFull, WhatsApp } from '@mui/icons-material';
 import { getJson, postJson } from '@/lib/http';
 import type { DadosDoChat } from './conversas/Chat';
-import { semQueda, type Filtros, type Pronto, type Resultado } from './conversas/tipos';
+import { COR, tomDoNumero } from '@/lib/cor-numero';
+import { buscaDe, semQueda, SEM_FILTRO, type Filtros, type Pronto, type Resultado } from './conversas/tipos';
 
 const Chat = lazy(() => import('./conversas/Chat'));
 const PAGINA = '/painel/conversas';
@@ -98,13 +99,11 @@ export function JanelaWhatsApp() {
   return aberto && ligado ? <Janela key={aberto.n} pedido={aberto} anterior={ultimos?.de === eu ? ultimos.filtros : null} guardar={f => { ultimos = { de: eu, filtros: f }; }} fechar={() => setAberto(null)} /> : null;
 }
 
-const VAZIO: Filtros = { filtro: 'todas', q: '', c: null, n: null };
-
 function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterior: Filtros | null; guardar: (f: Filtros) => void; fechar: () => void }) {
   const celular = useMediaQuery(useTheme().breakpoints.down('md'), { noSsr: true });
   const [dados, setDados] = useState<DadosDoChat | null>(null);
   const [erro, setErro] = useState<{ texto: string; recusado: boolean } | null>(null);
-  const [onde, setOnde] = useState<Filtros>(VAZIO);
+  const [onde, setOnde] = useState<Filtros>(SEM_FILTRO);
   const carregar = async (sem = false) => {
     setErro(null);
     let c = pedido.conversa ?? null;
@@ -114,8 +113,8 @@ function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterio
       c = r.id!;
     }
     // Com um texto sem destino, a pessoa escolhe na lista; sem nada, volta para onde parou.
-    const f = c ? { ...VAZIO, c } : sem || pedido.pronto ? { ...VAZIO, n: anterior?.n ?? null } : anterior ?? VAZIO;
-    const r = await getJson<DadosDoChat & { ok?: boolean }>(`${PAGINA}/janela?${new URLSearchParams({ filtro: f.filtro, q: f.q, c: String(f.c ?? ''), n: String(f.n ?? '') })}`).catch(() => null);
+    const f = c ? { ...SEM_FILTRO, c } : sem || pedido.pronto ? { ...SEM_FILTRO, n: anterior?.n ?? null } : anterior ?? SEM_FILTRO;
+    const r = await getJson<DadosDoChat & { ok?: boolean }>(`${PAGINA}/janela?${buscaDe(f)}`).catch(() => null);
     if (!r?.ok) { setErro({ texto: 'Não foi possível abrir as conversas. Confira a internet.', recusado: false }); return; }
     // Conversa que passou para outra pessoa: o servidor já abre a lista.
     const { filtros } = r;
@@ -124,14 +123,15 @@ function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterio
     setDados(r);
   };
   useEffect(() => { void carregar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const numero = dados?.tela.conexoes.find(x => x.numeroId === onde.n);
   const botao = { color: 'inherit', '&:hover': { bgcolor: 'rgba(255,255,255,.14)' } } as const;
   return (
     // Clicar fora não fecha: um áudio gravado ou uma foto escolhida se perderiam. O caixa escuta o teclado na página.
     <Dialog open fullScreen={celular} onClose={(_, motivo) => { if (motivo === 'escapeKeyDown') fechar(); }} onKeyDown={e => e.stopPropagation()} aria-labelledby="titulo-whatsapp" maxWidth={false}
-      slotProps={{ paper: { sx: celular ? {} : { width: 'min(1320px, 95vw)', height: 'min(880px, 93dvh)', maxHeight: 'none', m: 0, borderRadius: 1.6, boxShadow: '0 30px 80px -20px rgba(30,20,14,.55)' } } }}>
-      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, pl: 2, pr: 1, height: 52, flexShrink: 0, bgcolor: 'whatsapp.dark', color: '#fff' }}>
+      slotProps={{ paper: { style: tomDoNumero(numero?.cor), sx: celular ? {} : { width: 'min(1320px, 95vw)', height: 'min(880px, 93dvh)', maxHeight: 'none', m: 0, borderRadius: 2, boxShadow: '0 30px 80px -20px rgba(30,20,14,.55)' } } }}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1, pl: 2, pr: 1, height: 52, flexShrink: 0, background: COR.gradiente, color: '#fff' }}>
         <WhatsApp />
-        <Typography id="titulo-whatsapp" component="h2" sx={{ flex: 1, fontSize: 17, fontWeight: 700 }}>WhatsApp</Typography>
+        <Typography id="titulo-whatsapp" component="h2" sx={{ flex: 1, fontSize: 17, fontWeight: 700 }}>WhatsApp{numero && ` · ${numero.apelido}`}</Typography>
         <Tooltip title="Abrir em página inteira" arrow><IconButton href={onde.c ? `${PAGINA}?c=${onde.c}` : onde.n ? `${PAGINA}?n=${onde.n}` : PAGINA} data-fora aria-label="Abrir em página inteira" sx={botao}><OpenInFull sx={{ fontSize: 20 }} /></IconButton></Tooltip>
         <Tooltip title="Fechar" arrow><IconButton onClick={fechar} aria-label="Fechar o WhatsApp" sx={botao}><Close /></IconButton></Tooltip>
       </Stack>

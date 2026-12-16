@@ -24,6 +24,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -61,7 +62,7 @@ class NumeroController extends Controller
         return Inertia::render('Painel/Numeros/Index', [
             'temMotor' => (bool) config('services.whatsapp.url'),
             'numeros' => $numeros->map(fn (NumeroWhatsApp $n) => [
-                'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'status' => $n->status->value, 'padrao' => $n->padrao, 'observacao' => $n->observacao, 'whatsapp' => $this->resumoWhatsApp($conexoes->get($n->id), $conversas),
+                'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'cor' => $n->cor, 'status' => $n->status->value, 'padrao' => $n->padrao, 'observacao' => $n->observacao, 'whatsapp' => $this->resumoWhatsApp($conexoes->get($n->id), $conversas),
                 // As clientes que falam com este número: as de quem o tem como principal e, no padrão, as de quem está sem número.
                 'clientes' => $n->status->value !== 'ativo' ? 0 : $pessoas->filter(fn ($p) => $p->atendeClientes() && ($p->numeroPrincipalId === $n->id || ($n->padrao && ! $emUso($p))))->sum(fn ($p) => (int) ($clientes[$p->id] ?? 0)),
                 'vinculos' => $n->vinculos->map(fn ($v) => [
@@ -106,7 +107,7 @@ class NumeroController extends Controller
             : $q->where('numeroPrincipalId', $id))->count();
 
         return Inertia::render('Painel/Numeros/Show', [
-            'numero' => ['id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'observacao' => $n->observacao, 'status' => $n->status->value, 'padrao' => $n->padrao],
+            'numero' => ['id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'cor' => $n->cor, 'observacao' => $n->observacao, 'status' => $n->status->value, 'padrao' => $n->padrao],
             'pedidos' => Pedido::query()->where('numeroId', $id)->count(), 'atendendo' => $atendendo, 'whatsapp' => $this->whatsapp($id),
             'vinculos' => $vinculos->map(fn ($v) => [
                 'id' => $v->id, 'nome' => $v->usuario->name, 'supervisor' => ! $v->fimEm && ($v->supervisor || $v->usuario->ehGestor()), 'conexao' => $v->conexao->value, 'inicioEm' => $v->inicioEm->toIso8601String(), 'fimEm' => $v->fimEm?->toIso8601String(),
@@ -177,13 +178,13 @@ class NumeroController extends Controller
     /** Cadastra ou edita o número. */
     public function salvar(Request $request, ?int $id = null): RedirectResponse
     {
-        $d = $request->validate(['telefone' => ['required', 'string'], 'apelido' => ['required', 'string', 'min:2', 'max:60'], 'observacao' => ['nullable', 'string', 'max:300']], [
-            'telefone.required' => 'Informe o WhatsApp com DDD e 9 dígitos.', 'apelido.*' => 'Dê um nome para a equipe reconhecer o número.', 'observacao.max' => 'No máximo 300 caracteres.',
+        $d = $request->validate(['telefone' => ['required', 'string'], 'apelido' => ['required', 'string', 'min:2', 'max:60'], 'cor' => ['nullable', Rule::in(NumeroWhatsApp::CORES)], 'observacao' => ['nullable', 'string', 'max:300']], [
+            'telefone.required' => 'Informe o WhatsApp com DDD e 9 dígitos.', 'apelido.*' => 'Dê um nome para a equipe reconhecer o número.', 'cor.*' => 'Escolha uma das cores.', 'observacao.max' => 'No máximo 300 caracteres.',
         ]);
         if (! Telefone::celularValido($d['telefone'])) {
             throw ValidationException::withMessages(['telefone' => 'Informe o WhatsApp com DDD e 9 dígitos.']);
         }
-        $n = $this->tentar(fn () => $this->numeros->salvar(['id' => $id, 'telefone' => Telefone::digitos($d['telefone']), 'apelido' => trim($d['apelido']), 'observacao' => trim((string) ($d['observacao'] ?? '')) ?: null], $request->user()->id));
+        $n = $this->tentar(fn () => $this->numeros->salvar(['id' => $id, 'telefone' => Telefone::digitos($d['telefone']), 'apelido' => trim($d['apelido']), 'cor' => $d['cor'] ?? null, 'observacao' => trim((string) ($d['observacao'] ?? '')) ?: null], $request->user()->id));
         if (! $id) {
             $this->equipe->registrar($request->user()->id, 'numero_cadastrado', ['numeroId' => $n->id, 'descricao' => "{$n->apelido} · ".Telefone::formatar($n->telefone)]);
         }

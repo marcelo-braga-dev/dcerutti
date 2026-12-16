@@ -15,9 +15,20 @@ class NumeroWhatsApp extends Modelo
 {
     protected $table = 'numero_whatsapp';
 
+    /** A cor que identifica o número no chat (resources/js/lib/cor-numero.ts). */
+    public const CORES = ['verde', 'azul', 'roxo', 'laranja', 'turquesa', 'rosa', 'grafite', 'marrom'];
+
     const CREATED_AT = 'criadoEm';
 
     const UPDATED_AT = 'atualizadoEm';
+
+    /** A primeira cor que nenhum número em uso tem. */
+    public static function corLivre(): string
+    {
+        $usadas = self::query()->where('status', '<>', StatusNumero::Desativado)->pluck('cor')->all();
+
+        return array_values(array_diff(self::CORES, $usadas))[0] ?? self::CORES[0];
+    }
 
     protected function casts(): array
     {

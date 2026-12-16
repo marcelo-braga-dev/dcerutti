@@ -205,11 +205,12 @@ As possibilidades 31, 32 e 34 podem ser feitas **agora**, sem GOWA e sem risco. 
 
 | Elemento | Comportamento |
 |---|---|
-| **Responder** | Aba de entrada: só quem espera, da espera mais longa para a mais curta |
+| **Ordem da lista** | *Entregue.* Sempre da mensagem mais recente para a mais antiga, em qualquer filtro, separada em Hoje, Ontem, Últimos 7 dias e Mais antigas. Mostra 80 e cresce com **Mostrar mais conversas** |
 | **Número do WhatsApp** | *Entregue.* Seletor no alto da lista, com a situação e quem espera em cada número. Só aparecem os números a que a pessoa está ligada, e a lista é sempre de um só |
+| **Cor do número** | *Entregue.* Escolhida no cadastro, entre oito. Pinta o chat inteiro, a janela e o cartão do número. Vermelho fica de fora, pois indica demora ou erro |
 | **Sem responsável e Minhas** | Só para quem supervisiona o número escolhido |
 | **Foto do contato** | *Entregue.* A do WhatsApp, guardada reduzida em pasta privada e conferida no máximo uma vez por dia. Sem foto, as iniciais. Some com "Não é cliente", com a exclusão da conta e quando a pessoa tira a foto |
-| **Resolver** | *Entregue.* Para a mensagem que não pede resposta ("obrigada!"): tira da espera sem enviar nada, e volta se a pessoa escrever |
+| **Status** | *Entregue.* Esperando, Atendendo e Resolvida, nos botões da conversa e nos filtros da lista. Mensagem da cliente volta para Esperando; resposta da equipe, para Atendendo; mensagem automática não muda nada |
 | **Áudio** | *Entregue.* Desenho do som, velocidade 1×, 1,5× e 2×, um por vez. Ao gravar, envia direto ou depois de ouvir |
 | **Escrever** | Enter envia, Shift+Enter quebra a linha, `/` abre as respostas prontas. O rascunho fica salvo por conversa |
 | **Mensagem enviada** | Aparece na hora e muda: enviando, enviada, entregue, lida ou falhou, com o motivo e **Tentar de novo** |
@@ -408,13 +409,13 @@ resources/js/Components/painel/numeros/ConexaoWhatsApp.tsx
 |---|---|---|
 | `whatsapp_conexao` | numeroId, dispositivo, situacao, modo (`leitura`, `completo`), restritoAte, falhas, conectadaEm, conferidaEm | Única por `numeroId` |
 | `whatsapp_evento` | requestId, evento, corpo (json), recebidoEm, processadoEm, tentativas, erro | `requestId` único. Apagado 7 dias depois de processado |
-| `whatsapp_conversa` | conexaoId, contatoJid, contatoLid, telefone, nome, clienteId, responsavelId, naoLidas, esperandoDesde, ultimaRecebidaEm, ultimaMensagemEm, tipoContato, origem | Única por `conexaoId` e `contatoJid` |
+| `whatsapp_conversa` | conexaoId, contatoJid, contatoLid, telefone, nome, clienteId, responsavelId, naoLidas, esperandoDesde, resolvidaEm, ultimaRecebidaEm, ultimaMensagemEm, tipoContato, origem | Única por `conexaoId` e `contatoJid` |
 | `whatsapp_mensagem` | conversaId, externoId, direcao, tipo, texto, autorId, automatica, situacao, motivoFalha, respondeAId, chave, contexto (json), horarioEm, entregueEm, lidaEm | `externoId` único por conversa; `chave` única |
 | `whatsapp_midia` | mensagemId, caminho, tipoReal, tamanho, duracao, situacao, apagadaEm | Única por mensagem |
 | `whatsapp_ocorrencia` | conexaoId, tipo, detalhe, usuarioId, criadaEm | Só cresce |
 
 - `contexto` liga a mensagem ao que ela levou: peça, pedido, condicional, cupom ou vitrine. É a base dos resultados da possibilidade 36.
-- Índices da tela: `whatsapp_conversa (responsavelId, esperandoDesde)` e `whatsapp_mensagem (conversaId, horarioEm)`.
+- Índices da tela: `whatsapp_conversa (responsavelId, esperandoDesde)`, `whatsapp_conversa (conexaoId, ultimaMensagemEm)` e `whatsapp_mensagem (conversaId, horarioEm)`.
 - Os limites e prazos ficam em `Config::PADRAO`, na chave `whatsapp`. Sem `WHATSAPP_URL` no `.env`, o módulo some.
 
 **Telefone:** o WhatsApp pode devolver o celular brasileiro sem o nono dígito. Guardamos o endereço original para enviar e a versão com 11 dígitos para achar a ficha. Às vezes vem um código interno (LID) no lugar do telefone: a conversa funciona, e a tela pede o número antes de criar a ficha. Quando o telefone aparece, as duas conversas são unidas. Número estrangeiro conversa, mas não vira ficha, porque a RN-02 exige 11 dígitos.

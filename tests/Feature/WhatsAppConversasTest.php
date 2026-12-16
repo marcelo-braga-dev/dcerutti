@@ -18,6 +18,7 @@ use App\Services\Config;
 use App\Services\Manutencao;
 use App\Services\WhatsApp\Avisos;
 use App\Services\WhatsApp\Conexoes;
+use App\Services\WhatsApp\Conversas;
 use App\Services\WhatsApp\Limpeza;
 use App\Services\WhatsApp\Motor;
 use App\Services\WhatsApp\MotorFalso;
@@ -272,7 +273,7 @@ class WhatsAppConversasTest extends TestCase
         $this->enviar($this->vendedora, $c)->assertStatus(422);
         $this->actingAs($this->vendedora)->getJson("/api/whatsapp/novidades?versao={$versao}")->assertJsonPath('conexoes', [])->assertJsonPath('numero', null);
         $this->get('/painel/clientes')->assertInertia(fn (AssertableInertia $p) => $p->where('esperandoWhatsApp', null)->where('enviaWhatsApp', false)->etc());
-        $this->assertSame([$c->id], $this->veem($this->gestora, '?filtro=novas'));
+        $this->assertSame([$c->id], $this->veem($this->gestora, '?quem=novas'));
 
         // De volta ao número, as clientes da carteira voltam para ela.
         $this->actingAs($this->gestora)->post("/painel/numeros/{$this->conexao->numeroId}/ligar", ['usuarioId' => $this->vendedora->id])->assertSessionHasNoErrors();
@@ -896,15 +897,71 @@ class WhatsAppConversasTest extends TestCase
         }
     }
 
-    public function test_resolver_tira_da_espera_ate_a_pessoa_escrever_de_novo(): void
+    public function test_status_muda_pelos_botoes_e_volta_sozinho_com_mensagem_nova(): void
     {
         $c = $this->chega('554998765432@s.whatsapp.net', 'Obrigada!');
         $c->update(['responsavelId' => $this->vendedora->id]);
-        $this->actingAs($this->outra)->postJson("/painel/conversas/{$c->id}/resolver")->assertUnprocessable();
-        $this->actingAs($this->vendedora)->postJson("/painel/conversas/{$c->id}/resolver")->assertOk()->assertJson(['ok' => true]);
-        $this->assertNull($c->refresh()->esperandoDesde);
+        $mudar = fn (string $status) => $this->postJson("/painel/conversas/{$c->id}/status", ['status' => $status]);
+        $this->actingAs($this->outra);
+        $mudar('resolvida')->assertUnprocessable();
+        $this->actingAs($this->vendedora);
+        $mudar('encerrada')->assertUnprocessable();
+
+        $mudar('resolvida')->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame('resolvida', $c->refresh()->status());
+        $this->assertNull($c->esperandoDesde);
+        $this->assertSame(0, $c->naoLidas);
+
+        $mudar('esperando')->assertOk();
+        $this->assertTrue($c->refresh()->esperandoDesde->equalTo($c->ultimaRecebidaEm));
+        $mudar('atendendo')->assertOk();
+        $this->assertSame('atendendo', $c->refresh()->status());
+
+        $mudar('resolvida')->assertOk();
         $this->chega('554998765432@s.whatsapp.net', 'Ah, mais uma coisa');
-        $this->assertNotNull($c->refresh()->esperandoDesde);
+        $this->assertSame('esperando', $c->refresh()->status());
+
+        $mudar('resolvida')->assertOk();
+        $this->enviar($this->vendedora, $c->refresh())->assertOk();
+        $this->assertSame('atendendo', $c->refresh()->status());
+
+        $c->update(['tipoContato' => 'nao_cliente']);
+        $mudar('resolvida')->assertUnprocessable();
+    }
+
+    public function test_lista_vai_sempre_da_mensagem_mais_recente_para_a_mais_antiga(): void
+    {
+        $em = function (string $telefone, int $minutos, array $mais) {
+            $c = $this->conversaEm($this->conexao, $this->vendedora, $telefone);
+            $c->update(['ultimaMensagemEm' => now()->subMinutes($minutos), 'esperandoDesde' => null, ...$mais]);
+
+            return $c->id;
+        };
+        $esperaVelha = $em('49988880001', 300, ['esperandoDesde' => now()->subMinutes(300)]);
+        $resolvida = $em('49988880002', 5, ['resolvidaEm' => now()]);
+        $esperaNova = $em('49988880003', 20, ['esperandoDesde' => now()->subMinutes(400)]);
+        $atendendo = $em('49988880004', 60, []);
+        $ids = fn (string $busca) => array_column($this->actingAs($this->vendedora)->getJson("/painel/conversas/janela?{$busca}")->assertOk()->json('tela.conversas'), 'id');
+
+        $this->assertSame([$resolvida, $esperaNova, $atendendo, $esperaVelha], $ids(''));
+        $this->assertSame([$esperaNova, $esperaVelha], $ids('filtro=esperando'));
+        $this->assertSame([$atendendo], $ids('filtro=atendendo'));
+        $this->assertSame([$resolvida], $ids('filtro=resolvida'));
+        $this->getJson('/painel/conversas/janela')->assertJsonPath('tela.contagens', ['todas' => 4, 'esperando' => 2, 'atendendo' => 1, 'resolvida' => 1, 'novas' => 0])->assertJsonPath('tela.temMais', false);
+    }
+
+    public function test_duas_conversas_da_mesma_pessoa_unidas_mantem_a_ultima_mensagem(): void
+    {
+        $this->chega('99887766@lid', 'Escrevi agora');
+        $antiga = $this->conversaEm($this->conexao, $this->vendedora, '49988880009');
+        $antiga->update(['ultimaMensagemEm' => now()->subDays(3), 'ultimaRecebidaEm' => now()->subDays(3), 'esperandoDesde' => null, 'naoLidas' => 0, 'resumo' => 'Antiga']);
+        app(Conversas::class)->achar($this->conexao, $antiga->contatoJid, '99887766@lid', null);
+
+        $antiga->refresh();
+        $this->assertSame('Escrevi agora', $antiga->resumo);
+        $this->assertTrue($antiga->ultimaMensagemEm->isAfter(now()->subMinute()));
+        $this->assertSame('esperando', $antiga->status());
+        $this->assertSame(1, WhatsAppConversa::query()->count());
     }
 
     public function test_janela_abre_de_qualquer_pagina_so_com_o_que_a_pessoa_pode_ver(): void

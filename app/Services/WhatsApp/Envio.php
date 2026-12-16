@@ -167,6 +167,7 @@ class Envio
         $conversa = $m->conversa;
         if ($situacao === 'falhou' && $conversa->ultimaRecebidaEm && $conversa->resumoNosso && $conversa->ultimaMensagemEm?->equalTo($m->horarioEm)) {
             $conversa->esperandoDesde ??= $conversa->ultimaRecebidaEm;
+            $conversa->resolvidaEm = null;
             $conversa->save();
         }
         $conversa->touch();

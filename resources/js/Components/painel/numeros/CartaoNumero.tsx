@@ -7,6 +7,7 @@ import { LinkSimples } from '@/Components/loja/LinkSimples';
 import { ha } from '@/Components/painel/conversas/tipos';
 import { AvatarEquipe, Etiqueta } from '@/Components/ui/Basicos';
 import { tempoDesde } from '@/lib/atividade';
+import { COR, tomDoNumero } from '@/lib/cor-numero';
 import { formatarDataHora } from '@/lib/datas';
 import { LIMITE_APARELHOS } from '@/lib/numeros';
 import { rotuloPapel, temCarteira } from '@/lib/papeis';
@@ -47,9 +48,9 @@ export function CartaoNumero({ numero: n, numeros, equipe, eu, temMotor, acoes }
   const pessoas = (lista: Vinculo[]) => lista.map(v => <PessoaDoNumero key={v.id} v={v} n={n} destinos={numeros.filter(x => x.id !== n.id && !x.vinculos.some(y => y.usuarioId === v.usuarioId))} acoes={acoes} />);
 
   return (
-    <Solta id={`numero:${n.id}`} rotulo={`Número ${n.apelido}`} sx={{ display: 'flex', flexDirection: 'column' }}>
+    <Solta id={`numero:${n.id}`} rotulo={`Número ${n.apelido}`} tom={tomDoNumero(n.cor)} sx={{ display: 'flex', flexDirection: 'column', borderTop: 5, borderTopColor: COR.principal }}>
       <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1.5, p: 2, pb: 1.5 }}>
-        <Box aria-hidden sx={{ width: 48, height: 48, borderRadius: 1.4, flexShrink: 0, display: 'grid', placeItems: 'center', bgcolor: s.fundo, color: s.texto, '& svg': { fontSize: 26 } }}>{s.icone}</Box>
+        <Box aria-hidden sx={{ width: 48, height: 48, borderRadius: 1.4, flexShrink: 0, display: 'grid', placeItems: 'center', background: COR.gradiente, color: '#fff', '& svg': { fontSize: 26 } }}>{s.icone}</Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <LinkSimples href={`/painel/numeros/${n.id}`} sx={{ display: 'block', fontWeight: 700, fontSize: 19, lineHeight: 1.25, overflowWrap: 'anywhere', '&:hover': { textDecoration: 'underline' } }}>{n.apelido}</LinkSimples>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 0.25, color: 'text.secondary', fontSize: 14.5 }}>

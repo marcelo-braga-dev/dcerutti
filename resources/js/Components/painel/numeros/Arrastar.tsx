@@ -16,7 +16,7 @@ export function Alca({ id, rotulo, nome, children }: { id: string; rotulo: strin
 }
 
 /** Cartão que recebe uma pessoa solta em cima dele. */
-export function Solta({ id, rotulo, sx, children }: { id: string; rotulo: string; sx?: object; children: ReactNode }) {
+export function Solta({ id, rotulo, tom, sx, children }: { id: string; rotulo: string; tom?: Record<string, string>; sx?: object; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id });
-  return <Card component="section" ref={setNodeRef} aria-label={rotulo} variant="outlined" sx={{ borderRadius: 1.6, overflow: 'hidden', transition: 'box-shadow .15s, background-color .15s', ...(isOver ? { boxShadow: t => `0 0 0 2px ${t.palette.whatsapp.main}`, bgcolor: 'marca.bege' } : {}), ...sx }}>{children}</Card>;
+  return <Card component="section" ref={setNodeRef} aria-label={rotulo} style={tom} variant="outlined" sx={{ borderRadius: 1.6, overflow: 'hidden', transition: 'box-shadow .15s, background-color .15s', ...(isOver ? { boxShadow: t => `0 0 0 2px ${t.palette.whatsapp.main}`, bgcolor: 'marca.bege' } : {}), ...sx }}>{children}</Card>;
 }

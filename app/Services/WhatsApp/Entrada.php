@@ -117,9 +117,9 @@ class Entrada
         if ($maisNova) {
             $conversa->fill(['ultimaMensagemEm' => $horario, 'resumo' => self::resumo($m), 'resumoNosso' => $nossa]);
             if ($atendida) {
-                $conversa->fill(['esperandoDesde' => null, 'naoLidas' => 0]);
+                $conversa->fill(['esperandoDesde' => null, 'resolvidaEm' => null, 'naoLidas' => 0]);
             } elseif (! $nossa) {
-                $conversa->fill(['esperandoDesde' => $conversa->esperandoDesde ?? $horario, 'naoLidas' => $conversa->naoLidas + 1]);
+                $conversa->fill(['esperandoDesde' => $conversa->esperandoDesde ?? $horario, 'resolvidaEm' => null, 'naoLidas' => $conversa->naoLidas + 1]);
             }
         }
         if (! $nossa && (! $conversa->ultimaRecebidaEm || $horario > $conversa->ultimaRecebidaEm)) {

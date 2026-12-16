@@ -30,7 +30,7 @@ export default function IndicadoresDasConversas({ dias, r }: { dias: number; r: 
           </ToggleButtonGroup>
           <Button href="/painel/conversas">Voltar para as conversas</Button>
         </Stack>
-        {r.semResponsavel > 0 && <Alert severity="warning" action={<Button color="inherit" size="small" href="/painel/conversas?filtro=novas">Ver</Button>}>{r.semResponsavel === 1 ? '1 conversa espera resposta e não tem responsável.' : `${r.semResponsavel} conversas esperam resposta e não têm responsável.`}</Alert>}
+        {r.semResponsavel > 0 && <Alert severity="warning" action={<Button color="inherit" size="small" href="/painel/conversas?quem=novas">Ver</Button>}>{r.semResponsavel === 1 ? '1 conversa espera resposta e não tem responsável.' : `${r.semResponsavel} conversas esperam resposta e não têm responsável.`}</Alert>}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5 }}>
           {numero('Tempo até responder', tempo(r.minutosResposta), 'Mediana, dentro do horário da loja')}
           {numero('Esperando agora', r.esperando, r.esperaMaisAntiga ? `A mais antiga há ${ha(r.esperaMaisAntiga)}` : 'Ninguém esperando')}

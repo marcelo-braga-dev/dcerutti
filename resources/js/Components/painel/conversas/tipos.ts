@@ -1,8 +1,11 @@
+import type { CorNumero } from '@/lib/cor-numero';
 import { diaDe, formatarData } from '@/lib/datas';
 
+/** Esperando resposta da loja, respondida com o assunto aberto, ou encerrada. */
+export type Status = 'esperando' | 'atendendo' | 'resolvida';
 /** O que o servidor manda para a tela de conversas (App\Queries\ConversasWhatsApp). */
 export type Linha = {
-  id: number; foto: string | null; nome: string; telefone: string | null; clienteId: string | null; responsavel: { id: string; nome: string } | null; resumo: string | null; resumoNosso: boolean; naoLidas: number;
+  id: number; foto: string | null; nome: string; telefone: string | null; clienteId: string | null; responsavel: { id: string; nome: string } | null; resumo: string | null; resumoNosso: boolean; naoLidas: number; status: Status;
   esperandoDesde: string | null; ultimaEm: string | null; numero: string; tipoContato: 'contato' | 'nao_cliente';
 };
 export type Situacao = 'na_fila' | 'enviando' | 'enviada' | 'entregue' | 'lida' | 'falhou' | 'nao_confirmada' | 'recebida' | 'interna';
@@ -17,13 +20,19 @@ export type Aberta = Linha & { mensagens: Mensagem[]; temAntigas: boolean; naoEn
   equipe: { id: string; nome: string }[] | null };
 export type Rascunho = { texto: string; nota: boolean };
 /** Um número a que a pessoa está ligada. `supervisor`: vê todas as conversas dele; sem isso, só as suas. */
-export type ConexaoDaTela = { numeroId: number; apelido: string; telefone: string; supervisor: boolean; esperando: number; situacao: 'desconectado' | 'pareando' | 'conectado' | 'reconectando' | 'restrito'; modo: string; restritoAte: string | null };
+export type ConexaoDaTela = { numeroId: number; apelido: string; cor: CorNumero; telefone: string; supervisor: boolean; esperando: number; situacao: 'desconectado' | 'pareando' | 'conectado' | 'reconectando' | 'restrito'; modo: string; restritoAte: string | null };
 /** Texto (e imagem) que um botão de outra tela põe no campo de escrever, para conferir e enviar. `saudacao`: só se a conversa ainda está vazia. */
 export type Pronto = { texto: string; arquivo?: File | null; saudacao?: boolean };
 /** `numero`: de qual número são as conversas da lista; null = a pessoa não atende por nenhum número conectado. */
-export type Tela = { numero: number | null; conversas: Linha[]; pessoas: { nome: string; telefone: string }[]; contagens: { esperando: number; novas: number }; aberta: Aberta | null; conexoes: ConexaoDaTela[] };
-export type Filtro = 'todas' | 'esperando' | 'novas' | 'minhas' | 'fora';
-export type Filtros = { filtro: Filtro; q: string; c: number | null; n: number | null };
+export type Tela = { numero: number | null; conversas: Linha[]; temMais: boolean; pessoas: { nome: string; telefone: string }[]; contagens: Record<Filtro | 'novas', number>; aberta: Aberta | null; conexoes: ConexaoDaTela[] };
+export type Filtro = 'todas' | Status;
+export type Quem = 'todas' | 'novas' | 'minhas' | 'fora';
+/** `ate`: quantas conversas a lista mostra. */
+export type Filtros = { filtro: Filtro; quem: Quem; q: string; c: number | null; n: number | null; ate: number };
+export const SEM_FILTRO: Filtros = { filtro: 'todas', quem: 'todas', q: '', c: null, n: null, ate: 80 };
+/** Os filtros como o servidor os lê. O que está no padrão fica de fora. */
+export const buscaDe = (f: Filtros) => new URLSearchParams(Object.entries(f).filter(([k, v]) => v && v !== SEM_FILTRO[k as keyof Filtros]).map(([k, v]) => [k, String(v)]));
+
 export type Resultado = { ok: boolean; erro?: string };
 
 /** "5 min", "3 h", "2 d": há quanto tempo. */
@@ -45,6 +54,11 @@ export function quando(iso: string) {
   if (d <= 0) return hora(iso);
   if (d === 1) return 'ontem';
   return d < 7 ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: FUSO, weekday: 'short' }).replace('.', '') : formatarData(iso);
+}
+/** Grupos da lista, da mais recente para a mais antiga. */
+export function periodo(iso: string) {
+  const d = diasAtras(iso);
+  return d <= 0 ? 'Hoje' : d === 1 ? 'Ontem' : d < 7 ? 'Últimos 7 dias' : 'Mais antigas';
 }
 /** Separador de dias da conversa. */
 export function rotuloDia(iso: string) {

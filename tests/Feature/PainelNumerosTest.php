@@ -43,6 +43,14 @@ class PainelNumerosTest extends TestCase
         $this->actingAs($this->gestora)->post('/painel/numeros', ['telefone' => '(49) 99911-0001', 'apelido' => 'L'])->assertSessionHasErrors('apelido');
         $this->actingAs($this->gestora)->post('/painel/numeros', ['telefone' => '(49) 99911-0001', 'apelido' => 'Linha Ana'])->assertSessionHasNoErrors();
         $this->assertSame('49999110001', NumeroWhatsApp::query()->value('telefone'));
+        $linha = NumeroWhatsApp::query()->where('apelido', 'Linha Ana')->firstOrFail();
+        $this->assertContains($linha->cor, NumeroWhatsApp::CORES);
+        $this->put("/painel/numeros/{$linha->id}", ['telefone' => '49999110001', 'apelido' => 'Linha Ana', 'cor' => 'bege'])->assertSessionHasErrors('cor');
+        $this->put("/painel/numeros/{$linha->id}", ['telefone' => '49999110001', 'apelido' => 'Linha Ana', 'cor' => 'roxo'])->assertSessionHasNoErrors();
+        $this->assertSame('roxo', $linha->refresh()->cor);
+        $this->post('/painel/numeros', ['telefone' => '49999110077', 'apelido' => 'Segunda'])->assertSessionHasNoErrors();
+        $this->assertNotSame('roxo', NumeroWhatsApp::query()->where('apelido', 'Segunda')->value('cor'));
+        NumeroWhatsApp::query()->where('apelido', 'Segunda')->delete();
         $this->actingAs($this->gestora)->post('/painel/numeros', ['telefone' => '49999110001', 'apelido' => 'Outra'])->assertSessionHasErrors(['erro' => 'Este telefone já está cadastrado.']);
     }
 

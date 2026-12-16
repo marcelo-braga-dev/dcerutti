@@ -13,6 +13,7 @@ import { LerQr } from '@/Components/painel/numeros/ConexaoWhatsApp';
 import { FormNumero } from '@/Components/painel/numeros/FormNumero';
 import type { Acoes, Numero, Pendencia, Pessoa, Vinculo } from '@/Components/painel/numeros/tipos';
 import { tempoDesde } from '@/lib/atividade';
+import { CORES_NUMERO, type CorNumero } from '@/lib/cor-numero';
 import { confirmar } from '@/lib/confirmar';
 import { getJson } from '@/lib/http';
 import { rotuloPapel } from '@/lib/papeis';
@@ -113,6 +114,7 @@ export default function Numeros({ temMotor, numeros, equipe, pendencias }: Props
   const ordem = (n: Numero) => (n.status === 'pausado' ? 3 : n.padrao ? 0 : n.whatsapp ? 1 : 2);
   const emUso = numeros.filter(n => n.status !== 'desativado').sort((a, b) => ordem(a) - ordem(b));
   const ativos = emUso.filter(n => n.status === 'ativo');
+  const corLivre = (Object.keys(CORES_NUMERO) as CorNumero[]).find(x => !emUso.some(n => n.cor === x));
   const desativados = numeros.filter(n => n.status === 'desativado');
   const noAr = emUso.filter(n => n.whatsapp && n.whatsapp.situacao !== 'desconectado');
   const caidos = ativos.filter(n => n.whatsapp?.situacao === 'desconectado');
@@ -190,7 +192,7 @@ export default function Numeros({ temMotor, numeros, equipe, pendencias }: Props
         </Accordion>
       )}
 
-      <Dialogo titulo="Cadastrar número" aberto={novo} fechar={() => setNovo(false)}><FormNumero aoConcluir={() => setNovo(false)} /></Dialogo>
+      <Dialogo titulo="Cadastrar número" aberto={novo} fechar={() => setNovo(false)}><FormNumero sugerida={corLivre} aoConcluir={() => setNovo(false)} /></Dialogo>
       {conectar && <LerQr numero={conectar} fechar={conectou => { setConectar(null); if (conectou) router.reload(); }} />}
       {perguntaMover && (
         <Dialogo titulo={`${perguntaMover.vinculo.nome} em ${perguntaMover.destino.apelido}`} aberto fechar={() => setPerguntaMover(null)}>

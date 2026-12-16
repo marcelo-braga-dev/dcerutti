@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { DeleteOutlined, Mic, Send, Stop } from '@mui/icons-material';
+import { COR } from '@/lib/cor-numero';
 import { postForm } from '@/lib/http';
 import { TocarAudio } from './TocarAudio';
 import { relogio, semQueda, type Resultado } from './tipos';
@@ -8,7 +9,7 @@ import { relogio, semQueda, type Resultado } from './tipos';
 const MAXIMO = 300;
 const BARRAS = 36;
 const BOTAO = { width: 44, height: 44, flexShrink: 0 } as const;
-const VERDE = { ...BOTAO, bgcolor: 'whatsapp.main', color: '#fff', '&:hover': { bgcolor: 'whatsapp.dark' }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } } as const;
+const VERDE = { ...BOTAO, bgcolor: COR.principal, color: '#fff', '&:hover': { bgcolor: COR.escura }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } } as const;
 type Pronto = { dados: Blob; url: string; chave: string; segundos: number; ondas: number[] };
 
 /** Grava pelo microfone e envia como mensagem de voz, direto ou depois de ouvir. O servidor converte para o formato do WhatsApp. */
@@ -103,7 +104,7 @@ export function GravarAudio({ conversaId, parado, aberta, enviou, falhou }: { co
           <>
             <Box aria-hidden sx={{ width: 11, height: 11, borderRadius: '50%', bgcolor: 'error.main', flexShrink: 0, animation: 'gravando 1.2s ease-in-out infinite', '@keyframes gravando': { '50%': { opacity: 0.25 } }, '@media (prefers-reduced-motion: reduce)': { animation: 'none' } }} />
             <Typography role="status" aria-label="Gravando" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{relogio(segundos ?? 0)}</Typography>
-            <Box aria-hidden sx={{ flex: 1, minWidth: 0, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '2px', overflow: 'hidden' }}>{niveis.map((n, i) => <Box key={i} sx={{ width: 3, flexShrink: 0, height: `${Math.max(10, n)}%`, borderRadius: 9, bgcolor: 'whatsapp.main' }} />)}</Box>
+            <Box aria-hidden sx={{ flex: 1, minWidth: 0, height: 30, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '2px', overflow: 'hidden' }}>{niveis.map((n, i) => <Box key={i} sx={{ width: 3, flexShrink: 0, height: `${Math.max(10, n)}%`, borderRadius: 9, bgcolor: COR.principal }} />)}</Box>
             <Tooltip title="Parar e ouvir antes" arrow><IconButton aria-label="Parar a gravação" onClick={() => parar('ouvir')}><Stop /></IconButton></Tooltip>
           </>
         )}

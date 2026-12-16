@@ -171,6 +171,7 @@ class Conversas
             } elseif ($conversa && $porLid && ! Contato::ehLid($jid)) {
                 // A mesma pessoa em duas conversas: fica a do telefone, com as mensagens das duas.
                 $conversa->fill(['responsavelId' => $conversa->responsavelId ?? $porLid->responsavelId, 'clienteId' => $conversa->clienteId ?? $porLid->clienteId]);
+                $this->unirAndamento($conversa, $porLid);
                 $porLid->mensagens()->update(['conversaId' => $conversa->id]);
                 if ($porLid->foto) {
                     Storage::disk('local')->delete($porLid->foto);
@@ -191,6 +192,36 @@ class Conversas
             $conversa->save();
 
             return $conversa;
+        });
+    }
+
+    /** A última mensagem das duas é a que vale: sem isso, a conversa unida perderia o lugar na lista. */
+    private function unirAndamento(WhatsAppConversa $fica, WhatsAppConversa $sai): void
+    {
+        $fica->naoLidas += $sai->naoLidas;
+        $fica->ultimaRecebidaEm = collect([$fica->ultimaRecebidaEm, $sai->ultimaRecebidaEm])->filter()->max();
+        if ($sai->ultimaMensagemEm && (! $fica->ultimaMensagemEm || $sai->ultimaMensagemEm > $fica->ultimaMensagemEm)) {
+            $fica->fill($sai->only(['ultimaMensagemEm', 'resumo', 'resumoNosso', 'esperandoDesde', 'resolvidaEm']));
+        }
+    }
+
+    /**
+     * O status escolhido nos botões da conversa. Mensagem nova da cliente volta para "esperando", e a resposta da equipe,
+     * para "atendendo" (Entrada::atualizarConversa).
+     */
+    public function mudarStatus(WhatsAppConversa $conversa, string $status): void
+    {
+        if ($conversa->tipoContato === 'nao_cliente') {
+            throw new ErroNegocio('Esta pessoa está em "Não clientes". Volte a conversa para a lista antes.');
+        }
+        if ($conversa->status() === $status) {
+            return;
+        }
+        $conversa->update(match ($status) {
+            // Se a última palavra foi dela, a espera conta desde lá; se foi nossa, começa agora.
+            'esperando' => ['esperandoDesde' => $conversa->resumoNosso ? now() : $conversa->ultimaRecebidaEm ?? now(), 'resolvidaEm' => null],
+            'resolvida' => ['esperandoDesde' => null, 'resolvidaEm' => now(), 'naoLidas' => 0],
+            default => ['esperandoDesde' => null, 'resolvidaEm' => null, 'naoLidas' => 0],
         });
     }
 

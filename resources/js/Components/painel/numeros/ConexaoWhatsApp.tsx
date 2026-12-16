@@ -9,7 +9,7 @@ import { formatarDataHora } from '@/lib/datas';
 import { postJson } from '@/lib/http';
 import { formatarTelefone } from '@/lib/telefone';
 
-export type Conexao = { situacao: 'desconectado' | 'conectado' | 'reconectando' | 'restrito'; modo: string; equipeToda: boolean; conectadaEm: string | null; restritoAte: string | null; ocorrencias: { id: number; tipo: string; detalhe: string | null; criadoEm: string }[] };
+export type Conexao = { situacao: 'desconectado' | 'conectado' | 'reconectando' | 'restrito'; modo: string; conectadaEm: string | null; restritoAte: string | null; ocorrencias: { id: number; tipo: string; detalhe: string | null; criadoEm: string }[] };
 type Numero = { id: number; apelido: string; telefone: string; status: string; padrao: boolean };
 
 const SITUACAO = { desconectado: ['Desconectado', 'cinza'], conectado: ['Conectado', 'oliva'], reconectando: ['Reconectando', 'caramelo'], restrito: ['Restrito pelo WhatsApp', 'vermelho'] } as const;
@@ -23,7 +23,7 @@ export function ConexaoWhatsApp({ numero: n, conexao: c }: { numero: Numero; con
   const [qr, setQr] = useState(false);
   const ligado = c.situacao !== 'desconectado';
   const [rotulo, cor] = SITUACAO[c.situacao];
-  const ajustar = (d: Partial<{ modo: string; equipeToda: boolean }>) => router.post(`/painel/numeros/${n.id}/whatsapp/ajustes`, { modo: c.modo, equipeToda: c.equipeToda, ...d }, { preserveScroll: true });
+  const ajustar = (modo: 'completo' | 'leitura') => router.post(`/painel/numeros/${n.id}/whatsapp/ajustes`, { modo }, { preserveScroll: true });
   const desconectar = async () => {
     if (await confirmar({ titulo: 'Desconectar este número do painel?', texto: 'As mensagens param de chegar aqui. O WhatsApp do celular continua funcionando e as conversas guardadas ficam no painel.', acao: 'Desconectar', perigo: true })) router.post(`/painel/numeros/${n.id}/whatsapp/desconectar`, {}, { preserveScroll: true });
   };
@@ -36,9 +36,8 @@ export function ConexaoWhatsApp({ numero: n, conexao: c }: { numero: Numero; con
       {!ligado && <Button variant="contained" color="whatsapp" startIcon={<QrCode2 />} disabled={n.status !== 'ativo'} onClick={() => setQr(true)}>Conectar por QR code</Button>}
       {ligado && (
         <>
-          <FormControlLabel control={<Switch checked={c.equipeToda} onChange={e => ajustar({ equipeToda: e.target.checked })} />} label={c.equipeToda ? 'Toda a equipe atende por este número' : 'Só as pessoas ligadas a este número atendem'} />
-          <FormControlLabel control={<Switch checked={c.modo === 'completo'} onChange={e => ajustar({ modo: e.target.checked ? 'completo' : 'leitura' })} />} label={c.modo === 'completo' ? 'O painel recebe e envia' : 'O painel só recebe; responder pelo celular'} />
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}><Button size="small" variant="outlined" href="/painel/conversas">Abrir conversas</Button><Button size="small" color="error" onClick={desconectar}>Desconectar</Button></Stack>
+          <FormControlLabel control={<Switch checked={c.modo === 'completo'} onChange={e => ajustar(e.target.checked ? 'completo' : 'leitura')} />} label={c.modo === 'completo' ? 'O painel recebe e envia' : 'O painel só recebe; responder pelo celular'} />
+          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}><Button size="small" variant="outlined" href={`/painel/conversas?n=${n.id}`}>Abrir conversas</Button><Button size="small" color="error" onClick={desconectar}>Desconectar</Button></Stack>
         </>
       )}
       {c.ocorrencias.length > 0 && (
@@ -53,7 +52,7 @@ export function ConexaoWhatsApp({ numero: n, conexao: c }: { numero: Numero; con
 }
 
 /** O QR vale poucos segundos: renova sozinho, até 8 vezes, enquanto pergunta se já foi lido. */
-function LerQr({ numero: n, fechar }: { numero: Numero; fechar: (conectou: boolean) => void }) {
+export function LerQr({ numero: n, fechar }: { numero: Pick<Numero, 'id' | 'apelido' | 'telefone' | 'padrao'>; fechar: (conectou: boolean) => void }) {
   const [aceitou, setAceitou] = useState(false);
   const [codigo, setCodigo] = useState<{ imagem: string; segundos: number } | null>(null);
   const [resta, setResta] = useState(0);

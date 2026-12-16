@@ -31,7 +31,7 @@ export type SecaoMenu = { titulo?: string; itens: ItemMenu[] };
 
 type Opcoes = {
   atendimento?: { fila: number } | null; vitrines?: boolean; pagamentos?: boolean; avisos?: number;
-  /** Conversas do WhatsApp esperando resposta (docs/33); null = nenhum número conectado ao painel. */
+  /** Conversas do WhatsApp esperando resposta (docs/33); null = a pessoa não atende por nenhum número conectado. */
   conversas?: number | null;
   /** Gerente e gestor: produtos, estoque e importação; cupons e campanhas. */
   catalogo?: boolean; cupons?: boolean;

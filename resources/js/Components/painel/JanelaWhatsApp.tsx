@@ -34,7 +34,7 @@ const interessados = new Set<() => void>();
 const contar = (n: number | null) => { if (n !== esperando) { esperando = n; interessados.forEach(f => f()); } };
 const assinar = (f: () => void) => { interessados.add(f); return () => { interessados.delete(f); }; };
 
-/** Quantas pessoas esperam resposta agora; null = nenhum número conectado ao painel. */
+/** Quantas pessoas esperam resposta agora; null = a pessoa não atende por nenhum número conectado. */
 export function useEsperandoWhatsApp() {
   const daPagina = usePage().props.esperandoWhatsApp;
   const agora = useSyncExternalStore(assinar, () => esperando, () => daPagina);
@@ -98,13 +98,13 @@ export function JanelaWhatsApp() {
   return aberto && ligado ? <Janela key={aberto.n} pedido={aberto} anterior={ultimos?.de === eu ? ultimos.filtros : null} guardar={f => { ultimos = { de: eu, filtros: f }; }} fechar={() => setAberto(null)} /> : null;
 }
 
-const VAZIO: Filtros = { filtro: 'todas', q: '', c: null };
+const VAZIO: Filtros = { filtro: 'todas', q: '', c: null, n: null };
 
 function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterior: Filtros | null; guardar: (f: Filtros) => void; fechar: () => void }) {
   const celular = useMediaQuery(useTheme().breakpoints.down('md'), { noSsr: true });
   const [dados, setDados] = useState<DadosDoChat | null>(null);
   const [erro, setErro] = useState<{ texto: string; recusado: boolean } | null>(null);
-  const [aberta, setAberta] = useState<number | null>(null);
+  const [onde, setOnde] = useState<Filtros>(VAZIO);
   const carregar = async (sem = false) => {
     setErro(null);
     let c = pedido.conversa ?? null;
@@ -114,14 +114,14 @@ function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterio
       c = r.id!;
     }
     // Com um texto sem destino, a pessoa escolhe na lista; sem nada, volta para onde parou.
-    const f = c ? { ...VAZIO, c } : sem || pedido.pronto ? VAZIO : anterior ?? VAZIO;
-    const r = await getJson<DadosDoChat & { ok?: boolean }>(`${PAGINA}/janela?${new URLSearchParams({ filtro: f.filtro, q: f.q, c: String(f.c ?? '') })}`).catch(() => null);
+    const f = c ? { ...VAZIO, c } : sem || pedido.pronto ? { ...VAZIO, n: anterior?.n ?? null } : anterior ?? VAZIO;
+    const r = await getJson<DadosDoChat & { ok?: boolean }>(`${PAGINA}/janela?${new URLSearchParams({ filtro: f.filtro, q: f.q, c: String(f.c ?? ''), n: String(f.n ?? '') })}`).catch(() => null);
     if (!r?.ok) { setErro({ texto: 'Não foi possível abrir as conversas. Confira a internet.', recusado: false }); return; }
-    // Conversa que passou para outra pessoa: abre a lista.
-    const filtros = { ...r.filtros, c: r.tela.aberta?.id ?? null };
+    // Conversa que passou para outra pessoa: o servidor já abre a lista.
+    const { filtros } = r;
     guardar(filtros);
-    setAberta(filtros.c);
-    setDados({ ...r, filtros });
+    setOnde(filtros);
+    setDados(r);
   };
   useEffect(() => { void carregar(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const botao = { color: 'inherit', '&:hover': { bgcolor: 'rgba(255,255,255,.14)' } } as const;
@@ -132,7 +132,7 @@ function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterio
       <Stack direction="row" sx={{ alignItems: 'center', gap: 1, pl: 2, pr: 1, height: 52, flexShrink: 0, bgcolor: 'whatsapp.dark', color: '#fff' }}>
         <WhatsApp />
         <Typography id="titulo-whatsapp" component="h2" sx={{ flex: 1, fontSize: 17, fontWeight: 700 }}>WhatsApp</Typography>
-        <Tooltip title="Abrir em página inteira" arrow><IconButton href={aberta ? `${PAGINA}?c=${aberta}` : PAGINA} data-fora aria-label="Abrir em página inteira" sx={botao}><OpenInFull sx={{ fontSize: 20 }} /></IconButton></Tooltip>
+        <Tooltip title="Abrir em página inteira" arrow><IconButton href={onde.c ? `${PAGINA}?c=${onde.c}` : onde.n ? `${PAGINA}?n=${onde.n}` : PAGINA} data-fora aria-label="Abrir em página inteira" sx={botao}><OpenInFull sx={{ fontSize: 20 }} /></IconButton></Tooltip>
         <Tooltip title="Fechar" arrow><IconButton onClick={fechar} aria-label="Fechar o WhatsApp" sx={botao}><Close /></IconButton></Tooltip>
       </Stack>
       <Box sx={{ flex: 1, minHeight: 0 }}>
@@ -146,7 +146,7 @@ function Janela({ pedido, anterior, guardar, fechar }: { pedido: Pedido; anterio
             </Stack>
           </Stack>
         ) : (
-          <Suspense fallback={<Carregando />}>{dados ? <Chat {...dados} janela pronto={pedido.pronto} linkFora={pedido.url} contar={contar} mudou={f => { guardar(f); setAberta(f.c); }} /> : <Carregando />}</Suspense>
+          <Suspense fallback={<Carregando />}>{dados ? <Chat {...dados} janela pronto={pedido.pronto} linkFora={pedido.url} contar={contar} mudou={f => { guardar(f); setOnde(f); }} /> : <Carregando />}</Suspense>
         )}
       </Box>
     </Dialog>

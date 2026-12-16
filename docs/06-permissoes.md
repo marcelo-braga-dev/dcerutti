@@ -28,9 +28,10 @@
 | Ver pedidos | — | — | Seus | Seus | Todos |
 | Confirmar / editar peças / cancelar pedido | — | — | Seus | Seus | Todos |
 | Indicadores das conversas e Configurações → WhatsApp ([33](33-whatsapp.md)) | — | — | — | — | ✅ |
-| Conversas do WhatsApp: ler e responder ([33](33-whatsapp.md)) | — | — | Suas e novas¹ | Suas e novas¹ | Todas |
-| Marcar um número como **Todos veem todas as conversas** | — | — | — | — | ✅ |
-| Conectar ou desconectar número; passar conversa | — | — | — | — | ✅ |
+| Conversas do WhatsApp: ler e responder, só nos números a que está ligado ([33](33-whatsapp.md)) | — | — | Suas¹ | Suas¹ | Todas, dos números a que está ligado |
+| Definir os supervisores de um número | — | — | — | — | ✅ |
+| Conectar ou desconectar número | — | — | — | — | ✅ |
+| Passar conversa para outra pessoa do mesmo número | — | — | Se supervisiona o número | Se supervisiona o número | ✅, nos números a que está ligado |
 | Montar seleção, condicional ou venda na loja para cliente | — | — | Seus clientes | Seus clientes | Todos |
 | Ver / cadastrar / editar clientes | — | — | Seus | Seus | Todos |
 | Dar acesso à loja a cliente sem conta | — | — | Seus | Seus | Todos |
@@ -74,7 +75,7 @@
 | Ver interesse e histórico de navegação das clientes ([21](21-historico-do-cliente.md)) | — | — | Seus clientes | Seus clientes | Todos |
 | Ligar o registro de navegação e o aviso de sacola parada | — | — | — | — | ✅ |
 
-¹ Num número marcado com **Todos veem todas as conversas**, quem está ligado a ele vê e responde todas as conversas desse número.
+¹ Quem é **supervisor** de um número vê e responde todas as conversas dele, inclusive as sem responsável. O papel vale por número.
 
 ¹ Por enquanto o catálogo é **privado**: o visitante só vê as telas de entrar e de cadastro. Com "Catálogo público" ligado em Configurações, o visitante passa a ver catálogo e sacola, mas continua precisando entrar para enviar pedido ([D-09](10-decisoes.md)).
 ² Na página do produto, depois de escolher o tamanho ("3 em estoque").

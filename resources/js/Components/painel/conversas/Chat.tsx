@@ -15,7 +15,7 @@ import { linkWhatsApp } from '@/lib/whatsapp';
 import type { UsuarioLogado } from '@/types/inertia';
 
 export type DadosDoChat = {
-  filtros: Filtros; versao: string; tela: Tela; respostas: { id: number; titulo: string; texto: string }[]; loja: string; atendimentoLigado: boolean; pagamentoOnline: boolean; equipeAtiva: { id: string; nome: string }[] | null;
+  filtros: Filtros; versao: string; tela: Tela; respostas: { id: number; titulo: string; texto: string }[]; loja: string; atendimentoLigado: boolean; pagamentoOnline: boolean;
 };
 const LEMBRAR_FICHA = 'conversas.ficha';
 /** Fundo da conversa: pontinhos discretos na cor da loja. */
@@ -30,7 +30,7 @@ const rascunhosDe = (id: string) => { if (guardados.de !== id) guardados = { de:
  * O chat do WhatsApp da loja (docs/33), na página e na janela que abre de qualquer lugar (JanelaWhatsApp). Ocupa a
  * altura de quem o contém e pergunta por novidades a cada 4 segundos (30 com a aba escondida).
  */
-export default function Chat({ filtros: iniciais, versao: primeira, tela: inicial, respostas, loja, atendimentoLigado, pagamentoOnline, equipeAtiva, janela = false, pronto: inicialPronto = null, linkFora, mudou, contar }: DadosDoChat & { janela?: boolean; pronto?: Pronto | null; linkFora?: string; mudou?: (f: Filtros) => void; contar?: (esperando: number) => void }) {
+export default function Chat({ filtros: iniciais, versao: primeira, tela: inicial, respostas, loja, atendimentoLigado, pagamentoOnline, janela = false, pronto: inicialPronto = null, linkFora, mudou, contar }: DadosDoChat & { janela?: boolean; pronto?: Pronto | null; linkFora?: string; mudou?: (f: Filtros) => void; contar?: (esperando: number) => void }) {
   const { usuario } = usePage().props as unknown as { usuario: UsuarioLogado };
   const gestor = usuario.permissoes.verTudo;
   const largo = useMediaQuery(useTheme().breakpoints.up('lg'), { noSsr: true });
@@ -47,19 +47,30 @@ export default function Chat({ filtros: iniciais, versao: primeira, tela: inicia
   const versao = useRef(primeira);
   const filtros = useRef(f);
   const pedido = useRef(0);
+  const aoMudar = useRef(mudou);
+  aoMudar.current = mudou;
   const rascunhos = rascunhosDe(usuario.id);
 
   // Resposta atrasada de outra conversa ou de outro filtro é descartada pelo número do pedido.
   const perguntar = useCallback(async (tudo = false) => {
     const n = ++pedido.current;
-    const { filtro, q, c } = filtros.current;
-    const r = await getJson<Novidades>(`/api/whatsapp/novidades?${new URLSearchParams({ filtro, q, c: String(c ?? ''), versao: tudo ? '' : versao.current })}`).catch((): Novidades => ({ ok: false }));
+    const { filtro, q, c, n: numero } = filtros.current;
+    const r = await getJson<Novidades>(`/api/whatsapp/novidades?${new URLSearchParams({ filtro, q, c: String(c ?? ''), n: String(numero ?? ''), versao: tudo ? '' : versao.current })}`).catch((): Novidades => ({ ok: false }));
     if (n !== pedido.current) return;
     if (!r.ok) { setSemRede(r.saiu ? 'Sua sessão terminou. Entre de novo para continuar.' : 'Sem conexão com o painel. Tentando de novo…'); return; }
     setSemRede(null);
     if (r.igual) return;
     versao.current = r.versao!;
-    setTela({ conversas: r.conversas!, contagens: r.contagens!, aberta: r.aberta ?? null, conexoes: r.conexoes!, pessoas: r.pessoas ?? [] });
+    // O servidor diz o número que vale (o da conversa aberta) e se a conversa ainda é da pessoa.
+    const perdeu = !!c && !r.aberta;
+    if (r.numero !== numero || perdeu) {
+      const certo = { ...filtros.current, n: r.numero ?? null, c: perdeu ? null : c };
+      filtros.current = certo;
+      setF(certo);
+      aoMudar.current?.(certo);
+      if (perdeu) setErro('Esta conversa não está mais com você.');
+    }
+    setTela({ numero: r.numero ?? null, conversas: r.conversas!, contagens: r.contagens!, aberta: r.aberta ?? null, conexoes: r.conexoes!, pessoas: r.pessoas ?? [] });
   }, []);
 
   useEffect(() => {
@@ -78,11 +89,15 @@ export default function Chat({ filtros: iniciais, versao: primeira, tela: inicia
     filtros.current = novo;
     setF(novo);
     mudou?.(novo);
+    // O que já estava a caminho é do filtro antigo, e a versão guardada também: sem rede agora, a próxima volta traz tudo.
+    pedido.current++;
+    versao.current = '';
     clearTimeout(espera.current);
     espera.current = setTimeout(() => void perguntar(true), atraso);
   };
 
-  const { esperando } = tela.contagens;
+  // O ícone e o título somam todos os números da pessoa; a lista, só o escolhido.
+  const esperando = tela.conexoes.reduce((t, x) => t + x.esperando, 0);
   useEffect(() => { contar?.(esperando); }, [esperando]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const aberta = tela.aberta?.id === f.c ? tela.aberta : null;
@@ -93,15 +108,16 @@ export default function Chat({ filtros: iniciais, versao: primeira, tela: inicia
   }, [aberta, pronto]);
   const comecar = async (telefone: string) => {
     setErro(null);
-    const r = await semQueda(postJson<Resultado & { id?: number }>('/painel/conversas/do-telefone', { telefone }));
+    const r = await semQueda(postJson<Resultado & { id?: number }>('/painel/conversas/do-telefone', { telefone, numeroId: filtros.current.n }));
     if (r.ok) mudar({ c: r.id, q: '' }); else setErro(r.erro ?? 'Não foi possível começar a conversa.');
   };
   const linha = aberta ?? tela.conversas.find(x => x.id === f.c) ?? null;
   const alternarFicha = () => { if (!largo) { setFichaAberta(true); return; } setAoLado(!aoLado); localStorage.setItem(LEMBRAR_FICHA, aoLado ? 'nao' : 'sim'); };
   const fecharFicha = () => (largo ? alternarFicha() : setFichaAberta(false));
   const verContato = () => { if (linha?.foto) setFotos({ imagens: [{ url: linha.foto, legenda: linha.nome }], inicio: 0 }); };
-  const problemas = tela.conexoes.filter(x => x.situacao !== 'conectado');
-  const ficha = aberta && <FichaAoLado key={aberta.id} conversa={aberta} gestor={gestor} equipe={equipeAtiva} atendimentoLigado={atendimentoLigado} pagamentoOnline={pagamentoOnline} mudou={() => perguntar(true)} escrever={texto => { setInserir({ id: aberta.id, texto }); setFichaAberta(false); }} fechar={fecharFicha} ampliar={verContato} />;
+  const trocando = f.n !== tela.numero;
+  const problemas = tela.conexoes.filter(x => x.numeroId === f.n && x.situacao !== 'conectado');
+  const ficha = aberta && <FichaAoLado key={aberta.id} conversa={aberta} atendimentoLigado={atendimentoLigado} pagamentoOnline={pagamentoOnline} mudou={() => perguntar(true)} escrever={texto => { setInserir({ id: aberta.id, texto }); setFichaAberta(false); }} fechar={fecharFicha} ampliar={verContato} />;
   const bloco = { minHeight: 0, minWidth: 0, overflow: 'hidden' } as const;
   return (
     <>
@@ -109,7 +125,7 @@ export default function Chat({ filtros: iniciais, versao: primeira, tela: inicia
         {semRede && <Alert severity="warning" action={semRede.startsWith('Sua') ? <Button color="inherit" size="small" onClick={() => window.location.reload()}>Entrar</Button> : undefined}>{semRede}</Alert>}
         {erro && <Alert severity="error" onClose={() => setErro(null)}>{erro}</Alert>}
         {pronto && !f.c && <Alert severity="success" icon={<Forum />} action={linkFora ? <Button color="inherit" size="small" component="a" href={linkFora} target="_blank" rel="noopener" data-fora data-acao="nenhuma">Grupo ou outro contato</Button> : undefined}>A mensagem está pronta. Escolha a conversa, ou busque a pessoa pelo nome ou telefone.</Alert>}
-        {!tela.conexoes.length && <Alert severity="info" action={gestor ? <Button color="inherit" size="small" href="/painel/numeros">Conectar</Button> : undefined}>{gestor ? 'Nenhum número conectado. Abra o número em Números de WhatsApp e leia o QR code com o celular da loja.' : 'O WhatsApp da loja ainda não foi conectado ao painel. Fale com a gestão.'}</Alert>}
+        {!tela.conexoes.length && <Alert severity="info" action={gestor ? <Button color="inherit" size="small" href="/painel/numeros">Abrir números</Button> : undefined}>{gestor ? 'Você não está ligado a nenhum número conectado. Em Números de WhatsApp, conecte um número pelo QR code ou entre em um que já está conectado.' : 'Nenhum número de WhatsApp conectado está ligado a você. Fale com a gestão.'}</Alert>}
         {problemas.map(x => (
           <Alert key={x.numeroId} severity={x.situacao === 'restrito' ? 'warning' : 'error'} action={gestor ? <Button color="inherit" size="small" href={`/painel/numeros/${x.numeroId}`}>Ver número</Button> : undefined}>
             {x.situacao === 'restrito' ? `O WhatsApp restringiu ${x.apelido}: responda só quem escreveu há pouco.` : x.situacao === 'reconectando' ? `${x.apelido} está reconectando. As mensagens podem atrasar.` : `${x.apelido} está desconectado. Atenda pelo celular até conectar de novo.`}
@@ -117,7 +133,7 @@ export default function Chat({ filtros: iniciais, versao: primeira, tela: inicia
         ))}
         <Box sx={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '330px minmax(0, 1fr)', lg: aberta && aoLado ? '330px minmax(0, 1fr) 300px' : '350px minmax(0, 1fr)', xl: janela ? undefined : aberta && aoLado ? '390px minmax(0, 1fr) 350px' : '390px minmax(0, 1fr)' } }}>
           <Box sx={{ ...bloco, display: { xs: f.c ? 'none' : 'block', md: 'block' }, borderRight: { md: 1 }, borderColor: { md: 'divider' } }}>
-            <Lista janela={janela} tela={tela} filtro={f.filtro} q={f.q} aberta={f.c} gestor={gestor} eu={usuario.id} mudarFiltro={filtro => mudar({ filtro })} buscar={q => mudar({ q }, 300)} abrir={c => { setFichaAberta(false); mudar({ c }); }} comecar={comecar} />
+            <Lista janela={janela} tela={tela} n={f.n} trocando={trocando} mudarNumero={n => { setFichaAberta(false); mudar({ n, c: null, q: '', filtro: 'todas' }); }} filtro={f.filtro} q={f.q} aberta={f.c} gestor={gestor} eu={usuario.id} mudarFiltro={filtro => mudar({ filtro })} buscar={q => mudar({ q }, 300)} abrir={c => { setFichaAberta(false); mudar({ c }); }} comecar={comecar} />
           </Box>
           <Box sx={{ ...bloco, display: { xs: f.c ? 'block' : 'none', md: 'block' } }}>
             {aberta ? (

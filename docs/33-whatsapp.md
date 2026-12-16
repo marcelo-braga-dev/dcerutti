@@ -206,7 +206,8 @@ As possibilidades 31, 32 e 34 podem ser feitas **agora**, sem GOWA e sem risco. 
 | Elemento | Comportamento |
 |---|---|
 | **Responder** | Aba de entrada: só quem espera, da espera mais longa para a mais curta |
-| **Minhas, Novas, Todas** | Novas são as sem responsável ou sem ficha |
+| **Número do WhatsApp** | *Entregue.* Seletor no alto da lista, com a situação e quem espera em cada número. Só aparecem os números a que a pessoa está ligada, e a lista é sempre de um só |
+| **Sem responsável e Minhas** | Só para quem supervisiona o número escolhido |
 | **Foto do contato** | *Entregue.* A do WhatsApp, guardada reduzida em pasta privada e conferida no máximo uma vez por dia. Sem foto, as iniciais. Some com "Não é cliente", com a exclusão da conta e quando a pessoa tira a foto |
 | **Resolver** | *Entregue.* Para a mensagem que não pede resposta ("obrigada!"): tira da espera sem enviar nada, e volta se a pessoa escrever |
 | **Áudio** | *Entregue.* Desenho do som, velocidade 1×, 1,5× e 2×, um por vez. Ao gravar, envia direto ou depois de ouvir |
@@ -249,12 +250,14 @@ O menu ganha **Conversas** como primeiro item do grupo Atendimento, com o contad
 
 | Quem escreveu | Para quem vai |
 |---|---|
-| Cliente com ficha | A vendedora da carteira (D-30) |
-| Cliente cuja vendedora não está naquele número | Continua dela. Ela e a gestora são avisadas, e a gestora liga a vendedora ao número ou passa a conversa |
-| Contato novo, número com uma vendedora | Essa vendedora |
-| Contato novo, número com várias | Fica em **Novas**, e a primeira a responder assume. O servidor garante que só uma consiga |
-| Número com **Todos veem todas as conversas** (Números de WhatsApp) | As pessoas ligadas a ele veem e respondem também as das colegas. A responsável não muda, e a ficha da cliente continua só para a carteira dela |
-| Número sem ninguém ligado | Fila da gestora, com aviso |
+| Cliente com ficha | A vendedora da carteira (D-30), se ela está ligada àquele número |
+| Cliente cuja vendedora não está naquele número | Sem responsável, com a supervisão. Ligada ao número, a vendedora recebe as conversas da carteira dela |
+| Contato novo, número com uma pessoa de carteira | Essa pessoa |
+| Contato novo, número com várias | Sem responsável: só a supervisão vê, e assume ou passa para alguém |
+| Conversa que a própria pessoa começou | Ela |
+| Responsável que sai do número | Volta para a dona da carteira, se estiver no número, ou para a supervisão |
+
+*Desde 16/12/2026* o vínculo com o número (`vinculo_numero`) é a única porta de entrada, e cada vínculo pode ser de **supervisor**. Isso substituiu as opções "Toda a equipe atende por este número" e "Todos veem todas as conversas". Número conectado sem supervisor aparece em **Precisa de atenção**, porque ninguém veria os contatos novos.
 
 ### 6.2 Conversa e atendimento são coisas diferentes
 
@@ -266,16 +269,16 @@ A **conversa** é permanente: uma por número e contato. O **atendimento** é um
 
 ### 6.3 Quem pode o quê
 
-| Ação | Vendedora e gerente | Gestora |
-|---|---|---|
-| Ver conversas | As suas e as novas. Por padrão, de todos os números conectados; a gestora pode limitar um número às pessoas ligadas a ele | Todas |
-| Responder | As suas; nas novas, responder assume | Todas, sem virar dona |
-| Passar para outra pessoa | Não | Sim |
-| Conectar, pausar ou desconectar número | Não | Sim |
-| Ligar automações e mudar limites | Não | Sim |
-| Apagar dados do contato | Não | Sim, com registro |
+| Ação, nos números a que está ligada | Vendedora e gerente | Supervisora do número | Gestora |
+|---|---|---|---|
+| Ver conversas | As suas | Todas | Todas |
+| Responder | As suas | Todas; nas sem responsável, responder assume | Todas, sem virar dona |
+| Passar para outra pessoa do número | Não | Sim | Sim |
+| Conectar, pausar ou desconectar número; definir supervisores | Não | Não | Sim |
+| Ligar automações e mudar limites | Não | Não | Sim |
+| Apagar dados do contato | Não | Não | Sim, com registro |
 
-Num número limitado às pessoas ligadas, quem sai perde o acesso às conversas dele **na hora**. Quando a gestora abre uma conversa só para olhar, a cliente não recebe a confirmação de leitura.
+Quem não está ligado a um número não o vê no seletor do chat, nem a gestora, que pode entrar nele em **Números de WhatsApp**. A ficha da cliente continua só para a carteira. Quem sai de um número perde o acesso às conversas dele **na hora**. Quando a gestora abre uma conversa só para olhar, a cliente não recebe a confirmação de leitura.
 
 ## 7. Como proteger o número
 
@@ -388,12 +391,13 @@ resources/js/Components/painel/numeros/ConexaoWhatsApp.tsx
 | Rota | Uso |
 |---|---|
 | `POST /api/whatsapp/aviso` | Recebe o GOWA. Sem a assinatura certa, recusa |
-| `GET /painel/conversas?c=` | Lista e conversa aberta |
+| `GET /painel/conversas?n=&c=` | Lista do número escolhido e conversa aberta |
 | `GET /api/whatsapp/novidades?versao=` | O que mudou: consulta leve, sem gravar a sessão |
 | `POST /painel/conversas/{id}/enviar`, `/peca`, `/nota` e `/tentar/{mensagem}` | Texto ou arquivo, peça, nota interna e nova tentativa |
 | `POST /painel/conversas/{id}/assumir` e `/passar` | Responsável |
 | `POST /painel/conversas/{id}/lida`, `/contato` e `/atendimento` | Leitura, "não é cliente" e abrir atendimento |
 | `GET /painel/conversas/arquivos/{id}` | Arquivo, com a permissão conferida |
+| `POST /painel/numeros/vinculos/{id}/supervisor` | Define o supervisor. Só gestora |
 | `POST /painel/numeros/{id}/whatsapp/qr`, `/leitura`, `/ajustes` e `/desconectar` | Só gestora |
 
 ## 10. Banco de dados
@@ -402,7 +406,7 @@ resources/js/Components/painel/numeros/ConexaoWhatsApp.tsx
 
 | Tabela | Colunas principais | Travas |
 |---|---|---|
-| `whatsapp_conexao` | numeroId, dispositivo, situacao, modo (`leitura`, `completo`), equipeToda, restritoAte, falhas, conectadaEm, conferidaEm | Única por `numeroId` |
+| `whatsapp_conexao` | numeroId, dispositivo, situacao, modo (`leitura`, `completo`), restritoAte, falhas, conectadaEm, conferidaEm | Única por `numeroId` |
 | `whatsapp_evento` | requestId, evento, corpo (json), recebidoEm, processadoEm, tentativas, erro | `requestId` único. Apagado 7 dias depois de processado |
 | `whatsapp_conversa` | conexaoId, contatoJid, contatoLid, telefone, nome, clienteId, responsavelId, naoLidas, esperandoDesde, ultimaRecebidaEm, ultimaMensagemEm, tipoContato, origem | Única por `conexaoId` e `contatoJid` |
 | `whatsapp_mensagem` | conversaId, externoId, direcao, tipo, texto, autorId, automatica, situacao, motivoFalha, respondeAId, chave, contexto (json), horarioEm, entregueEm, lidaEm | `externoId` único por conversa; `chave` única |

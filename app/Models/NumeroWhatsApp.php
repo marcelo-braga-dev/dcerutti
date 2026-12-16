@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Tabela `numero_whatsapp` (gerado de prisma/schema.prisma; mantido à mão daqui em diante).
  * - telefone: Só dígitos, com DDD.
  * - padrao: Recebe quem está sem número e fica copiado em `configuracao.whatsappLoja`. Só um, garantido em definirPadrao.
- * - todosVeemConversas: as pessoas ligadas veem e respondem também as conversas das colegas neste número.
  */
 class NumeroWhatsApp extends Modelo
 {
@@ -26,7 +25,6 @@ class NumeroWhatsApp extends Modelo
             'id' => 'integer',
             'status' => StatusNumero::class,
             'padrao' => 'boolean',
-            'todosVeemConversas' => 'boolean',
             'criadoEm' => 'datetime',
             'atualizadoEm' => 'datetime',
         ];

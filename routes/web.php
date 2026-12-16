@@ -276,7 +276,7 @@ Route::middleware(['auth', 'papel:vendedor,gerente,gestor'])->group(function () 
     Route::post('/painel/vitrines/{id}/pecas/{pecaId}/oferta', [VitrineController::class, 'oferta'])->whereNumber('pecaId');
     Route::post('/painel/vitrines/{id}/status', [VitrineController::class, 'status']);
     Route::post('/painel/vitrines/{id}/duplicar', [VitrineController::class, 'duplicar']);
-    // Conversas do WhatsApp (docs/33): toda a equipe; cada pessoa vê as suas e as novas.
+    // Conversas do WhatsApp (docs/33): cada pessoa entra nos números a que está ligada; o supervisor vê todas as conversas, e os outros, as suas.
     Route::get('/painel/conversas', [ConversaController::class, 'index'])->name('painel.conversas');
     Route::get('/painel/conversas/janela', [ConversaController::class, 'janela'])->name('painel.conversas.janela');
     Route::post('/painel/conversas/do-telefone', [ConversaController::class, 'doTelefone']);
@@ -388,9 +388,9 @@ Route::middleware(['auth', 'papel:gestor'])->group(function () {
     Route::post('/painel/numeros/{id}/whatsapp/leitura', [NumeroController::class, 'leituraDoQr'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/whatsapp/desconectar', [NumeroController::class, 'desconectarWhatsApp'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/whatsapp/ajustes', [NumeroController::class, 'ajustarWhatsApp'])->whereNumber('id');
-    Route::post('/painel/numeros/{id}/conversas', [NumeroController::class, 'conversas'])->whereNumber('id');
     Route::post('/painel/numeros/{id}/padrao', [NumeroController::class, 'padrao'])->whereNumber('id');
     Route::get('/painel/numeros/{id}/impacto', [NumeroController::class, 'impacto'])->whereNumber('id');
+    Route::post('/painel/numeros/vinculos/{vinculoId}/supervisor', [NumeroController::class, 'supervisor'])->whereNumber('vinculoId');
     Route::post('/painel/numeros/vinculos/{vinculoId}/conexao', [NumeroController::class, 'conexao'])->whereNumber('vinculoId');
     Route::get('/painel/rodizio', [RodizioController::class, 'index'])->name('painel.rodizio');
     Route::post('/painel/rodizio', [RodizioController::class, 'configurar']);

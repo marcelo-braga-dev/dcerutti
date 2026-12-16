@@ -11,6 +11,7 @@ use App\Models\NumeroWhatsApp;
 use App\Models\Pedido;
 use App\Models\User;
 use App\Models\VinculoNumero;
+use App\Services\WhatsApp\Conversas;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -35,6 +36,7 @@ class Numeros
             $this->encerrar($v, $porId, $motivo);
         }
         User::query()->whereKey($usuarioId)->update(['numeroPrincipalId' => null]);
+        Conversas::acertarResponsaveis();
 
         return $abertos->count();
     }
@@ -94,6 +96,7 @@ class Numeros
             if ($pessoa->atendeClientes() && $n->status->value === 'ativo' && $pessoa->numeroPrincipal?->status->value !== 'ativo') {
                 $pessoa->update(['numeroPrincipalId' => $numeroId]);
             }
+            Conversas::acertarResponsaveis($numeroId);
 
             return $n;
         });
@@ -116,6 +119,7 @@ class Numeros
             if ($transferirPara) {
                 $this->transferirCarteira($usuarioId, $transferirPara);
             }
+            Conversas::acertarResponsaveis($numeroId);
 
             return ['numero' => $n, 'pendenteDesconectar' => $pendente];
         });
@@ -148,6 +152,9 @@ class Numeros
                 User::query()->whereKey($usuarioId)->update(['numeroPrincipalId' => $destino->status->value === 'ativo' ? $destinoId : $this->outroPrincipal($usuarioId, $origemId)]);
             }
 
+            Conversas::acertarResponsaveis($origemId);
+            Conversas::acertarResponsaveis($destinoId);
+
             return ['destino' => $destino, 'pendenteDesconectar' => $pendente];
         });
     }
@@ -167,6 +174,21 @@ class Numeros
             }
             User::query()->whereKey($usuarioId)->update(['numeroPrincipalId' => $numeroId]);
         });
+    }
+
+    /** Supervisor do número: vê todas as conversas dele. O gestor ligado já supervisiona, e por isso não se marca. */
+    public function definirSupervisor(int $vinculoId, bool $supervisor): VinculoNumero
+    {
+        $v = VinculoNumero::query()->whereKey($vinculoId)->whereNull('fimEm')->with(['usuario:id,name,papel', 'numero'])->first();
+        if (! $v) {
+            throw new ErroNegocio('Esta pessoa já saiu deste número. Atualize a página.');
+        }
+        if ($v->usuario->ehGestor()) {
+            throw new ErroNegocio('O gestor já supervisiona os números a que está ligado.');
+        }
+        $v->update(['supervisor' => $supervisor]);
+
+        return $v;
     }
 
     /** A gestora confirma que conectou o aparelho. */
@@ -207,6 +229,7 @@ class Numeros
                     User::query()->whereKey($v->usuarioId)->update(['numeroPrincipalId' => $this->outroPrincipal($v->usuarioId, $id)]);
                 }
             }
+            Conversas::acertarResponsaveis($id);
         });
     }
 

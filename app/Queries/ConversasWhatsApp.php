@@ -31,45 +31,58 @@ class ConversasWhatsApp
 
     public function __construct(private Conversas $conversas, private Protecao $protecao, private Config $config) {}
 
-    /** @return array{filtro: string, q: string, c: ?int} */
+    /** @return array{filtro: string, q: string, c: ?int, n: ?int} */
     public static function filtros(Request $r): array
     {
         $filtro = (string) $r->query('filtro');
 
-        return ['filtro' => in_array($filtro, self::FILTROS, true) ? $filtro : 'todas', 'q' => trim(mb_substr((string) $r->query('q'), 0, 60)), 'c' => (int) $r->query('c') ?: null];
+        return ['filtro' => in_array($filtro, self::FILTROS, true) ? $filtro : 'todas', 'q' => trim(mb_substr((string) $r->query('q'), 0, 60)), 'c' => (int) $r->query('c') ?: null, 'n' => (int) $r->query('n') ?: null];
     }
 
-    /** Muda quando qualquer conversa que a pessoa vê muda, ou a conexão de um número. */
+    /** Muda quando qualquer conversa que a pessoa vê muda, os números dela ou a conexão de um deles. */
     public function versao(User $u): string
     {
         $v = Conversas::escopo($u)->toBase()->selectRaw('count(*) as n, max(atualizadoEm) as m')->first();
+        $numeros = Conversas::numerosDe($u)->sortKeys();
 
-        return substr(sha1("{$v->n}|{$v->m}|".WhatsAppConexao::query()->orderBy('id')->get(['id', 'situacao', 'modo', 'restritoAte'])->toJson()), 0, 16);
+        return substr(sha1("{$v->n}|{$v->m}|{$numeros->toJson()}|".WhatsAppConexao::query()->whereIn('numeroId', $numeros->keys())->orderBy('id')->get(['id', 'situacao', 'modo', 'restritoAte', 'conectadaEm'])->toJson()), 0, 16);
     }
 
-    /** @param array{filtro: string, q: string, c: ?int} $f @return array<string, mixed> */
+    /**
+     * Sempre as conversas de um número só: o da conversa aberta, o escolhido, o principal da pessoa ou o primeiro dela.
+     *
+     * @param  array{filtro: string, q: string, c: ?int, n: ?int}  $f
+     * @return array<string, mixed>
+     */
     public function tela(User $u, array $f): array
     {
         $aberta = $f['c'] ? Conversas::escopo($u)->with(['cliente', 'responsavel:id,name', 'conexao.numero'])->find($f['c']) : null;
         if ($aberta?->ultimaMensagemEm) {
             FotosContato::pedir($aberta);
         }
-        $espera = Conversas::escopo($u)->where('tipoContato', '<>', 'nao_cliente')->whereNotNull('esperandoDesde');
+        $numeros = Conversas::numerosDe($u);
+        $conexoes = WhatsAppConexao::query()->whereNotNull('conectadaEm')->whereIn('numeroId', $numeros->keys())->with('numero:id,apelido,telefone,padrao')->get()->sortBy(fn ($c) => [$c->numero->padrao ? 0 : 1, mb_strtolower($c->numero->apelido)])->values();
+        $atual = $conexoes->firstWhere('id', $aberta?->conexaoId) ?? $conexoes->firstWhere('numeroId', $f['n']) ?? $conexoes->firstWhere('numeroId', $u->numeroPrincipalId) ?? $conexoes->first();
+        $doNumero = fn () => Conversas::escopo($u)->where('conexaoId', $atual->id ?? 0);
+        $espera = Conversas::escopo($u)->where('tipoContato', '<>', 'nao_cliente')->whereNotNull('esperandoDesde')->toBase()->groupBy('conexaoId')->selectRaw('conexaoId, count(*) as esperando, sum(responsavelId is null) as novas')->get()->keyBy('conexaoId');
 
         return [
-            'conversas' => $this->filtrar(Conversas::escopo($u), $u, $f)->with(['cliente:id,nome', 'responsavel:id,name', 'conexao.numero:id,apelido'])
+            'numero' => $atual?->numeroId,
+            'conversas' => $this->filtrar($doNumero(), $u, $f)->with(['cliente:id,nome', 'responsavel:id,name', 'conexao.numero:id,apelido'])
                 // Quem espera vem primeiro, a espera mais antiga no topo; depois, a mais recente.
                 ->orderByRaw('esperandoDesde is null')->orderBy('esperandoDesde')->orderByDesc('ultimaMensagemEm')->limit(self::LISTA)->get()->map(fn (WhatsAppConversa $c) => self::linha($c))->all(),
-            'pessoas' => $this->semConversa($u, $f['q']),
-            'contagens' => ['esperando' => (clone $espera)->count(), 'novas' => (clone $espera)->whereNull('responsavelId')->count()],
-            'aberta' => $aberta ? $this->aberta($u, $aberta) : null,
-            'conexoes' => WhatsAppConexao::query()->whereNotNull('conectadaEm')->with('numero:id,apelido,telefone')->get()
-                ->map(fn ($c) => ['numeroId' => $c->numeroId, 'apelido' => $c->numero->apelido, 'situacao' => $c->situacao, 'modo' => $c->modo, 'restritoAte' => $c->restritoAte?->isFuture() ? $c->restritoAte->toIso8601String() : null])->all(),
+            'pessoas' => $atual ? $this->semConversa($u, $f['q'], $doNumero()) : [],
+            'contagens' => ['esperando' => (int) ($espera[$atual?->id]->esperando ?? 0), 'novas' => (int) ($espera[$atual?->id]->novas ?? 0)],
+            'aberta' => $aberta ? $this->aberta($u, $aberta, $numeros[$aberta->conexao->numeroId]) : null,
+            'conexoes' => $conexoes->map(fn ($c) => [
+                'numeroId' => $c->numeroId, 'apelido' => $c->numero->apelido, 'telefone' => Telefone::formatar($c->numero->telefone), 'supervisor' => $numeros[$c->numeroId], 'esperando' => (int) ($espera[$c->id]->esperando ?? 0),
+                'situacao' => $c->situacao, 'modo' => $c->modo, 'restritoAte' => $c->restritoAte?->isFuture() ? $c->restritoAte->toIso8601String() : null,
+            ])->all(),
         ];
     }
 
-    /** A busca também acha clientes que ainda não conversaram por aqui. @return list<array{nome: string, telefone: string}> */
-    private function semConversa(User $u, string $q): array
+    /** A busca também acha clientes que ainda não conversaram por este número. @return list<array{nome: string, telefone: string}> */
+    private function semConversa(User $u, string $q, Builder $conversas): array
     {
         if (mb_strlen($q) < 2) {
             return [];
@@ -78,11 +91,11 @@ class ConversasWhatsApp
 
         return Cliente::query()->whereNotNull('telefone')->where('telefone', '<>', '')->when(! $u->ehGestor(), fn ($c) => $c->where('vendedorId', $u->id))
             ->where(fn ($w) => $w->where('nome', 'like', '%'.addcslashes($q, '%_\\').'%')->when(strlen($digitos) >= 4, fn ($x) => $x->orWhereRaw("regexp_replace(telefone, '[^0-9]', '') like ?", ["%{$digitos}%"])))
-            ->whereNotIn('id', Conversas::escopo($u)->whereNotNull('clienteId')->whereNotNull('ultimaMensagemEm')->select('clienteId'))
+            ->whereNotIn('id', $conversas->whereNotNull('clienteId')->whereNotNull('ultimaMensagemEm')->select('clienteId'))
             ->orderBy('nome')->limit(8)->get(['nome', 'telefone'])->map(fn ($c) => ['nome' => $c->nome, 'telefone' => $c->telefone])->all();
     }
 
-    /** @param array{filtro: string, q: string, c: ?int} $f */
+    /** @param array{filtro: string, q: string, c: ?int, n: ?int} $f */
     private function filtrar(Builder $q, User $u, array $f): Builder
     {
         // Começada por um botão e ainda sem mensagem: só aparece aberta.
@@ -120,12 +133,14 @@ class ConversasWhatsApp
     }
 
     /** @return array<string, mixed> */
-    private function aberta(User $u, WhatsAppConversa $c): array
+    private function aberta(User $u, WhatsAppConversa $c, bool $supervisor): array
     {
         return [
             ...self::linha($c), ...$this->mensagens($c), 'naoEnvia' => $this->motivoDeNaoEnviar($c), 'telefoneLink' => $c->telefone ? ltrim($c->telefone, '+') : null,
             'atendimento' => $this->config->get('atendimento.ligado') && ($a = $this->conversas->atendimentoAberto($c)) && ($u->ehGestor() || $a->responsavelId === $u->id) ? ['id' => $a->id, 'codigo' => $a->codigo] : null,
             'ficha' => $this->ficha($u, $c),
+            // Para quem dá para passar a conversa; null = quem vê não supervisiona o número.
+            'equipe' => $supervisor ? Conversas::equipeDo($c->conexao->numeroId)->orderBy('name')->get(['id', 'name'])->map(fn ($x) => ['id' => $x->id, 'nome' => $x->name])->all() : null,
         ];
     }
 

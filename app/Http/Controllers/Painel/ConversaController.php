@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 use function Illuminate\Support\defer;
 
-/** Conversas do WhatsApp (docs/33): toda a equipe atende; cada pessoa vê as suas e as novas, o gestor vê todas. */
+/** Conversas do WhatsApp (docs/33): cada pessoa entra nos números a que está ligada; o supervisor vê todas as conversas do número, e os outros, as suas. */
 class ConversaController extends Controller
 {
     private const ARQUIVO_MAXIMO_KB = 16_384;
@@ -50,12 +50,15 @@ class ConversaController extends Controller
         return response()->json(['ok' => true, ...$this->dadosDaTela($request->user(), ConversasWhatsApp::filtros($request), $config)]);
     }
 
-    /** @param array{filtro: string, q: string, c: ?int} $f @return array<string, mixed> */
+    /** @param array{filtro: string, q: string, c: ?int, n: ?int} $f @return array<string, mixed> */
     private function dadosDaTela(User $u, array $f, Config $config): array
     {
+        $tela = $this->consulta->tela($u, $f);
+
         return [
-            'filtros' => $f, 'versao' => $this->consulta->versao($u), 'tela' => $this->consulta->tela($u, $f), 'respostas' => AtendimentoController::respostasPara($u), 'loja' => $config->nomeDaLoja()['nome'],
-            'pagamentoOnline' => (bool) $config->get('pagamentoOnline.ligado'), 'atendimentoLigado' => (bool) $config->get('atendimento.ligado'), 'equipeAtiva' => $u->ehGestor() ? User::query()->atendem()->where('ativo', true)->orderBy('name')->get(['id', 'name'])->map(fn ($x) => ['id' => $x->id, 'nome' => $x->name])->all() : null,
+            // O que abriu de verdade: o número escolhido e a conversa, se a pessoa ainda pode vê-la.
+            'filtros' => [...$f, 'n' => $tela['numero'], 'c' => $tela['aberta']['id'] ?? null], 'versao' => $this->consulta->versao($u), 'tela' => $tela, 'respostas' => AtendimentoController::respostasPara($u), 'loja' => $config->nomeDaLoja()['nome'],
+            'pagamentoOnline' => (bool) $config->get('pagamentoOnline.ligado'), 'atendimentoLigado' => (bool) $config->get('atendimento.ligado'),
         ];
     }
 
@@ -67,8 +70,8 @@ class ConversaController extends Controller
     /** Todo botão de WhatsApp do painel e do caixa passa por aqui: acha ou começa a conversa deste telefone. */
     public function doTelefone(Request $request): JsonResponse
     {
-        $d = $request->validate(['telefone' => ['required', 'string', 'max:30']]);
-        $c = $this->tentar(fn () => $this->conversas->comecar($request->user(), $d['telefone']));
+        $d = $request->validate(['telefone' => ['required', 'string', 'max:30'], 'numeroId' => ['nullable', 'integer']]);
+        $c = $this->tentar(fn () => $this->conversas->comecar($request->user(), $d['telefone'], isset($d['numeroId']) ? (int) $d['numeroId'] : null));
 
         return response()->json(['ok' => true, 'id' => $c->id]);
     }
@@ -237,12 +240,16 @@ class ConversaController extends Controller
         if (! $config->get('atendimento.ligado')) {
             $this->falhar('O atendimento está desligado em Configurações.');
         }
+        $u = $request->user();
+        // O atendimento e a ficha ficam com quem abre: a conversa de colega precisa trocar de mãos antes.
+        if (! $u->ehGestor() && $conversa->responsavelId && $conversa->responsavelId !== $u->id) {
+            $this->falhar('Quem atende esta conversa é '.explode(' ', (string) $conversa->responsavel?->name)[0].'. Passe a conversa para você antes de abrir o atendimento.');
+        }
         $nome = trim(mb_substr((string) $request->input('nome'), 0, 120)) ?: ($conversa->cliente?->nome ?? $conversa->nome ?? 'Cliente do WhatsApp');
         $telefone = $conversa->telefone && ! str_starts_with($conversa->telefone, '+') ? $conversa->telefone : null;
         if (! $telefone) {
             $this->falhar('O WhatsApp não informou o telefone desta pessoa. Peça o número com DDD e cadastre pelo quadro de atendimento.');
         }
-        $u = $request->user();
         $a = $this->tentar(fn () => $atendimentos->criar($u, ['nome' => $nome, 'telefone' => $telefone, 'instagram' => null, 'canal' => 'whatsapp', 'nota' => null, 'responsavelId' => $u->ehGestor() ? $conversa->responsavelId : null]));
         $this->conversas->achar($conversa->conexao, $conversa->contatoJid, null, null)->touch();
 

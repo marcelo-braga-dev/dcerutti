@@ -12,14 +12,18 @@ export type Mensagem = {
   midia: { url: string | null; situacao: 'baixando' | 'pronta' | 'falhou' | 'recusada' | 'apagada'; nome: string | null; naTela: boolean; tamanho: number | null; segundos: number | null; ondas: number[] | null } | null;
 };
 export type Ficha = { id: string; nome: string; cidade: string | null; preferencias: string | null; totalComprado: number; pedidos: { id: string; codigo: string; tipo: string; status: 'pendente' | 'confirmado' | 'cancelado'; total: number }[] };
-export type Aberta = Linha & { mensagens: Mensagem[]; temAntigas: boolean; naoEnvia: string | null; telefoneLink: string | null; atendimento: { id: string; codigo: string } | null; ficha: Ficha | null };
+export type Aberta = Linha & { mensagens: Mensagem[]; temAntigas: boolean; naoEnvia: string | null; telefoneLink: string | null; atendimento: { id: string; codigo: string } | null; ficha: Ficha | null;
+  /** Para quem dá para passar a conversa; null = quem vê não supervisiona o número. */
+  equipe: { id: string; nome: string }[] | null };
 export type Rascunho = { texto: string; nota: boolean };
-export type ConexaoDaTela = { numeroId: number; apelido: string; situacao: 'desconectado' | 'pareando' | 'conectado' | 'reconectando' | 'restrito'; modo: string; restritoAte: string | null };
+/** Um número a que a pessoa está ligada. `supervisor`: vê todas as conversas dele; sem isso, só as suas. */
+export type ConexaoDaTela = { numeroId: number; apelido: string; telefone: string; supervisor: boolean; esperando: number; situacao: 'desconectado' | 'pareando' | 'conectado' | 'reconectando' | 'restrito'; modo: string; restritoAte: string | null };
 /** Texto (e imagem) que um botão de outra tela põe no campo de escrever, para conferir e enviar. `saudacao`: só se a conversa ainda está vazia. */
 export type Pronto = { texto: string; arquivo?: File | null; saudacao?: boolean };
-export type Tela = { conversas: Linha[]; pessoas: { nome: string; telefone: string }[]; contagens: { esperando: number; novas: number }; aberta: Aberta | null; conexoes: ConexaoDaTela[] };
+/** `numero`: de qual número são as conversas da lista; null = a pessoa não atende por nenhum número conectado. */
+export type Tela = { numero: number | null; conversas: Linha[]; pessoas: { nome: string; telefone: string }[]; contagens: { esperando: number; novas: number }; aberta: Aberta | null; conexoes: ConexaoDaTela[] };
 export type Filtro = 'todas' | 'esperando' | 'novas' | 'minhas' | 'fora';
-export type Filtros = { filtro: Filtro; q: string; c: number | null };
+export type Filtros = { filtro: Filtro; q: string; c: number | null; n: number | null };
 export type Resultado = { ok: boolean; erro?: string };
 
 /** "5 min", "3 h", "2 d": há quanto tempo. */

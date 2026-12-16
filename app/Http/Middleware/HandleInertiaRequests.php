@@ -55,9 +55,9 @@ class HandleInertiaRequests extends Middleware
             'equipe' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*', 'caixa', 'caixa/*')
                 ? User::query()->where('papel', '<>', 'cliente')->get(['id', 'name', 'image'])->map(fn (User $x) => ['id' => $x->id, 'nome' => $x->name, 'foto' => $x->image])->all()
                 : null,
-            // Com um número conectado, todo botão de WhatsApp do painel e do caixa abre o chat interno (docs/33).
-            'enviaWhatsApp' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*', 'caixa', 'caixa/*') && Conversas::enviaPeloPainel(),
-            // O ícone do WhatsApp no alto: quem espera resposta; null = nenhum número conectado.
+            // Para quem atende por um número conectado, todo botão de WhatsApp do painel e do caixa abre o chat interno (docs/33).
+            'enviaWhatsApp' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*', 'caixa', 'caixa/*') && Conversas::enviaPeloPainel($u),
+            // O ícone do WhatsApp no alto: quem espera resposta; null = a pessoa não atende por nenhum número conectado.
             'esperandoWhatsApp' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*', 'caixa', 'caixa/*') ? Conversas::contador($u) : null,
             'menuRecolhido' => fn () => $request->cookie('menu-recolhido') === '1',
             'painel' => fn () => $u && $u->ehEquipe() && $request->is('painel', 'painel/*') ? [

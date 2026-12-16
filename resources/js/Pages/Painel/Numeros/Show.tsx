@@ -10,7 +10,7 @@ import { ROTULO_STATUS, situacaoVinculo, type StatusNumero } from '@/lib/numeros
 import { formatarTelefone } from '@/lib/telefone';
 import { confirmar as pedirConfirmacao } from '@/lib/confirmar';
 
-type Vinculo = { id: number; nome: string; conexao: string; inicioEm: string; fimEm: string | null; conectadoEm: string | null; desconectadoEm: string | null; motivoFim: string | null; vinculadoPor: string | null; encerradoPor: string | null };
+type Vinculo = { id: number; nome: string; supervisor: boolean; conexao: string; inicioEm: string; fimEm: string | null; conectadoEm: string | null; desconectadoEm: string | null; motivoFim: string | null; vinculadoPor: string | null; encerradoPor: string | null };
 type Props = {
   numero: { id: number; telefone: string; apelido: string; observacao: string | null; status: StatusNumero; padrao: boolean };
   whatsapp: Conexao | null;
@@ -37,7 +37,7 @@ export default function Numero({ numero: n, whatsapp, pedidos, atendendo, vincul
             <Typography variant="h6" sx={{ mb: 1.5 }}>Quem teve acesso</Typography>
             {!vinculos.length ? <Vazio>Ninguém foi ligado a este número ainda.</Vazio> : vinculos.map(v => (
               <Box key={v.id} sx={{ borderBottom: 1, borderColor: 'divider', py: 1.5, fontSize: 14, '&:last-child': { borderBottom: 0 } }}>
-                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}><strong>{v.nome}</strong><Etiqueta cor={v.fimEm ? (v.desconectadoEm ? 'cinza' : 'vermelho') : 'oliva'}>{situacaoVinculo(v)}</Etiqueta></Stack>
+                <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}><Stack direction="row" sx={{ alignItems: 'center', gap: 1, minWidth: 0 }}><strong>{v.nome}</strong>{v.supervisor && <Etiqueta cor="caramelo">Supervisor</Etiqueta>}</Stack><Etiqueta cor={v.fimEm ? (v.desconectadoEm ? 'cinza' : 'vermelho') : 'oliva'}>{situacaoVinculo(v)}</Etiqueta></Stack>
                 <Box sx={{ color: 'text.secondary' }}>De {formatarDataHora(v.inicioEm)}{v.vinculadoPor ? ` (por ${v.vinculadoPor})` : ''}{v.fimEm ? ` até ${formatarDataHora(v.fimEm)}${v.encerradoPor ? ` (por ${v.encerradoPor})` : ''}` : ' até agora'}</Box>
                 {v.conectadoEm && <Box sx={{ color: 'text.secondary' }}>Conexão confirmada em {formatarDataHora(v.conectadoEm)}{v.desconectadoEm && v.fimEm ? ` · desconexão em ${formatarDataHora(v.desconectadoEm)}` : ''}</Box>}
                 {v.motivoFim && <Box sx={{ color: 'text.secondary' }}>Motivo: {v.motivoFim}</Box>}

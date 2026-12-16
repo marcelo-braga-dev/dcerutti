@@ -12,15 +12,18 @@ use App\Models\Pedido;
 use App\Models\User;
 use App\Models\VinculoNumero;
 use App\Models\WhatsAppConexao;
+use App\Models\WhatsAppConversa;
 use App\Models\WhatsAppOcorrencia;
 use App\Services\Equipe;
 use App\Services\Notificacoes;
 use App\Services\Numeros;
 use App\Services\WhatsApp\Conexoes;
 use App\Support\Telefone;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,16 +53,21 @@ class NumeroController extends Controller
         $usos = AtividadeEquipe::query()->whereNotNull('numeroId')->selectRaw('numeroId, usuarioId, max(criadoEm) as ultimo')->groupBy('numeroId', 'usuarioId')->get()
             ->mapWithKeys(fn ($x) => ["{$x->numeroId}:{$x->usuarioId}" => $x->ultimo]);
         $emUso = fn (User $p) => $p->numeroPrincipal?->status->value === 'ativo';
+        $conexoes = WhatsAppConexao::query()->get()->keyBy('numeroId');
+        $conversas = WhatsAppConversa::query()->toBase()->where('tipoContato', '<>', 'nao_cliente')->whereNotNull('ultimaMensagemEm')->groupBy('conexaoId', 'responsavelId')
+            ->selectRaw('conexaoId, responsavelId, count(*) as total, sum(esperandoDesde is not null) as esperando, min(esperandoDesde) as desde, max(ultimaMensagemEm) as ultima')->get()->groupBy('conexaoId');
         $pendentes = VinculoNumero::query()->whereNotNull('fimEm')->whereNull('desconectadoEm')->orderBy('fimEm')->with(['usuario:id,name', 'numero:id,apelido,telefone'])->get();
 
         return Inertia::render('Painel/Numeros/Index', [
+            'temMotor' => (bool) config('services.whatsapp.url'),
             'numeros' => $numeros->map(fn (NumeroWhatsApp $n) => [
-                'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'status' => $n->status->value, 'padrao' => $n->padrao, 'todosVeemConversas' => $n->todosVeemConversas,
+                'id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'status' => $n->status->value, 'padrao' => $n->padrao, 'observacao' => $n->observacao, 'whatsapp' => $this->resumoWhatsApp($conexoes->get($n->id), $conversas),
                 // As clientes que falam com este número: as de quem o tem como principal e, no padrão, as de quem está sem número.
                 'clientes' => $n->status->value !== 'ativo' ? 0 : $pessoas->filter(fn ($p) => $p->atendeClientes() && ($p->numeroPrincipalId === $n->id || ($n->padrao && ! $emUso($p))))->sum(fn ($p) => (int) ($clientes[$p->id] ?? 0)),
                 'vinculos' => $n->vinculos->map(fn ($v) => [
-                    'id' => $v->id, 'usuarioId' => $v->usuarioId, 'nome' => $v->usuario->name, 'papel' => $v->usuario->papel->value, 'conexao' => $v->conexao->value,
-                    'principal' => $pessoas->firstWhere('id', $v->usuarioId)?->numeroPrincipalId === $n->id, 'ultimoUso' => $usos["{$n->id}:{$v->usuarioId}"] ?? null,
+                    'id' => $v->id, 'usuarioId' => $v->usuarioId, 'nome' => $v->usuario->name, 'papel' => $v->usuario->papel->value, 'conexao' => $v->conexao->value, 'supervisor' => $v->supervisor || $v->usuario->ehGestor(),
+                    'principal' => $pessoas->firstWhere('id', $v->usuarioId)?->numeroPrincipalId === $n->id,
+                    'conversas' => (int) $conversas->get($conexoes->get($n->id)?->id)?->firstWhere('responsavelId', $v->usuarioId)?->total, 'esperando' => (int) $conversas->get($conexoes->get($n->id)?->id)?->firstWhere('responsavelId', $v->usuarioId)?->esperando, 'ultimoUso' => $usos["{$n->id}:{$v->usuarioId}"] ?? null,
                 ])->values(),
             ])->values(),
             'equipe' => $pessoas->map(fn (User $p) => ['id' => $p->id, 'nome' => $p->name, 'papel' => $p->papel->value, 'clientes' => (int) ($clientes[$p->id] ?? 0), 'semNumero' => $p->atendeClientes() && ! $emUso($p)])->values(),
@@ -67,10 +75,31 @@ class NumeroController extends Controller
         ]);
     }
 
+    /**
+     * A conexão do número e as conversas dele, para o quadro; null quando nunca foi conectado ao painel.
+     *
+     * @param  Collection<int, Collection<int, object>>  $conversas  Somas por conexão e responsável.
+     * @return ?array<string, mixed>
+     */
+    private function resumoWhatsApp(?WhatsAppConexao $c, Collection $conversas): ?array
+    {
+        if (! $c?->conectadaEm || ! config('services.whatsapp.url')) {
+            return null;
+        }
+        $somas = $conversas->get($c->id, collect());
+        $iso = fn (?string $data) => $data ? CarbonImmutable::parse($data)->toIso8601String() : null;
+
+        return [
+            'situacao' => $c->situacao === 'pareando' ? 'desconectado' : $c->situacao, 'modo' => $c->modo, 'conectadaEm' => $c->conectadaEm->toIso8601String(), 'restritoAte' => $c->restritoAte?->isFuture() ? $c->restritoAte->toIso8601String() : null,
+            'conversas' => (int) $somas->sum('total'), 'esperando' => (int) $somas->sum('esperando'), 'semResponsavel' => (int) $somas->firstWhere('responsavelId', null)?->total,
+            'esperaMaisAntiga' => $iso($somas->min('desde')), 'ultimaMensagemEm' => $iso($somas->max('ultima')),
+        ];
+    }
+
     public function show(int $id): Response
     {
         $n = NumeroWhatsApp::query()->findOrFail($id);
-        $vinculos = VinculoNumero::query()->where('numeroId', $id)->latest('inicioEm')->take(200)->with('usuario:id,name')->get();
+        $vinculos = VinculoNumero::query()->where('numeroId', $id)->latest('inicioEm')->take(200)->with('usuario:id,name,papel')->get();
         $nomes = User::query()->whereIn('id', $vinculos->flatMap(fn ($v) => [$v->vinculadoPorId, $v->encerradoPorId])->filter()->unique())->pluck('name', 'id');
         $atendendo = Cliente::query()->where('telefone', '<>', '')->whereHas('vendedor', fn ($q) => $n->padrao
             ? $q->where(fn ($w) => $w->where('numeroPrincipalId', $id)->orWhereNull('numeroPrincipalId')->orWhereHas('numeroPrincipal', fn ($x) => $x->where('status', '<>', 'ativo')))
@@ -80,7 +109,7 @@ class NumeroController extends Controller
             'numero' => ['id' => $n->id, 'telefone' => $n->telefone, 'apelido' => $n->apelido, 'observacao' => $n->observacao, 'status' => $n->status->value, 'padrao' => $n->padrao],
             'pedidos' => Pedido::query()->where('numeroId', $id)->count(), 'atendendo' => $atendendo, 'whatsapp' => $this->whatsapp($id),
             'vinculos' => $vinculos->map(fn ($v) => [
-                'id' => $v->id, 'nome' => $v->usuario->name, 'conexao' => $v->conexao->value, 'inicioEm' => $v->inicioEm->toIso8601String(), 'fimEm' => $v->fimEm?->toIso8601String(),
+                'id' => $v->id, 'nome' => $v->usuario->name, 'supervisor' => ! $v->fimEm && ($v->supervisor || $v->usuario->ehGestor()), 'conexao' => $v->conexao->value, 'inicioEm' => $v->inicioEm->toIso8601String(), 'fimEm' => $v->fimEm?->toIso8601String(),
                 'conectadoEm' => $v->conectadoEm?->toIso8601String(), 'desconectadoEm' => $v->desconectadoEm?->toIso8601String(), 'motivoFim' => $v->motivoFim,
                 'vinculadoPor' => $nomes[$v->vinculadoPorId] ?? null, 'encerradoPor' => $nomes[$v->encerradoPorId] ?? null,
             ])->values(),
@@ -98,7 +127,7 @@ class NumeroController extends Controller
         $c = WhatsAppConexao::query()->where('numeroId', $id)->first();
 
         return [
-            'situacao' => $c && $c->situacao !== 'pareando' ? $c->situacao : 'desconectado', 'modo' => $c->modo ?? 'completo', 'equipeToda' => $c->equipeToda ?? true, 'conectadaEm' => $c?->conectadaEm?->toIso8601String(), 'restritoAte' => $c?->restritoAte?->toIso8601String(),
+            'situacao' => $c && $c->situacao !== 'pareando' ? $c->situacao : 'desconectado', 'modo' => $c->modo ?? 'completo', 'conectadaEm' => $c?->conectadaEm?->toIso8601String(), 'restritoAte' => $c?->restritoAte?->toIso8601String(),
             'ocorrencias' => $c ? WhatsAppOcorrencia::query()->where('conexaoId', $c->id)->latest('id')->limit(8)->get()->map(fn ($o) => ['id' => $o->id, 'tipo' => $o->tipo, 'detalhe' => $o->detalhe, 'criadoEm' => $o->criadoEm->toIso8601String()])->all() : [],
         ];
     }
@@ -123,23 +152,24 @@ class NumeroController extends Controller
         return back()->with('sucesso', 'Número desconectado do painel. As conversas guardadas continuam aqui.');
     }
 
-    /** Se o painel envia por este número, e se toda a equipe atende por ele. */
+    /** Se o painel envia por este número ou só recebe. */
     public function ajustarWhatsApp(Request $request, int $id): RedirectResponse
     {
-        $d = $request->validate(['modo' => ['required', 'in:completo,leitura'], 'equipeToda' => ['required', 'boolean']]);
+        $d = $request->validate(['modo' => ['required', 'in:completo,leitura']]);
         $c = WhatsAppConexao::query()->where('numeroId', $id)->firstOrFail();
         $c->update($d);
-        $c->anotar('ajuste', ($d['modo'] === 'leitura' ? 'Só leitura' : 'Lê e envia').' · '.($d['equipeToda'] ? 'toda a equipe' : 'só as pessoas ligadas'), $request->user()->id);
+        $c->anotar('ajuste', $d['modo'] === 'leitura' ? 'Só leitura' : 'Lê e envia', $request->user()->id);
 
         return back()->with('sucesso', 'Salvo.');
     }
 
-    /** Número dividido: quem está ligado a ele vê e responde também as conversas das colegas. */
-    public function conversas(Request $request, int $id): RedirectResponse
+    /** Supervisor vê todas as conversas do número; as outras pessoas, só as suas. */
+    public function supervisor(Request $request, int $vinculoId): RedirectResponse
     {
-        $todos = (bool) $request->validate(['todosVeemConversas' => ['required', 'boolean']])['todosVeemConversas'];
-        NumeroWhatsApp::query()->findOrFail($id)->update(['todosVeemConversas' => $todos]);
-        WhatsAppConexao::query()->where('numeroId', $id)->first()?->anotar('ajuste', $todos ? 'As pessoas ligadas veem todas as conversas' : 'Cada pessoa vê as suas conversas e as novas', $request->user()->id);
+        $supervisor = $request->validate(['supervisor' => ['required', 'boolean']])['supervisor'];
+        $v = $this->tentar(fn () => $this->numeros->definirSupervisor($vinculoId, (bool) $supervisor));
+        WhatsAppConexao::query()->where('numeroId', $v->numeroId)->first()?->anotar('ajuste', $v->usuario->name.($supervisor ? ' supervisiona o número' : ' não supervisiona mais o número'), $request->user()->id);
+        $this->avisarPessoa($v->usuarioId, $supervisor ? "Você agora supervisiona o número {$v->numero->apelido}" : "Você não supervisiona mais o número {$v->numero->apelido}", $supervisor ? 'Você vê todas as conversas dele no WhatsApp e decide quem atende cada uma.' : 'No WhatsApp do painel, você continua vendo as suas conversas.');
 
         return back();
     }
@@ -238,6 +268,7 @@ class NumeroController extends Controller
         $vendedora = (bool) $pessoa?->atendeClientes();
 
         return response()->json([
+            'conversas' => WhatsAppConversa::query()->where('responsavelId', $usuarioId)->whereHas('conexao', fn ($q) => $q->where('numeroId', $id))->count(),
             'clientes' => $clientes, 'pendentes' => $pendentes, 'principal' => $pessoa?->numeroPrincipalId === $id,
             'ficaSemNumero' => $vendedora && $pessoa->numeroPrincipalId === $id && $outros === 0, 'podeTransferir' => $vendedora && $clientes + $pendentes > 0,
             'vendedoras' => User::query()->atendem()->where('ativo', true)->where('id', '<>', $usuarioId)->orderBy('name')->get(['id', 'name']),

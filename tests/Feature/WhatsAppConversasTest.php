@@ -59,6 +59,33 @@ class WhatsAppConversasTest extends TestCase
         $n = NumeroWhatsApp::query()->create(['apelido' => 'Loja', 'telefone' => '49999110001', 'criadoPorId' => $this->gestora->id]);
         $this->conexao = WhatsAppConexao::query()->create(['numeroId' => $n->id, 'dispositivo' => 'loja-1', 'situacao' => 'conectado', 'conectadaEm' => now()->subDay()]);
         $this->motor = app(MotorFalso::class);
+        $this->ligar($this->vendedora);
+        $this->ligar($this->outra);
+        $this->ligar($this->gestora);
+    }
+
+    private function ligar(User $u, bool $supervisor = false, ?WhatsAppConexao $c = null): VinculoNumero
+    {
+        return VinculoNumero::query()->create(['numeroId' => ($c ?? $this->conexao)->numeroId, 'usuarioId' => $u->id, 'supervisor' => $supervisor, 'vinculadoPorId' => $this->gestora->id]);
+    }
+
+    private function supervisora(User $u): User
+    {
+        VinculoNumero::query()->where('usuarioId', $u->id)->update(['supervisor' => true]);
+
+        return $u;
+    }
+
+    private function outroNumero(string $apelido = 'Atacado', string $telefone = '49999110002'): WhatsAppConexao
+    {
+        $n = NumeroWhatsApp::query()->create(['apelido' => $apelido, 'telefone' => $telefone, 'criadoPorId' => $this->gestora->id]);
+
+        return WhatsAppConexao::query()->create(['numeroId' => $n->id, 'dispositivo' => "loja-{$n->id}", 'situacao' => 'conectado', 'conectadaEm' => now()->subDay()]);
+    }
+
+    private function conversaEm(WhatsAppConexao $c, ?User $responsavel = null, string $telefone = '49988887777'): WhatsAppConversa
+    {
+        return WhatsAppConversa::query()->create(['conexaoId' => $c->id, 'contatoJid' => "55{$telefone}@s.whatsapp.net", 'telefone' => $telefone, 'nome' => 'Contato', 'responsavelId' => $responsavel?->id, 'resumo' => 'Oi', 'ultimaMensagemEm' => now(), 'ultimaRecebidaEm' => now(), 'esperandoDesde' => now(), 'naoLidas' => 1]);
     }
 
     /** @param array<string, mixed> $payload */
@@ -143,33 +170,154 @@ class WhatsAppConversasTest extends TestCase
         $this->assertSame([], $this->motor->enviadas);
     }
 
-    public function test_cada_vendedora_ve_as_suas_e_as_novas(): void
+    /** @return list<int> */
+    private function veem(User $u, string $busca = ''): array
+    {
+        return collect($this->actingAs($u)->getJson("/api/whatsapp/novidades{$busca}")->assertOk()->json('conversas'))->pluck('id')->sort()->values()->all();
+    }
+
+    public function test_supervisor_ve_todas_e_os_outros_so_as_suas(): void
     {
         $dela = $this->chega(self::JULIANA);
         $nova = $this->chega(self::NOVA);
 
-        $ids = fn (User $u) => collect($this->actingAs($u)->getJson('/api/whatsapp/novidades')->assertOk()->json('conversas'))->pluck('id')->sort()->values()->all();
-        $this->assertSame([$dela->id, $nova->id], $ids($this->vendedora));
-        $this->assertSame([$nova->id], $ids($this->outra));
-        $this->assertSame([$dela->id, $nova->id], $ids($this->gestora));
-        $this->enviar($this->outra, $dela)->assertStatus(422);
-        $this->actingAs($this->outra)->getJson("/painel/conversas/{$dela->id}/antigas")->assertStatus(422);
+        $this->assertSame([$dela->id], $this->veem($this->vendedora));
+        $this->assertSame([], $this->veem($this->outra));
+        $this->assertSame([$dela->id, $nova->id], $this->veem($this->gestora));
+        foreach ([$dela, $nova] as $c) {
+            $this->enviar($this->outra, $c)->assertStatus(422);
+            $this->actingAs($this->outra)->getJson("/painel/conversas/{$c->id}/antigas")->assertStatus(422);
+            $this->actingAs($this->outra)->postJson("/painel/conversas/{$c->id}/assumir")->assertStatus(422);
+        }
         $this->assertSame([], $this->motor->enviadas);
+
+        $this->supervisora($this->outra);
+        $this->assertSame([$dela->id, $nova->id], $this->veem($this->outra));
     }
 
-    public function test_quem_responde_primeiro_assume_e_a_gestora_responde_sem_assumir(): void
+    public function test_supervisor_assume_a_nova_e_responde_a_da_colega_sem_tomar(): void
     {
-        $c = $this->chega(self::NOVA);
-        $this->enviar($this->gestora, $c)->assertOk();
-        $this->assertNull($c->fresh()->responsavelId);
+        $this->supervisora($this->outra);
+        $nova = $this->chega(self::NOVA);
+        $dela = $this->chega(self::JULIANA);
+        $this->enviar($this->gestora, $nova)->assertOk();
+        $this->assertNull($nova->fresh()->responsavelId);
+        $this->enviar($this->outra, $nova)->assertOk();
+        $this->assertSame($this->outra->id, $nova->fresh()->responsavelId);
 
-        $this->enviar($this->outra, $c)->assertOk();
+        $this->enviar($this->outra, $dela, 'A Ana já volta!')->assertOk();
+        $this->assertSame($this->vendedora->id, $dela->fresh()->responsavelId);
+        // Ver a conversa não abre a carteira da colega, nem deixa abrir atendimento no nome dela.
+        $this->actingAs($this->outra)->getJson("/painel/conversas/janela?c={$dela->id}")->assertJsonPath('tela.aberta.id', $dela->id)->assertJsonPath('tela.aberta.ficha', null);
+        app(Config::class)->salvar(['atendimento' => [...Config::PADRAO['atendimento'], 'ligado' => true]]);
+        $this->actingAs($this->outra)->postJson("/painel/conversas/{$dela->id}/atendimento", ['nome' => 'Ju'])->assertStatus(422);
+    }
+
+    public function test_so_a_supervisao_passa_a_conversa_e_so_para_quem_atende_pelo_numero(): void
+    {
+        $c = $this->chega(self::JULIANA);
+        $passar = fn (User $u, User $para) => $this->actingAs($u)->postJson("/painel/conversas/{$c->id}/passar", ['para' => $para->id]);
+        $passar($this->vendedora, $this->outra)->assertStatus(422);
+        $this->getJson("/painel/conversas/janela?c={$c->id}")->assertJsonPath('tela.aberta.equipe', null);
+
+        $deFora = User::factory()->vendedor()->create();
+        $passar($this->gestora, $deFora)->assertStatus(422)->assertJsonPath('errors.erro.0', 'Escolha alguém que atende por este número.');
+        $this->assertSame([$this->vendedora->id, $this->outra->id], collect($this->getJson("/painel/conversas/janela?c={$c->id}")->json('tela.aberta.equipe'))->pluck('id')->all());
+        $passar($this->gestora, $this->outra)->assertOk();
         $this->assertSame($this->outra->id, $c->fresh()->responsavelId);
-        $this->enviar($this->vendedora, $c)->assertStatus(422);
+        $this->assertSame([], $this->veem($this->vendedora));
+    }
 
-        $this->actingAs($this->outra)->postJson("/painel/conversas/{$c->id}/passar", ['para' => $this->vendedora->id])->assertStatus(422);
-        $this->actingAs($this->gestora)->postJson("/painel/conversas/{$c->id}/passar", ['para' => $this->vendedora->id])->assertOk();
+    public function test_cada_pessoa_escolhe_so_entre_os_numeros_a_que_esta_ligada(): void
+    {
+        $atacado = $this->outroNumero();
+        $c = $this->conversaEm($atacado, $this->outra);
+        $aqui = $this->conversaEm($this->conexao, $this->outra, '49988886666');
+        $this->ligar($this->outra, false, $atacado);
+        $numeros = fn (User $u) => collect($this->actingAs($u)->getJson('/painel/conversas/janela')->json('tela.conexoes'))->pluck('numeroId')->sort()->values()->all();
+
+        $this->assertSame([$this->conexao->numeroId], $numeros($this->vendedora));
+        $this->assertSame([$this->conexao->numeroId, $atacado->numeroId], $numeros($this->outra));
+        // Nem a gestora: um número só aparece para quem está ligado a ele.
+        $this->assertSame([$this->conexao->numeroId], $numeros($this->gestora));
+        $this->assertSame([$aqui->id], $this->veem($this->gestora, "?n={$atacado->numeroId}"));
+
+        $this->assertSame([$c->id], $this->veem($this->outra, "?n={$atacado->numeroId}"));
+        $this->assertSame([$aqui->id], $this->veem($this->outra, "?n={$this->conexao->numeroId}"));
+        // O endereço de uma conversa leva ao número dela, e o ícone soma os números da pessoa.
+        $this->getJson("/painel/conversas/janela?c={$c->id}&n={$this->conexao->numeroId}")->assertJsonPath('filtros.n', $atacado->numeroId)->assertJsonPath('tela.conexoes.0.esperando', 1)->assertJsonPath('tela.contagens.esperando', 1);
+        $this->getJson('/api/whatsapp/contador')->assertExactJson(['ok' => true, 'esperando' => 2]);
+    }
+
+    public function test_supervisor_de_um_numero_nao_supervisiona_o_outro(): void
+    {
+        $atacado = $this->outroNumero();
+        $this->ligar($this->outra, true, $atacado);
+        $daqui = $this->conversaEm($this->conexao, $this->vendedora);
+        $dela = $this->conversaEm($atacado, null);
+
+        $this->assertSame([], $this->veem($this->outra, "?n={$this->conexao->numeroId}"));
+        $this->assertSame([$dela->id], $this->veem($this->outra, "?n={$atacado->numeroId}"));
+        $this->enviar($this->outra, $daqui)->assertStatus(422);
+    }
+
+    public function test_sair_do_numero_tira_o_acesso_na_hora_e_devolve_as_conversas_a_supervisao(): void
+    {
+        $c = $this->chega(self::JULIANA);
+        $versao = $this->actingAs($this->vendedora)->getJson('/api/whatsapp/novidades')->json('versao');
+        $this->actingAs($this->gestora)->getJson("/painel/numeros/{$this->conexao->numeroId}/impacto?usuarioId={$this->vendedora->id}")->assertJsonPath('conversas', 1);
+        $this->post("/painel/numeros/{$this->conexao->numeroId}/tirar", ['usuarioId' => $this->vendedora->id])->assertSessionHasNoErrors();
+
+        $this->assertNull($c->fresh()->responsavelId);
+        $this->enviar($this->vendedora, $c)->assertStatus(422);
+        $this->actingAs($this->vendedora)->getJson("/api/whatsapp/novidades?versao={$versao}")->assertJsonPath('conexoes', [])->assertJsonPath('numero', null);
+        $this->get('/painel/clientes')->assertInertia(fn (AssertableInertia $p) => $p->where('esperandoWhatsApp', null)->where('enviaWhatsApp', false)->etc());
+        $this->assertSame([$c->id], $this->veem($this->gestora, '?filtro=novas'));
+
+        // De volta ao número, as clientes da carteira voltam para ela.
+        $this->actingAs($this->gestora)->post("/painel/numeros/{$this->conexao->numeroId}/ligar", ['usuarioId' => $this->vendedora->id])->assertSessionHasNoErrors();
         $this->assertSame($this->vendedora->id, $c->fresh()->responsavelId);
+    }
+
+    public function test_cliente_de_quem_nao_atende_pelo_numero_vai_para_a_supervisao(): void
+    {
+        VinculoNumero::query()->where('usuarioId', $this->vendedora->id)->delete();
+        $this->assertNull($this->chega(self::JULIANA)->responsavelId);
+    }
+
+    public function test_contato_novo_vai_direto_para_a_unica_pessoa_do_numero(): void
+    {
+        VinculoNumero::query()->where('usuarioId', $this->outra->id)->delete();
+        $this->assertSame($this->vendedora->id, $this->chega(self::NOVA)->responsavelId);
+    }
+
+    public function test_so_a_gestora_define_o_supervisor_do_numero(): void
+    {
+        $v = VinculoNumero::query()->where('usuarioId', $this->outra->id)->sole();
+        $url = "/painel/numeros/vinculos/{$v->id}/supervisor";
+        $this->actingAs($this->vendedora)->post($url, ['supervisor' => true])->assertForbidden();
+        $this->actingAs($this->gestora)->post($url, ['supervisor' => true])->assertSessionHasNoErrors();
+        $this->assertTrue($v->fresh()->supervisor);
+        $this->assertSame(1, Notificacao::query()->where('usuarioId', $this->outra->id)->count());
+        $this->post($url, ['supervisor' => false])->assertSessionHasNoErrors();
+        $this->assertFalse($v->fresh()->supervisor);
+
+        $daGestora = VinculoNumero::query()->where('usuarioId', $this->gestora->id)->sole();
+        $this->post("/painel/numeros/vinculos/{$daGestora->id}/supervisor", ['supervisor' => false])->assertSessionHasErrors('erro');
+        $v->update(['fimEm' => now()]);
+        $this->post($url, ['supervisor' => true])->assertSessionHasErrors('erro');
+    }
+
+    public function test_quadro_de_numeros_mostra_a_conexao_e_quem_espera(): void
+    {
+        $this->chega(self::JULIANA);
+        $this->chega(self::NOVA);
+        NumeroWhatsApp::query()->create(['apelido' => 'Reserva', 'telefone' => '49999110003', 'criadoPorId' => $this->gestora->id]);
+
+        $this->actingAs($this->gestora)->get('/painel/numeros')->assertInertia(fn (AssertableInertia $p) => $p->component('Painel/Numeros/Index')
+            ->where('numeros.0.whatsapp.situacao', 'conectado')->where('numeros.0.whatsapp.conversas', 2)->where('numeros.0.whatsapp.esperando', 2)->where('numeros.0.whatsapp.semResponsavel', 1)
+            ->where('numeros.0.vinculos', fn ($v) => collect($v)->firstWhere('usuarioId', $this->vendedora->id)['conversas'] === 1 && collect($v)->firstWhere('usuarioId', $this->gestora->id)['supervisor'])
+            ->where('numeros.1.whatsapp', null));
     }
 
     public function test_dois_cliques_enviam_uma_vez_e_a_conversa_sai_da_espera(): void
@@ -349,7 +497,7 @@ class WhatsAppConversasTest extends TestCase
     {
         app(Config::class)->salvar(['atendimento' => [...Config::PADRAO['atendimento'], 'ligado' => true]]);
         $c = $this->chega(self::NOVA);
-        $this->actingAs($this->outra)->postJson("/painel/conversas/{$c->id}/atendimento", ['nome' => 'Marina'])->assertOk()->assertJsonPath('para', null);
+        $this->actingAs($this->supervisora($this->outra))->postJson("/painel/conversas/{$c->id}/atendimento", ['nome' => 'Marina'])->assertOk()->assertJsonPath('para', null);
         $a = Atendimento::query()->sole();
         $this->assertSame($a->clienteId, $c->fresh()->clienteId);
         $this->assertSame($this->outra->id, $c->fresh()->responsavelId);
@@ -518,7 +666,7 @@ class WhatsAppConversasTest extends TestCase
         $this->assertStringContainsString('Quem atende esta pessoa', $recusa($this->outra, $this->cliente->telefone));
         $this->assertStringContainsString('incompleto', $recusa($this->vendedora, '99876543'));
         $this->assertStringContainsString('própria loja', $recusa($this->vendedora, '49999110001'));
-        $this->conexao->update(['equipeToda' => false]);
+        VinculoNumero::query()->where('usuarioId', $this->vendedora->id)->delete();
         $this->assertStringContainsString('Nenhum número', $recusa($this->vendedora, '49911112222'));
         $this->assertSame(0, WhatsAppConversa::query()->count());
     }
@@ -763,7 +911,7 @@ class WhatsAppConversasTest extends TestCase
     {
         $dela = $this->chega(self::JULIANA);
         $dela->update(['responsavelId' => $this->vendedora->id]);
-        $this->actingAs($this->vendedora)->getJson("/painel/conversas/janela?c={$dela->id}")->assertOk()->assertJsonPath('tela.aberta.id', $dela->id)->assertJsonPath('equipeAtiva', null);
+        $this->actingAs($this->vendedora)->getJson("/painel/conversas/janela?c={$dela->id}")->assertOk()->assertJsonPath('tela.aberta.id', $dela->id)->assertJsonPath('tela.aberta.equipe', null);
         $this->getJson('/api/whatsapp/contador')->assertExactJson(['ok' => true, 'esperando' => 1]);
         $this->get('/painel/clientes')->assertInertia(fn (AssertableInertia $p) => $p->where('esperandoWhatsApp', 1)->etc());
 
@@ -777,47 +925,27 @@ class WhatsAppConversasTest extends TestCase
         $this->getJson('/painel/conversas/janela')->assertUnauthorized();
     }
 
-    public function test_numero_dividido_mostra_e_deixa_responder_as_conversas_das_colegas(): void
+    public function test_supervisor_comeca_conversa_com_cliente_da_colega_que_continua_responsavel(): void
     {
-        $c = $this->chega(self::JULIANA);
-        $url = "/painel/numeros/{$this->conexao->numeroId}/conversas";
-        $ve = fn () => count($this->actingAs($this->outra)->getJson('/painel/conversas/janela')->json('tela.conversas'));
-        VinculoNumero::query()->create(['numeroId' => $this->conexao->numeroId, 'usuarioId' => $this->outra->id, 'vinculadoPorId' => $this->gestora->id]);
-        $this->assertSame(0, $ve());
-
-        $this->actingAs($this->vendedora)->post($url, ['todosVeemConversas' => true])->assertForbidden();
-        $this->actingAs($this->gestora)->post($url, ['todosVeemConversas' => true])->assertSessionHasNoErrors();
-        $this->assertSame(1, $ve());
-        $this->enviar($this->outra, $c, 'A Ana já volta!')->assertOk();
-        $this->assertSame($this->vendedora->id, $c->fresh()->responsavelId);
-        $this->assertSame($c->id, $this->comecar($this->outra, '49998765432')->id);
-        // Ver a conversa não abre a carteira da colega.
-        $this->actingAs($this->outra)->getJson("/painel/conversas/janela?c={$c->id}")->assertJsonPath('tela.aberta.id', $c->id)->assertJsonPath('tela.aberta.ficha', null);
-
-        $this->actingAs($this->gestora)->post($url, ['todosVeemConversas' => false])->assertSessionHasNoErrors();
-        $this->assertSame(0, $ve());
-        $this->enviar($this->outra, $c)->assertStatus(422);
-    }
-
-    public function test_numero_dividido_vale_so_para_quem_esta_ligado_a_ele(): void
-    {
-        $this->conexao->numero->update(['todosVeemConversas' => true]);
-        $c = $this->chega(self::JULIANA);
-        $this->enviar($this->outra, $c)->assertStatus(422);
-
-        $v = VinculoNumero::query()->create(['numeroId' => $this->conexao->numeroId, 'usuarioId' => $this->outra->id, 'vinculadoPorId' => $this->gestora->id]);
-        $this->enviar($this->outra, $c)->assertOk();
-        $v->update(['fimEm' => now()]);
-        $this->enviar($this->outra, $c)->assertStatus(422);
-    }
-
-    public function test_numero_dividido_comeca_conversa_com_cliente_da_colega_que_continua_responsavel(): void
-    {
-        $this->conexao->numero->update(['todosVeemConversas' => true]);
-        VinculoNumero::query()->create(['numeroId' => $this->conexao->numeroId, 'usuarioId' => $this->outra->id, 'vinculadoPorId' => $this->gestora->id]);
-
+        $this->supervisora($this->outra);
         $c = $this->comecar($this->outra, $this->cliente->telefone);
         $this->assertSame($this->vendedora->id, $c->responsavelId);
         $this->enviar($this->outra, $c)->assertOk();
+    }
+
+    public function test_conversa_comecada_e_de_quem_comecou_e_fica_no_numero_escolhido(): void
+    {
+        $atacado = $this->outroNumero();
+        $this->ligar($this->outra, false, $atacado);
+        $this->ligar($this->vendedora, false, $atacado);
+        $id = $this->actingAs($this->outra)->postJson('/painel/conversas/do-telefone', ['telefone' => '49911112222', 'numeroId' => $atacado->numeroId])->assertOk()->json('id');
+        $c = WhatsAppConversa::query()->findOrFail($id);
+        $this->assertSame([$atacado->id, $this->outra->id], [$c->conexaoId, $c->responsavelId]);
+
+        $deFora = $this->outroNumero('Fora', '49999110009');
+        $this->postJson('/painel/conversas/do-telefone', ['telefone' => '49911112222', 'numeroId' => $deFora->numeroId])->assertStatus(422);
+        // Contato que já espera a supervisão não se toma pelo telefone.
+        $this->chega(self::NOVA);
+        $this->postJson('/painel/conversas/do-telefone', ['telefone' => '49988887777'])->assertStatus(422)->assertJsonPath('errors.erro.0', 'Esta conversa ainda não tem responsável. Peça à supervisão do número para passar para você.');
     }
 }

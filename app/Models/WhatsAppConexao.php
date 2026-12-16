@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Tabela `whatsapp_conexao` (docs/33): um número da loja ligado ao motor. `equipeToda`: toda a equipe atende por ele, sem precisar de vínculo.
+/** Tabela `whatsapp_conexao` (docs/33): um número da loja ligado ao motor. Quem atende por ele é quem tem vínculo aberto (`vinculo_numero`).
  * `situacao`: desconectado, pareando (QR aberto, número ainda não conferido), conectado, reconectando ou restrito. */
 class WhatsAppConexao extends Modelo
 {
@@ -17,7 +17,7 @@ class WhatsAppConexao extends Modelo
 
     protected function casts(): array
     {
-        return ['equipeToda' => 'boolean', 'falhas' => 'integer', 'restritoAte' => 'datetime', 'conectadaEm' => 'datetime', 'conferidaEm' => 'datetime', 'criadoEm' => 'datetime', 'atualizadoEm' => 'datetime'];
+        return ['falhas' => 'integer', 'restritoAte' => 'datetime', 'conectadaEm' => 'datetime', 'conferidaEm' => 'datetime', 'criadoEm' => 'datetime', 'atualizadoEm' => 'datetime'];
     }
 
     public function numero(): BelongsTo

@@ -23,7 +23,7 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 /** A ficha e as ações da conversa: quem é, o que já comprou, pedido novo, atendimento e troca de responsável. */
-export function FichaAoLado({ conversa: c, gestor, equipe, atendimentoLigado, pagamentoOnline, mudou, escrever, fechar, ampliar }: { conversa: Aberta; gestor: boolean; equipe: { id: string; nome: string }[] | null; atendimentoLigado: boolean; pagamentoOnline: boolean; mudou: () => void; escrever: (texto: string) => void; fechar: () => void; ampliar: () => void }) {
+export function FichaAoLado({ conversa: c, atendimentoLigado, pagamentoOnline, mudou, escrever, fechar, ampliar }: { conversa: Aberta; atendimentoLigado: boolean; pagamentoOnline: boolean; mudou: () => void; escrever: (texto: string) => void; fechar: () => void; ampliar: () => void }) {
   const [copiado, setCopiado] = useState(false);
   const copiar = () => { void navigator.clipboard?.writeText(c.telefone ?? '').then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000); }); };
   const [erro, setErro] = useState<string | null>(null);
@@ -104,11 +104,11 @@ export function FichaAoLado({ conversa: c, gestor, equipe, atendimentoLigado, pa
               )}
             </Bloco>
           )}
-          {gestor && equipe && equipe.length > 0 && (
+          {c.equipe && c.equipe.length > 0 && (
             <Bloco titulo="Responsável">
-              <TextField select size="small" label="Passar a conversa para" value="" disabled={ocupado} onChange={e => { if (e.target.value) void fazer('passar', { para: e.target.value }, 'Conversa passada.'); }} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} helperText="A carteira da cliente não muda." sx={{ mt: 0.5 }}>
+              <TextField select size="small" label="Passar a conversa para" value="" disabled={ocupado} onChange={e => { if (e.target.value) void fazer('passar', { para: e.target.value }, 'Conversa passada.'); }} slotProps={{ select: { native: true }, inputLabel: { shrink: true } }} helperText="Só quem atende por este número. A carteira da cliente não muda." sx={{ mt: 0.5 }}>
                 <option value="">Escolha…</option>
-                {equipe.filter(p => p.id !== c.responsavel?.id).map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
+                {c.equipe.filter(p => p.id !== c.responsavel?.id).map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
               </TextField>
             </Bloco>
           )}

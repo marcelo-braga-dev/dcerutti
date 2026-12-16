@@ -18,6 +18,7 @@ use App\Services\Contas;
 use App\Services\Equipe;
 use App\Services\Notificacoes;
 use App\Services\Numeros;
+use App\Services\WhatsApp\Conversas;
 use App\Support\Datas;
 use App\Support\Dinheiro;
 use App\Support\Telefone;
@@ -202,6 +203,7 @@ class VendedorController extends Controller
                 Atendimento::query()->where('responsavelId', $pessoa->id)->whereNull('fechadoEm')->update(['responsavelId' => $destino !== '' ? $destino : null]);
             }
             User::query()->whereKey($pessoa->id)->update(['papel' => $novo, ...($novo === Papel::Gestor ? ['numeroPrincipalId' => null] : [])]);
+            Conversas::acertarResponsaveis();
 
             return $n;
         }));

@@ -1,174 +1,200 @@
 import { useState, type ReactNode } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, Checkbox, FormControlLabel, Stack, TextField, Typography, MenuItem } from '@mui/material';
-import { DragIndicator } from '@mui/icons-material';
+import { Head, router, usePage, usePoll } from '@inertiajs/react';
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { ExpandMore, HourglassEmpty, LinkOff, PersonOffOutlined, PhoneAndroid, PhonelinkErase, SupervisorAccount, WarningAmber, WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
-import { CabecalhoPagina, Etiqueta, Vazio, BotaoNovo, Pessoa as PessoaEquipe } from '@/Components/ui/Basicos';
+import { AvatarEquipe, BotaoNovo, CabecalhoPagina, Pessoa as PessoaEquipe, Vazio } from '@/Components/ui/Basicos';
 import { Dialogo } from '@/Components/ui/Dialogo';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
+import { Alca, Solta } from '@/Components/painel/numeros/Arrastar';
+import { CartaoNumero, esperaDe } from '@/Components/painel/numeros/CartaoNumero';
+import { LerQr } from '@/Components/painel/numeros/ConexaoWhatsApp';
 import { FormNumero } from '@/Components/painel/numeros/FormNumero';
+import type { Acoes, Numero, Pendencia, Pessoa, Vinculo } from '@/Components/painel/numeros/tipos';
 import { tempoDesde } from '@/lib/atividade';
+import { confirmar } from '@/lib/confirmar';
 import { getJson } from '@/lib/http';
-import { LIMITE_APARELHOS, ROTULO_STATUS, type StatusNumero } from '@/lib/numeros';
+import { rotuloPapel } from '@/lib/papeis';
 import { plural } from '@/lib/pedido';
 import { formatarTelefone } from '@/lib/telefone';
-import { temCarteira } from '@/lib/papeis';
 
-type Vinculo = { id: number; usuarioId: string; nome: string; papel: string; conexao: 'aguardando' | 'conectado'; principal: boolean; ultimoUso: string | null };
-type Numero = { id: number; telefone: string; apelido: string; status: StatusNumero; padrao: boolean; todosVeemConversas: boolean; clientes: number; vinculos: Vinculo[] };
-type Pessoa = { id: string; nome: string; papel: string; clientes: number; semNumero: boolean };
-type Impacto = { clientes: number; pendentes: number; principal: boolean; ficaSemNumero: boolean; podeTransferir: boolean; vendedoras: { id: string; name: string }[] };
-type Props = { numeros: Numero[]; equipe: Pessoa[]; pendencias: { id: number; nome: string; numero: string; telefone: string; desde: string }[] };
+type Impacto = { conversas: number; clientes: number; pendentes: number; principal: boolean; ficaSemNumero: boolean; podeTransferir: boolean; vendedoras: { id: string; name: string }[] };
+type Props = { temMotor: boolean; numeros: Numero[]; equipe: Pessoa[]; pendencias: Pendencia[] };
 
-function Alca({ id, rotulo, nome, children }: { id: string; rotulo: string; nome: string; children: ReactNode }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data: { nome } });
+const PERGUNTA_STATUS = {
+  pausado: 'As clientes de quem o usa como principal falarão com outro número dela ou com o padrão.',
+  desativado: 'Todas as pessoas saem dele, o painel se desconecta e ficam as pendências de desconectar os aparelhos.',
+} as const;
+
+/** Um número do resumo, no alto da página. */
+function Resumo({ icone, rotulo, valor, detalhe, alerta = false }: { icone: ReactNode; rotulo: string; valor: ReactNode; detalhe: string; alerta?: boolean }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0, opacity: isDragging ? 0.3 : 1 }}>
-      <Box component="button" type="button" ref={setNodeRef} {...attributes} {...listeners} aria-label={rotulo} sx={{ touchAction: 'none', cursor: 'grab', border: 0, bgcolor: 'transparent', color: 'text.secondary', p: 0.5, display: 'flex' }}><DragIndicator fontSize="small" /></Box>
-      <Box sx={{ minWidth: 0, flex: 1 }}>{children}</Box>
+    <Card variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 1.6, display: 'flex', alignItems: 'center', gap: 1.75, minWidth: 0 }}>
+      <Box aria-hidden sx={{ width: 46, height: 46, borderRadius: 1.4, flexShrink: 0, display: { xs: 'none', sm: 'grid' }, placeItems: 'center', bgcolor: alerta ? '#fdeccb' : 'marca.bege', color: alerta ? '#8a5a00' : 'secondary.main' }}>{icone}</Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{rotulo}</Typography>
+        <Typography sx={{ fontSize: 25, fontWeight: 800, lineHeight: 1.2 }}>{valor}</Typography>
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{detalhe}</Typography>
+      </Box>
+    </Card>
+  );
+}
+
+/** Uma linha de "Precisa de atenção". */
+function Atencao({ icone, acao, children }: { icone: ReactNode; acao?: ReactNode; children: ReactNode }) {
+  return (
+    <Stack direction="row" role="status" sx={{ alignItems: 'center', gap: 1.5, px: 2, py: 1.25, borderTop: 1, borderColor: 'divider', fontSize: 14, flexWrap: { xs: 'wrap', sm: 'nowrap' } }}>
+      <Box aria-hidden sx={{ color: '#8a5a00', display: 'flex', '& svg': { fontSize: 20 } }}>{icone}</Box>
+      <Box sx={{ flex: 1, minWidth: 180 }}>{children}</Box>
+      {acao}
     </Stack>
   );
 }
 
-function Solta({ id, rotulo, sx, children }: { id: string; rotulo: string; sx?: object; children: ReactNode }) {
-  const { setNodeRef, isOver } = useDroppable({ id });
-  return <Card component="section" ref={setNodeRef} aria-label={rotulo} variant="outlined" sx={{ p: 2, display: 'grid', gap: 1.5, transition: 'all .15s', ...(isOver ? { outline: '2px solid', outlineColor: 'secondary.main', bgcolor: 'marca.bege' } : {}), ...sx }}>{children}</Card>;
-}
-
-/** Quadro de arrastar e soltar (D-31; porta de components/painel/numeros-quadro.tsx). Tudo também tem menu, para celular e teclado. */
-export default function Numeros({ numeros, equipe, pendencias }: Props) {
-  const { flash, errors } = usePage().props as unknown as { flash: { sucesso: string | null }; errors: Record<string, string> };
+/**
+ * Números de WhatsApp da loja (D-31, docs/33): a conexão de cada um, quem espera resposta, os supervisores e a equipe.
+ * As pessoas entram, saem e trocam de número arrastando ou pelos menus.
+ */
+export default function Numeros({ temMotor, numeros, equipe, pendencias }: Props) {
+  const { flash, errors, usuario } = usePage().props as unknown as { flash: { sucesso: string | null }; errors: Record<string, string>; usuario: { id: string } };
   const [erro, setErro] = useState<string | null>(null);
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [novo, setNovo] = useState(false);
+  const [conectar, setConectar] = useState<Numero | null>(null);
   const [perguntaMover, setPerguntaMover] = useState<{ origem: Numero; destino: Numero; vinculo: Vinculo } | null>(null);
   const [remover, setRemover] = useState<{ numero: Numero; vinculo: Vinculo; impacto: Impacto | null } | null>(null);
   const [transferir, setTransferir] = useState('');
   const [motivo, setMotivo] = useState('');
   const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), useSensor(KeyboardSensor));
+  // A conexão e quem espera mudam sozinhas: a página acompanha sem recarregar.
+  usePoll(20_000, { only: ['numeros', 'pendencias'] });
+
   const postar = (url: string, dados: Record<string, unknown> = {}) => { setErro(null); router.post(url, dados as never, { preserveScroll: true }); };
-  const ligar = (n: Numero, p: Pessoa) => {
-    if (n.vinculos.some(v => v.usuarioId === p.id)) return setErro(`${p.nome} já está em ${n.apelido}.`);
-    postar(`/painel/numeros/${n.id}/ligar`, { usuarioId: p.id });
+  const ligar = (n: Numero, usuarioId: string) => {
+    if (n.vinculos.some(v => v.usuarioId === usuarioId)) return setErro(`${equipe.find(p => p.id === usuarioId)?.nome ?? 'Esta pessoa'} já está em ${n.apelido}.`);
+    postar(`/painel/numeros/${n.id}/ligar`, { usuarioId });
   };
   const pedirRemocao = (numero: Numero, vinculo: Vinculo) => {
     setRemover({ numero, vinculo, impacto: null }); setTransferir(''); setMotivo('');
-    getJson<Impacto>(`/painel/numeros/${numero.id}/impacto?usuarioId=${vinculo.usuarioId}`).then(impacto => setRemover(a => (a ? { ...a, impacto } : a)));
+    getJson<Impacto>(`/painel/numeros/${numero.id}/impacto?usuarioId=${vinculo.usuarioId}`).then(impacto => setRemover(a => (a ? { ...a, impacto } : a)))
+      .catch(() => { setRemover(null); setErro('Sem conexão. Confira a internet e tente de novo.'); });
+  };
+  const acoes: Acoes = {
+    ligar, remover: pedirRemocao, conectar: setConectar, mover: (origem, destino, vinculo) => setPerguntaMover({ origem, destino, vinculo }),
+    supervisor: (v, supervisor) => postar(`/painel/numeros/vinculos/${v.id}/supervisor`, { supervisor }),
+    principal: (n, v) => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId }),
+    aparelho: v => postar(`/painel/numeros/vinculos/${v.id}/conexao`, { estado: 'conectado' }),
+    padrao: n => postar(`/painel/numeros/${n.id}/padrao`),
+    status: async (n, status) => {
+      if (status === 'ativo' || await confirmar({ titulo: `${status === 'pausado' ? 'Pausar' : 'Desativar'} ${n.apelido}?`, texto: PERGUNTA_STATUS[status], acao: status === 'pausado' ? 'Pausar' : 'Desativar', perigo: status === 'desativado' })) postar(`/painel/numeros/${n.id}/status`, { status });
+    },
   };
   const aoSoltar = ({ active, over }: DragEndEvent) => {
     setArrastando(null);
     if (!over) return;
     const [tipo, a, b] = String(active.id).split(':');
-    const destino = String(over.id);
-    if (tipo === 'pessoa') {
-      const n = numeros.find(x => `numero:${x.id}` === destino), p = equipe.find(x => x.id === a);
-      if (n && p) ligar(n, p);
-      return;
-    }
+    const alvo = numeros.find(n => `numero:${n.id}` === String(over.id));
+    if (tipo === 'pessoa') { if (alvo) ligar(alvo, a); return; }
     const origem = numeros.find(n => n.id === Number(a));
     const vinculo = origem?.vinculos.find(v => v.usuarioId === b);
     if (!origem || !vinculo) return;
-    if (destino === 'equipe') return pedirRemocao(origem, vinculo);
-    const alvo = numeros.find(n => `numero:${n.id}` === destino);
+    if (over.id === 'equipe') return pedirRemocao(origem, vinculo);
     if (!alvo || alvo.id === origem.id) return;
     if (alvo.vinculos.some(v => v.usuarioId === vinculo.usuarioId)) return setErro(`${vinculo.nome} já está em ${alvo.apelido}.`);
     setPerguntaMover({ origem, destino: alvo, vinculo });
   };
   const aoComecar = ({ active }: DragStartEvent) => setArrastando((active.data.current as { nome: string } | undefined)?.nome ?? null);
-  const emUso = numeros.filter(n => n.status !== 'desativado');
+
+  // O padrão, os que estão no painel, os que nunca foram conectados e, por fim, os pausados.
+  const ordem = (n: Numero) => (n.status === 'pausado' ? 3 : n.padrao ? 0 : n.whatsapp ? 1 : 2);
+  const emUso = numeros.filter(n => n.status !== 'desativado').sort((a, b) => ordem(a) - ordem(b));
+  const ativos = emUso.filter(n => n.status === 'ativo');
   const desativados = numeros.filter(n => n.status === 'desativado');
+  const noAr = emUso.filter(n => n.whatsapp && n.whatsapp.situacao !== 'desconectado');
+  const caidos = ativos.filter(n => n.whatsapp?.situacao === 'desconectado');
+  const semSupervisor = ativos.filter(n => n.whatsapp && !n.vinculos.some(v => v.supervisor));
   const semNumero = equipe.filter(p => p.semNumero);
-  const link = { textDecoration: 'underline', fontSize: 12, p: 0, minWidth: 0 } as const;
+  const soma = (campo: 'esperando' | 'semResponsavel') => emUso.reduce((t, n) => t + (n.whatsapp?.[campo] ?? 0), 0);
+  const esperando = soma('esperando'), semDono = soma('semResponsavel');
+  const maisAntiga = emUso.map(n => n.whatsapp?.esperaMaisAntiga).filter((x): x is string => !!x).sort()[0] ?? null;
 
   return (
     <PainelLayout>
       <Head title="Números de WhatsApp" />
       <CabecalhoPagina sobre="Equipe" titulo="Números de WhatsApp" acoes={<BotaoNovo onClick={() => setNovo(true)}>Novo número</BotaoNovo>}>
-        Os números são da loja. Arraste as pessoas para definir quem usa cada um. As clientes falam com o número principal (★) da vendedora delas.
+        Cada pessoa vê, no WhatsApp do painel, só os números a que está ligada. O supervisor vê todas as conversas do número; os outros, as suas.
       </CabecalhoPagina>
-      <Stack spacing={1.5} sx={{ mb: 2 }}>
-        {(erro || errors.erro) && <Alert severity="error">{erro ?? errors.erro}</Alert>}
-        {flash.sucesso && <Alert severity="warning">{flash.sucesso}</Alert>}
-        {pendencias.map(p => (
-          <Alert key={p.id} role="status" severity="warning" action={<Button size="small" color="inherit" onClick={() => postar(`/painel/numeros/vinculos/${p.id}/conexao`, { estado: 'desconectado' })}>Já desconectei</Button>}>
-            <strong>Desconectar {p.nome}</strong> do número {p.numero}, {formatarTelefone(p.telefone)}, em Aparelhos conectados no WhatsApp. Saiu {tempoDesde(p.desde)}.
-          </Alert>
-        ))}
-        {semNumero.length > 0 && <Alert severity="info"><strong>{semNumero.map(p => p.nome.split(' ')[0]).join(', ')}</strong> {semNumero.length === 1 ? 'está' : 'estão'} sem número em uso: as clientes falam com o número padrão da loja.</Alert>}
-      </Stack>
-      <DndContext id="quadro-numeros" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
-        <Box sx={{ display: 'grid', gridTemplateColumns: { lg: '17rem 1fr' }, gap: 2, alignItems: 'start' }}>
-          <Solta id="equipe" rotulo="Equipe" sx={{ position: { lg: 'sticky' }, top: 88 }}>
-            <Box><Typography variant="h6">Equipe</Typography><Typography variant="caption" color="text.secondary">Arraste para um número. Solte aqui para tirar a pessoa do número.</Typography></Box>
-            {equipe.map(p => (
-              <Box key={p.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
-                <Alca id={`pessoa:${p.id}`} rotulo={`Arrastar ${p.nome}`} nome={p.nome}>
-                  <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>{p.nome} {p.semNumero && <Box component="span" title="Sem número" sx={{ color: 'secondary.main' }}>⚠</Box>}</Typography>
-                  <Typography variant="caption" color="text.secondary">{p.papel === 'gestor' ? 'Gestor' : `${p.papel === 'gerente' ? 'Gerente · ' : ''}${plural(p.clientes, 'cliente', 'clientes')}`}</Typography>
-                </Alca>
-                <TextField select size="small" fullWidth value="" onChange={e => { const n = emUso.find(x => x.id === Number(e.target.value)); if (n) ligar(n, p); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Ligar ${p.nome} a um número` } }} sx={{ mt: 1 }}>
-                  <option value="">Ligar a um número…</option>
-                  {emUso.filter(n => !n.vinculos.some(v => v.usuarioId === p.id)).map(n => <option key={n.id} value={n.id}>{n.apelido}</option>)}
-                </TextField>
-              </Box>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2 }}>
+        <Resumo icone={<PhoneAndroid />} rotulo="Números ativos" valor={ativos.length} detalhe={emUso.length > ativos.length ? plural(emUso.length - ativos.length, 'pausado', 'pausados') : 'Nenhum pausado'} />
+        <Resumo icone={<WhatsApp />} rotulo="Conectados ao painel" valor={<>{noAr.length}<Box component="span" sx={{ fontSize: 16, fontWeight: 600, color: 'text.secondary' }}> de {emUso.length}</Box></>} detalhe={!temMotor ? 'Serviço não instalado' : caidos.length ? plural(caidos.length, 'desconectado', 'desconectados') : noAr.length ? 'Recebendo mensagens' : 'Conecte pelo QR code'} alerta={caidos.length > 0} />
+        <Resumo icone={<HourglassEmpty />} rotulo="Esperando resposta" valor={esperando} detalhe={esperaDe(maisAntiga)} alerta={esperando > 0} />
+        <Resumo icone={<SupervisorAccount />} rotulo="Sem responsável" valor={semDono} detalhe={semDono ? 'A supervisão decide quem atende' : 'Todas têm quem atenda'} alerta={semDono > 0} />
+      </Box>
+
+      <Stack sx={{ gap: 1.5, mb: 2, '&:empty': { display: 'none' } }}>
+        {(erro || errors.erro) && <Alert severity="error" onClose={erro ? () => setErro(null) : undefined}>{erro ?? errors.erro}</Alert>}
+        {flash.sucesso && <Alert severity="info">{flash.sucesso}</Alert>}
+        {pendencias.length + caidos.length + semSupervisor.length + semNumero.length > 0 && (
+          <Card component="section" aria-label="Precisa de atenção" variant="outlined" sx={{ borderRadius: 1.6, borderLeft: 4, borderLeftColor: '#e2a336' }}>
+            <Stack direction="row" sx={{ alignItems: 'center', gap: 1, px: 2, py: 1.25 }}><WarningAmber sx={{ color: '#b26a00' }} /><Typography component="h2" sx={{ fontWeight: 700 }}>Precisa de atenção</Typography></Stack>
+            {caidos.map(n => <Atencao key={`c${n.id}`} icone={<LinkOff />} acao={<Button size="small" onClick={() => setConectar(n)}>Conectar</Button>}><strong>{n.apelido}</strong> está desconectado: as mensagens não chegam ao painel.</Atencao>)}
+            {semSupervisor.map(n => <Atencao key={`s${n.id}`} icone={<SupervisorAccount />}><strong>{n.apelido}</strong> não tem supervisor: ninguém vê os contatos novos. Marque uma pessoa no cartão dele.</Atencao>)}
+            {pendencias.map(p => (
+              <Atencao key={p.id} icone={<PhonelinkErase />} acao={<Button size="small" onClick={() => postar(`/painel/numeros/vinculos/${p.id}/conexao`, { estado: 'desconectado' })}>Já desconectei</Button>}>
+                <strong>Desconectar {p.nome}</strong> do número {p.numero}, {formatarTelefone(p.telefone)}, em Aparelhos conectados no WhatsApp. Saiu {tempoDesde(p.desde)}.
+              </Atencao>
             ))}
-          </Solta>
-          {emUso.length === 0 ? <Vazio>Nenhum número cadastrado.</Vazio> : (
-            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: 'repeat(3, 1fr)' }, gap: 2, alignItems: 'start' }}>
-              {emUso.map(n => (
-                <Solta key={n.id} id={`numero:${n.id}`} rotulo={`Número ${n.apelido}`} sx={{ opacity: n.status === 'pausado' ? 0.75 : 1 }}>
-                  <Box>
-                    <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <LinkSimples href={`/painel/numeros/${n.id}`} sx={{ fontWeight: 700, fontSize: 18, '&:hover': { textDecoration: 'underline' } }}>{n.apelido}</LinkSimples>
-                      <Stack direction="row" spacing={0.5}>{n.padrao && <Etiqueta cor="caramelo">★ Padrão</Etiqueta>}{n.status !== 'ativo' && <Etiqueta cor="cinza">{ROTULO_STATUS[n.status]}</Etiqueta>}</Stack>
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary">{formatarTelefone(n.telefone)}</Typography>
-                    <Typography variant="caption" color="text.secondary">{plural(n.clientes, 'cliente fala', 'clientes falam')} com este número</Typography>
-                  </Box>
-                  <FormControlLabel sx={{ alignItems: 'flex-start', m: 0, gap: 0.5 }}
-                    control={<Checkbox size="small" checked={n.todosVeemConversas} onChange={e => postar(`/painel/numeros/${n.id}/conversas`, { todosVeemConversas: e.target.checked })} sx={{ p: 0.5, mt: -0.25 }} />}
-                    label={<><Typography sx={{ fontSize: 14, fontWeight: 600, lineHeight: 1.4 }}>Todos veem todas as conversas</Typography><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{n.todosVeemConversas ? 'Quem está ligado a este número vê e responde também as conversas de colegas.' : 'Cada pessoa vê só as suas conversas e as novas.'}</Typography></>} />
-                  {n.vinculos.length > LIMITE_APARELHOS && <Typography variant="caption" color="secondary.main">Mais pessoas que os {LIMITE_APARELHOS} aparelhos que o WhatsApp costuma permitir: confira o limite do seu plano.</Typography>}
-                  {n.vinculos.length === 0 ? <Box sx={{ border: '1px dashed', borderColor: 'marca.borda-forte', p: 2, textAlign: 'center', fontSize: 14, color: 'text.secondary' }}>Solte uma pessoa aqui</Box> : n.vinculos.map(v => (
-                    <Box key={v.usuarioId} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1, bgcolor: 'rgba(246,242,236,.4)', display: 'grid', gap: 1 }}>
-                      <Alca id={`vinculo:${n.id}:${v.usuarioId}`} rotulo={`Arrastar ${v.nome} para outro número`} nome={v.nome}>
-                        <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>{v.nome} {v.principal && <Box component="span" title="Número principal desta pessoa" sx={{ color: 'secondary.main' }}>★</Box>}</Typography>
-                        <Typography variant="caption" color="text.secondary">{v.conexao === 'conectado' ? 'Aparelho conectado' : 'Aguardando conexão'}{v.ultimoUso ? ` · usou ${tempoDesde(v.ultimoUso)}` : ''}</Typography>
-                      </Alca>
-                      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5, alignItems: 'center' }}>
-                        {v.conexao === 'aguardando' && <Button size="small" color="success" sx={link} onClick={() => postar(`/painel/numeros/vinculos/${v.id}/conexao`, { estado: 'conectado' })}>Já conectei</Button>}
-                        {!v.principal && temCarteira(v.papel) && n.status === 'ativo' && <Button size="small" sx={link} onClick={() => postar(`/painel/numeros/${n.id}/principal`, { usuarioId: v.usuarioId })}>Tornar principal</Button>}
-                        <Button size="small" color="error" sx={link} onClick={() => pedirRemocao(n, v)}>Remover</Button>
-                        {emUso.length > 1 && (
-                          <TextField select size="small" variant="standard" value="" onChange={e => { const alvo = emUso.find(x => x.id === Number(e.target.value)); if (alvo) setPerguntaMover({ origem: n, destino: alvo, vinculo: v }); }} slotProps={{ inputLabel: { shrink: true }, select: { native: true }, htmlInput: { 'aria-label': `Mover ${v.nome} para outro número` } }} sx={{ fontSize: 12, minWidth: 90 }}>
-                            <option value="">Mover…</option>
-                            {emUso.filter(x => x.id !== n.id && !x.vinculos.some(y => y.usuarioId === v.usuarioId)).map(x => <option key={x.id} value={x.id}>{x.apelido}</option>)}
-                          </TextField>
-                        )}
-                      </Stack>
-                    </Box>
-                  ))}
-                </Solta>
-              ))}
+            {semNumero.length > 0 && <Atencao icone={<PersonOffOutlined />}><strong>{semNumero.map(p => p.nome.split(' ')[0]).join(', ')}</strong> {semNumero.length === 1 ? 'está' : 'estão'} sem número em uso: as clientes falam com o número padrão da loja.</Atencao>}
+          </Card>
+        )}
+      </Stack>
+
+      <DndContext id="quadro-numeros" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '16.5rem minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
+          {!emUso.length ? <Box sx={{ order: { lg: 2 } }}><Vazio>Nenhum número cadastrado. Comece por <strong>Novo número</strong>.</Vazio></Box> : (
+            <Box sx={{ order: { lg: 2 }, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 2 }}>
+              {emUso.map(n => <CartaoNumero key={n.id} numero={n} numeros={emUso} equipe={equipe} eu={usuario.id} temMotor={temMotor} acoes={acoes} />)}
             </Box>
           )}
+          <Solta id="equipe" rotulo="Equipe" sx={{ order: { lg: 1 }, position: { lg: 'sticky' }, top: 88 }}>
+            <Box sx={{ p: 2, pb: 1.25 }}><Typography component="h2" variant="h6">Equipe</Typography><Typography sx={{ fontSize: 12.5, color: 'text.secondary' }}>Arraste para um número. Solte aqui para tirar a pessoa dele.</Typography></Box>
+            {equipe.map(p => {
+              const dela = emUso.filter(n => n.vinculos.some(v => v.usuarioId === p.id));
+              return (
+                <Box key={p.id} sx={{ px: 1.25, py: 1, borderTop: 1, borderColor: 'divider', display: 'flex' }}>
+                  <Alca id={`pessoa:${p.id}`} rotulo={`Arrastar ${p.nome}`} nome={p.nome}>
+                    <AvatarEquipe nome={p.nome} id={p.id} tamanho={34} />
+                    <Box sx={{ minWidth: 0, ml: 0.75 }}>
+                      <Typography noWrap sx={{ fontWeight: 600, fontSize: 14 }}>{p.nome}</Typography>
+                      <Typography noWrap sx={{ fontSize: 12, color: 'text.secondary' }}>{rotuloPapel(p.papel)}{p.papel !== 'gestor' && ` · ${plural(p.clientes, 'cliente', 'clientes')}`}</Typography>
+                      <Typography noWrap title={dela.map(n => n.apelido).join(', ')} sx={{ fontSize: 12, fontWeight: 600, color: dela.length ? 'whatsapp.dark' : '#8a5a00' }}>{dela.length ? dela.map(n => n.apelido).join(', ') : 'Em nenhum número'}</Typography>
+                    </Box>
+                  </Alca>
+                </Box>
+              );
+            })}
+          </Solta>
         </Box>
-        <DragOverlay>{arrastando && <Box sx={{ bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 14, fontWeight: 600, px: 1.5, py: 1, boxShadow: 6, width: 'max-content', borderRadius: 1 }}>{arrastando}</Box>}</DragOverlay>
+        <DragOverlay>{arrastando && <Stack direction="row" sx={{ alignItems: 'center', gap: 1, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 14, fontWeight: 600, pl: 1, pr: 2, py: 0.75, boxShadow: 6, width: 'max-content', borderRadius: 9 }}><AvatarEquipe nome={arrastando} tamanho={26} />{arrastando}</Stack>}</DragOverlay>
       </DndContext>
+
       {desativados.length > 0 && (
         <Accordion disableGutters elevation={0} sx={{ mt: 2, bgcolor: 'transparent', '&:before': { display: 'none' } }}>
-          <AccordionSummary sx={{ px: 0 }}><Typography variant="body2" color="text.secondary">{plural(desativados.length, 'número desativado', 'números desativados')}</Typography></AccordionSummary>
-          <AccordionDetails sx={{ px: 0 }}>{desativados.map(n => <Box key={n.id} sx={{ fontSize: 14 }}><LinkSimples href={`/painel/numeros/${n.id}`} sx={{ textDecoration: 'underline' }}>{n.apelido}</LinkSimples> <Box component="span" sx={{ color: 'text.secondary' }}>{formatarTelefone(n.telefone)}</Box></Box>)}</AccordionDetails>
+          <AccordionSummary expandIcon={<ExpandMore />} sx={{ px: 0, justifyContent: 'flex-start', '& .MuiAccordionSummary-content': { flexGrow: 0, mr: 1 } }}><Typography variant="body2" color="text.secondary">{plural(desativados.length, 'número desativado', 'números desativados')}</Typography></AccordionSummary>
+          <AccordionDetails sx={{ px: 0 }}>{desativados.map(n => <Box key={n.id} sx={{ fontSize: 14, py: 0.25 }}><LinkSimples href={`/painel/numeros/${n.id}`} sx={{ textDecoration: 'underline' }}>{n.apelido}</LinkSimples> <Box component="span" sx={{ color: 'text.secondary' }}>{formatarTelefone(n.telefone)}</Box></Box>)}</AccordionDetails>
         </Accordion>
       )}
+
       <Dialogo titulo="Cadastrar número" aberto={novo} fechar={() => setNovo(false)}><FormNumero aoConcluir={() => setNovo(false)} /></Dialogo>
+      {conectar && <LerQr numero={conectar} fechar={conectou => { setConectar(null); if (conectou) router.reload(); }} />}
       {perguntaMover && (
         <Dialogo titulo={`${perguntaMover.vinculo.nome} em ${perguntaMover.destino.apelido}`} aberto fechar={() => setPerguntaMover(null)}>
-          <Typography variant="body2" color="text.secondary">Mover tira a pessoa de {perguntaMover.origem.apelido}. Adicionar deixa a pessoa nos dois números.</Typography>
+          <Typography variant="body2" color="text.secondary">Mover tira a pessoa de {perguntaMover.origem.apelido}. Adicionar deixa a pessoa nos dois. No número novo ela entra sem ser supervisora.</Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
             <Button variant="contained" onClick={() => { const { origem, destino, vinculo } = perguntaMover; setPerguntaMover(null); postar(`/painel/numeros/${origem.id}/mover`, { usuarioId: vinculo.usuarioId, destinoId: destino.id }); }}>Mover</Button>
-            <Button variant="outlined" onClick={() => { const { destino, vinculo } = perguntaMover; const p = equipe.find(x => x.id === vinculo.usuarioId); setPerguntaMover(null); if (p) ligar(destino, p); }}>Adicionar</Button>
+            <Button variant="outlined" onClick={() => { const { destino, vinculo } = perguntaMover; setPerguntaMover(null); ligar(destino, vinculo.usuarioId); }}>Adicionar</Button>
             <Button onClick={() => setPerguntaMover(null)}>Voltar</Button>
           </Stack>
         </Dialogo>
@@ -178,6 +204,7 @@ export default function Numeros({ numeros, equipe, pendencias }: Props) {
           {!remover.impacto ? <Typography variant="body2" color="text.secondary">Conferindo o que muda…</Typography> : (
             <Stack spacing={2}>
               <Box component="ul" sx={{ m: 0, pl: 2.5, fontSize: 14, display: 'grid', gap: 0.5 }}>
+                {remover.impacto.conversas > 0 && <li>{plural(remover.impacto.conversas, 'conversa dela fica', 'conversas dela ficam')} sem responsável, com a supervisão do número.</li>}
                 {remover.impacto.principal && <li>Este é o número principal desta pessoa.</li>}
                 {remover.impacto.ficaSemNumero && <li>As clientes desta pessoa passam a falar com o <strong>número padrão</strong> da loja.</li>}
                 {remover.impacto.podeTransferir && <li>Na carteira: {plural(remover.impacto.clientes, 'cliente', 'clientes')} e {plural(remover.impacto.pendentes, 'pedido em aberto', 'pedidos em aberto')}. Tirar do número não muda a carteira.</li>}

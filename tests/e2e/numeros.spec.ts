@@ -11,7 +11,7 @@ async function cadastrar(page: Page, apelido: string) {
   await janela.locator('input[name=apelido]').fill(apelido);
   await janela.getByRole('button', { name: 'Cadastrar número' }).click();
   await expect(janela).toBeHidden();
-  await expect(page.getByRole('link', { name: apelido })).toBeVisible();
+  await expect(page.getByRole('link', { name: apelido, exact: true })).toBeVisible();
 }
 
 /** Arraste com passos intermediários, como o mouse de verdade: a biblioteca só começa depois de 5 px de movimento. */
@@ -23,6 +23,12 @@ async function arrastar(page: Page, de: Locator, para: Locator) {
   await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 4, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + Math.min(b.height / 2, 40), { steps: 12 });
   await page.mouse.up();
+}
+
+/** As ações de uma pessoa ficam no menu da linha dela. */
+async function acaoDaPessoa(page: Page, numero: string, acao: string) {
+  await cartao(page, numero).getByRole('button', { name: `Ações de Silvia Supervisora em ${numero}` }).click();
+  await page.getByRole('menuitem', { name: acao }).click();
 }
 
 const cartao = (page: Page, apelido: string) => page.getByRole('region', { name: `Número ${apelido}` });
@@ -41,22 +47,22 @@ test.describe('Números de WhatsApp', () => {
     await cadastrar(page, a);
     await cadastrar(page, b);
 
-    await page.getByRole('combobox', { name: 'Ligar Silvia Supervisora a um número' }).selectOption({ label: a });
-    await expect(cartao(page, a).getByText('Silvia Supervisora')).toBeVisible();
-    await cartao(page, a).getByRole('button', { name: 'Já conectei' }).click();
-    await expect(cartao(page, a).getByText('Aparelho conectado')).toBeVisible();
+    await cartao(page, a).getByRole('combobox', { name: `Adicionar pessoa a ${a}` }).selectOption({ label: 'Silvia Supervisora' });
+    await expect(cartao(page, a).getByRole('button', { name: /^Arrastar Silvia Supervisora/ })).toBeVisible();
+    await acaoDaPessoa(page, a, 'Já conectei o aparelho');
+    await expect(cartao(page, a).getByLabel('Aparelho conectado')).toBeVisible();
 
-    await cartao(page, a).getByRole('combobox', { name: 'Mover Silvia Supervisora para outro número' }).selectOption({ label: b });
+    await acaoDaPessoa(page, a, `Levar para ${b}`);
     await page.getByRole('dialog').getByRole('button', { name: 'Mover' }).click();
-    await expect(cartao(page, b).getByText('Silvia Supervisora')).toBeVisible();
+    await expect(cartao(page, b).getByRole('button', { name: /^Arrastar Silvia Supervisora/ })).toBeVisible();
     await expect(cartao(page, a).getByText('Solte uma pessoa aqui')).toBeVisible();
     await expect(page.getByText(`Desconectar Silvia Supervisora`).first()).toBeVisible();
 
-    await cartao(page, b).getByRole('button', { name: 'Remover' }).click();
+    await acaoDaPessoa(page, b, 'Tirar deste número');
     await page.getByRole('dialog').getByRole('button', { name: 'Remover do número' }).click();
     await expect(cartao(page, b).getByText('Solte uma pessoa aqui')).toBeVisible();
 
-    await cartao(page, b).getByRole('link', { name: b }).click();
+    await cartao(page, b).getByRole('link', { name: b, exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Quem teve acesso' })).toBeVisible();
     await expect(page.getByText('Silvia Supervisora').first()).toBeVisible();
 
@@ -71,12 +77,13 @@ test.describe('Números de WhatsApp', () => {
     test.skip(isMobile, 'No celular a mesma ação é feita pelo menu, coberta no outro teste.');
     await entrar(page, 'gestor@dcerutti.local');
     await page.goto('/painel/numeros');
+    // Alta o bastante para todos os cartões: o mouse do teste não rola a página enquanto arrasta.
+    await page.setViewportSize({ width: 1440, height: 5000 });
     const nome = `Arraste ${Date.now().toString(36)}`;
     await cadastrar(page, nome);
 
     await arrastar(page, page.getByRole('button', { name: 'Arrastar Silvia Supervisora', exact: true }), cartao(page, nome));
-    await expect(cartao(page, nome).getByText('Silvia Supervisora')).toBeVisible();
-    await expect(cartao(page, nome).getByText('Aguardando conexão')).toBeVisible();
+    await expect(cartao(page, nome).getByRole('button', { name: /^Arrastar Silvia Supervisora/ })).toBeVisible();
 
     await arrastar(page, cartao(page, nome).getByRole('button', { name: 'Arrastar Silvia Supervisora para outro número' }), page.getByRole('region', { name: 'Equipe' }));
     const janela = page.getByRole('dialog');

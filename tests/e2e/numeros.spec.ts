@@ -22,6 +22,8 @@ async function arrastar(page: Page, de: Locator, para: Locator) {
   await page.mouse.down();
   await page.mouse.move(a.x + a.width / 2 + 12, a.y + a.height / 2 + 4, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + Math.min(b.height / 2, 40), { steps: 12 });
+  // A página ainda está marcando o cartão de baixo do ponteiro.
+  await page.waitForTimeout(200);
   await page.mouse.up();
 }
 
@@ -78,7 +80,7 @@ test.describe('Números de WhatsApp', () => {
     await entrar(page, 'gestor@dcerutti.local');
     await page.goto('/painel/numeros');
     // Alta o bastante para todos os cartões: o mouse do teste não rola a página enquanto arrasta.
-    await page.setViewportSize({ width: 1440, height: 5000 });
+    await page.setViewportSize({ width: 1440, height: 9000 });
     const nome = `Arraste ${Date.now().toString(36)}`;
     await cadastrar(page, nome);
 

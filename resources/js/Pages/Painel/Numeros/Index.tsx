@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Head, router, usePage, usePoll } from '@inertiajs/react';
-import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
+import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, pointerWithin, rectIntersection, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { ExpandMore, HourglassEmpty, LinkOff, PersonOffOutlined, PhoneAndroid, PhonelinkErase, SupervisorAccount, WarningAmber, WhatsApp } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
@@ -21,6 +21,9 @@ import { formatarTelefone } from '@/lib/telefone';
 
 type Impacto = { conversas: number; clientes: number; pendentes: number; principal: boolean; ficaSemNumero: boolean; podeTransferir: boolean; vendedoras: { id: string; name: string }[] };
 type Props = { temMotor: boolean; numeros: Numero[]; equipe: Pessoa[]; pendencias: Pendencia[] };
+
+/** Vale o cartão que está embaixo do ponteiro; pelo teclado, o que a pessoa arrastada mais cobre. */
+const ondeSolta: CollisionDetection = x => (x.pointerCoordinates ? pointerWithin(x) : rectIntersection(x));
 
 const PERGUNTA_STATUS = {
   pausado: 'As clientes de quem o usa como principal falarão com outro número dela ou com o padrão.',
@@ -151,7 +154,7 @@ export default function Numeros({ temMotor, numeros, equipe, pendencias }: Props
         )}
       </Stack>
 
-      <DndContext id="quadro-numeros" sensors={sensores} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
+      <DndContext id="quadro-numeros" sensors={sensores} collisionDetection={ondeSolta} onDragStart={aoComecar} onDragEnd={aoSoltar} onDragCancel={() => setArrastando(null)}>
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '16.5rem minmax(0, 1fr)' }, gap: 2, alignItems: 'start' }}>
           {!emUso.length ? <Box sx={{ order: { lg: 2 } }}><Vazio>Nenhum número cadastrado. Comece por <strong>Novo número</strong>.</Vazio></Box> : (
             <Box sx={{ order: { lg: 2 }, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: 2 }}>

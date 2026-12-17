@@ -19,19 +19,20 @@ export type Painel = Genero | 'marcas';
 const NOME: Record<Painel, string> = { feminino: 'Feminino', masculino: 'Masculino', marcas: 'Marcas' };
 
 /** Menu da loja: poucos itens, cada um para um lugar diferente. "Marcas" não tem página própria: só abre o painel. */
-const ITENS: { rotulo: string; href?: string; painel?: Painel; destaque?: boolean; ativo: (p: URLSearchParams) => boolean }[] = [
+const ITENS: { rotulo: string; href?: string; painel?: Painel; destaque?: boolean; institucional?: boolean; ativo: (p: URLSearchParams, url: string) => boolean }[] = [
   { rotulo: 'Feminino', href: '/catalogo?genero=feminino', painel: 'feminino', ativo: p => p.get('genero') === 'feminino' },
   { rotulo: 'Masculino', href: '/catalogo?genero=masculino', painel: 'masculino', ativo: p => p.get('genero') === 'masculino' },
   { rotulo: 'Marcas', painel: 'marcas', ativo: p => !!p.get('marca') },
   { rotulo: 'Novidades', href: '/catalogo?ordem=novidades', ativo: p => p.get('ordem') === 'novidades' },
   { rotulo: 'Ofertas', href: '/catalogo?ofertas=1', destaque: true, ativo: p => ['ofertas', 'promo', 'imperdivel'].some(k => p.get(k) === '1') },
+  { rotulo: 'Quem somos', href: '/quem-somos', institucional: true, ativo: (_, url) => url.startsWith('/quem-somos') },
 ];
-export const LINKS_RODAPE = [...ITENS.flatMap(i => (i.href ? [{ href: i.href, rotulo: i.rotulo }] : [])), { href: '/catalogo', rotulo: 'Ver tudo' }];
+export const LINKS_RODAPE = [...ITENS.flatMap(i => (i.href && !i.institucional ? [{ href: i.href, rotulo: i.rotulo }] : [])), { href: '/catalogo', rotulo: 'Ver tudo' }];
 
-/** Filtros do endereço aberto, ou vazio fora do catálogo. */
+/** Filtros do endereço aberto (vazio fora do catálogo) e o endereço, para marcar o item ativo. */
 function useFiltrosAbertos() {
   const { url } = usePage();
-  return new URLSearchParams(url.startsWith('/catalogo') ? url.split('?')[1] ?? '' : '');
+  return { filtros: new URLSearchParams(url.startsWith('/catalogo') ? url.split('?')[1] ?? '' : ''), url };
 }
 
 /**
@@ -39,7 +40,7 @@ function useFiltrosAbertos() {
  * a página; no teclado, seta para baixo abre e entra no painel e Esc fecha (LojaLayout).
  */
 export function BarraMenu({ aberto, abrir, mostrar }: { aberto: Painel | null; abrir: (p: Painel | null) => void; mostrar: (p: Painel | null) => void }) {
-  const filtros = useFiltrosAbertos();
+  const { filtros, url } = useFiltrosAbertos();
   const toque = useRef(false);
   const tecla = (e: KeyboardEvent, painel?: Painel) => {
     if (e.key !== 'ArrowDown' || !painel) return;
@@ -50,7 +51,7 @@ export function BarraMenu({ aberto, abrir, mostrar }: { aberto: Painel | null; a
   return (
     <Box component="nav" aria-label="Seções" sx={{ display: { xs: 'none', lg: 'flex' }, alignItems: 'center', gap: 0.25, height: '100%', flexShrink: 0 }}>
       {ITENS.map(i => {
-        const ativo = i.ativo(filtros);
+        const ativo = i.ativo(filtros, url);
         const expandido = !!i.painel && aberto === i.painel;
         return (
           <Box key={i.rotulo} sx={{ height: '100%', display: 'flex', alignItems: 'center' }} onMouseEnter={() => abrir(i.painel ?? null)}>
@@ -70,11 +71,11 @@ export function BarraMenu({ aberto, abrir, mostrar }: { aberto: Painel | null; a
 
 /** Celular e tablet: os mesmos itens em fichas que deslizam. "Marcas" abre o menu lateral já nas marcas. */
 export function FichasMenu({ escondido, abrirMarcas }: { escondido: boolean; abrirMarcas: () => void }) {
-  const filtros = useFiltrosAbertos();
+  const { filtros, url } = useFiltrosAbertos();
   return (
     <Box component="nav" aria-label="Seções" sx={{ display: { xs: escondido ? 'none' : 'flex', lg: 'none' }, maxWidth: LARGURA, mx: 'auto', px: 'var(--loja-margem)', gap: 1, overflowX: 'auto', scrollbarWidth: 'none', pb: 1.25 }}>
       {ITENS.map(i => {
-        const ativo = i.ativo(filtros);
+        const ativo = i.ativo(filtros, url);
         return (
           <Button key={i.rotulo} {...(i.href ? { href: i.href } : { onClick: abrirMarcas })} size="small" aria-current={ativo ? 'page' : undefined}
             sx={{ flexShrink: 0, borderRadius: 2.5, px: 2, height: 34, fontWeight: 600, color: ativo ? 'marca.creme' : i.destaque ? 'imperdivel.main' : 'marca.marrom-950', bgcolor: ativo ? 'marca.marrom-950' : 'background.default', border: 1, borderColor: ativo ? 'marca.marrom-950' : 'divider', '&:hover': { bgcolor: ativo ? 'marca.marrom-950' : 'marca.bege' } }}>

@@ -13,7 +13,7 @@ import { RodapeLegal } from './RodapeLegal';
  * sem acesso, só a marca, a entrada e os dados legais.
  */
 export function MolduraPublica({ children }: { children: ReactNode }) {
-  const { loja, identidade, usuario } = usePage().props;
+  const { props: { loja, identidade, usuario }, url } = usePage();
   if (loja) return <LojaLayout>{children}</LojaLayout>;
   return (
     <ComTema area="loja">
@@ -22,12 +22,11 @@ export function MolduraPublica({ children }: { children: ReactNode }) {
           <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: 'clamp(20px, 5vw, 72px)' }}>
             <Stack component="header" direction="row" sx={{ height: 80, alignItems: 'center', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider' }}>
               <LinkSimples href="/" sx={{ display: 'flex' }}><Box component="img" src={identidade.logo.url} alt={identidade.nome} sx={{ height: 44 }} /></LinkSimples>
-              {!usuario && (
-                <Stack direction="row" spacing={1}>
-                  <Button href="/entrar">Entrar</Button>
-                  <Button href="/cadastro" variant="outlined" sx={{ borderRadius: 2.5 }}>Criar conta</Button>
-                </Stack>
-              )}
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <Button href="/quem-somos" aria-current={url.startsWith('/quem-somos') ? 'page' : undefined} sx={{ display: { xs: usuario ? 'inline-flex' : 'none', sm: 'inline-flex' } }}>Quem somos</Button>
+                {!usuario && <Button href="/entrar">Entrar</Button>}
+                {!usuario && <Button href="/cadastro" variant="outlined" sx={{ borderRadius: 2.5 }}>Criar conta</Button>}
+              </Stack>
             </Stack>
             <main>{children}</main>
             <Box component="footer" sx={{ mt: { xs: 8, sm: 11 }, pb: 4 }}><RodapeLegal /></Box>

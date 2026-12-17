@@ -7,6 +7,8 @@ use App\Models\PedidoItem;
 use App\Models\Produto;
 use App\Models\ProdutoImagem;
 use App\Models\ProdutoVideo;
+use App\Services\Fotos\CandidatasDeFoto;
+use Illuminate\Support\Facades\File;
 use Imagick;
 use ImagickException;
 
@@ -394,6 +396,7 @@ class Arquivos
         }
         $p->delete(); // cascata no banco: imagens, vídeos, variantes (e movimentos), custo
         $this->removerSemUso([...$p->imagens->pluck('url')->all(), ...$p->videos->flatMap(fn ($v) => array_filter([$v->url, $v->capa]))->all()]);
+        File::deleteDirectory(storage_path(CandidatasDeFoto::PASTA."/{$produtoId}")); // fotos sugeridas (docs/34)
 
         return $p->referencia;
     }

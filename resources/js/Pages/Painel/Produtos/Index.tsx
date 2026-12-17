@@ -51,7 +51,7 @@ export default function Produtos({ indicadores: ind, produtos, total, pagina, fi
   return (
     <PainelLayout>
       <Head title="Produtos" />
-      <CabecalhoPagina sobre="Catálogo e estoque" titulo={verCusto ? 'Produtos e custos' : 'Produtos e estoque'} acoes={<><BotaoNovo href="/painel/produtos/novo">Novo produto</BotaoNovo></>} />
+      <CabecalhoPagina sobre="Catálogo e estoque" titulo={verCusto ? 'Produtos e custos' : 'Produtos e estoque'} acoes={<>{ind.semFoto > 0 && <Button variant="outlined" href="/painel/produtos/fotos">Fotos ({ind.semFoto} sem foto)</Button>}<BotaoNovo href="/painel/produtos/novo">Novo produto</BotaoNovo></>} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { sm: '1fr 1fr', xl: verCusto ? 'repeat(4, 1fr)' : 'repeat(2, 1fr)' }, gap: 1.5, mb: 4 }}>
         <Kpi rotulo="Peças em estoque" valor={ind.pecas.toLocaleString('pt-BR')} detalhe={`${ind.modelos} modelos ativos · ${ind.semFoto} sem foto`} />
         {verCusto && <Kpi rotulo="Estoque a preço de custo" valor={brl(ind.aCusto ?? 0)} detalhe={ind.semCusto ? `${plural(ind.semCusto, 'produto', 'produtos')} sem custo` : 'Capital parado em mercadoria'} />}

@@ -1,10 +1,13 @@
 <?php
 
 use App\Enums\ModoImportacao;
+use App\Jobs\BuscarFotos;
 use App\Models\ImportacaoEstoque as RegistroImportacao;
 use App\Models\Variante;
 use App\Services\Arquivos;
 use App\Services\Config;
+use App\Services\Fotos\BuscaDeFotos;
+use App\Services\Fotos\BuscaNaWeb;
 use App\Services\FotosDasMarcas;
 use App\Services\FotosPorReferencia;
 use App\Services\Importacao\ArquivosDaImportacao;
@@ -244,8 +247,21 @@ Artisan::command('fotos:buscar {--aproximadas : Também a foto do mesmo modelo e
     return 0;
 })->purpose('Busca nas lojas das marcas as fotos dos produtos sem foto');
 
-/** Semanal: o que entrou na loja da marca depois (só a foto da mesma peça; as de outra cor ficam para o gestor decidir). */
-Schedule::command('fotos:buscar --confirmar')->weeklyOn(1, '04:30')->withoutOverlapping(120);
+/**
+ * Fotos para os sem foto (docs/34): a da mesma peça na loja da marca entra direto; as outras (outra cor, web) vão para a
+ * revisão em Produtos → Fotos. Todo dia de madrugada, na fila; a busca na web respeita BUSCA_IMAGENS_POR_DIA.
+ */
+Schedule::job(new BuscarFotos)->dailyAt('04:30')->name('fotos:sugerir')->withoutOverlapping(120);
+
+Artisan::command('fotos:sugerir {--limite=300 : Produtos por rodada} {--sem-web : Só lojas das marcas e o site}', function (BuscaDeFotos $busca) {
+    $web = ! $this->option('sem-web');
+    $this->line('Buscando fotos para os produtos sem foto'.($web && (new BuscaNaWeb)->disponivel() ? ' (com a busca na web)' : ' (sem a busca na web)').'...');
+    $r = $busca->buscarSemFoto((int) $this->option('limite'), $web, fn ($p, $x) => $this->line(sprintf('%-20s %s', $p->referencia, $x['aprovadas'] ? "{$x['aprovadas']} fotos postas" : ($x['sugeridas'] ? "{$x['sugeridas']} para revisar" : '-'))));
+    if ($r['erro']) {
+        $this->warn("Busca na web: {$r['erro']}");
+    }
+    $this->info("{$r['produtos']} produtos: {$r['aprovadas']} fotos postas direto, {$r['sugeridas']} sugestões para revisar em Produtos → Fotos.");
+})->purpose('Busca fotos para os sem foto: as exatas entram, o resto vai para a revisão');
 
 Artisan::command('fotos:pendencias {pasta? : Onde gravar (padrão: storage/app/private/fotos-pendentes/<data>)}', function (PendenciasDeFotos $pendencias) {
     $grupos = $pendencias->porFornecedor();

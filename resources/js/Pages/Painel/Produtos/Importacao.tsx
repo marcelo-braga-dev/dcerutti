@@ -48,7 +48,7 @@ export default function Importacao({ importacao: h }: { importacao: Tipo & { res
           <Dado rotulo="Na planilha">{numero(r.totais.pecasPlanilha)} peças{r.totais.valorPlanilha > 0 && ` · ${brl(r.totais.valorPlanilha)}`}</Dado>
           <Dado rotulo="Peças no site">{numero(r.totais.pecasSiteAntes)} → {numero(r.totais.pecasSiteDepois)}</Dado>
         </Card>
-        {semFoto && <Alert severity="info" action={<Button color="inherit" size="small" href="/painel/produtos?filtro=sem-foto">Ver sem foto</Button>}>{h.modo === 'cadastro' ? 'Os produtos novos ficam desativados até uma planilha com o código trazer os tamanhos deles.' : 'Os produtos novos entraram sem foto. Abra cada um para pôr as fotos e conferir nome, categoria e gênero.'}</Alert>}
+        {semFoto && <Alert severity="info" action={<Button color="inherit" size="small" href="/painel/produtos/fotos">Fotos dos produtos</Button>}>{h.modo === 'cadastro' ? 'Os produtos novos ficam desativados até uma planilha com o código trazer os tamanhos deles.' : 'Os produtos novos entraram sem foto. A busca de fotos já começou: as da loja da marca entram sozinhas, e as outras esperam um clique em Fotos dos produtos. Confira também nome, categoria e gênero.'}</Alert>}
         <Conferencia resumo={r} />
       </Stack>
     </PainelLayout>

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\BuscarFotosDasMarcas;
 use App\Models\Marca;
 use App\Models\Produto;
 use App\Models\Variante;
@@ -180,19 +179,5 @@ class FotosDasMarcasTest extends TestCase
         $this->assertFileExists("{$this->pasta}/pendentes/garra-jeans-industria-e-comercio-eireli.xlsx");
         $this->assertFileExists("{$this->pasta}/pendentes/macropampa-distribuidora-ltda.xlsx");
         $this->assertSame('5501L', app(PendenciasDeFotos::class)->porFornecedor()['GARRA JEANS INDUSTRIA E COMERCIO EIRELI'][0][0]);
-    }
-
-    public function test_a_busca_semanal_esta_agendada_e_o_job_usa_so_as_exatas(): void
-    {
-        $this->artisan('schedule:list')->expectsOutputToContain('fotos:buscar --confirmar')->assertSuccessful();
-        $p = $this->produto('Hering', 'K6ZW', 'Azul');
-        Http::fake([
-            '*/api/*' => Http::response([self::itemVtex('K6ZWN10SI', 'Blusa - Preto', ['https://x.test/p.jpg'])]),
-            'x.test/*' => Http::response(self::jpeg()),
-        ]);
-
-        BuscarFotosDasMarcas::dispatchSync();
-
-        $this->assertSame(0, $p->imagens()->count(), 'outra cor não entra sozinha');
     }
 }

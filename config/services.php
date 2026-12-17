@@ -41,6 +41,17 @@ return [
     ],
 
     /**
+     * Busca de imagens da web para os produtos sem foto (docs/34): `brave` (Brave Search API, plano com imagens) ou
+     * `serpapi` (Google Imagens pela SerpApi). Sem chave, só as lojas das marcas e o envio em lote. `por_dia` limita as
+     * buscas pagas feitas sozinhas (a busca de um produto pelo painel não conta).
+     */
+    'busca_imagens' => [
+        'provedor' => env('BUSCA_IMAGENS_PROVEDOR', 'brave'),
+        'chave' => env('BUSCA_IMAGENS_CHAVE'),
+        'por_dia' => (int) env('BUSCA_IMAGENS_POR_DIA', 100),
+    ],
+
+    /**
      * Pagamento online (docs/27). `gateway` = 'falso' liga o Mercado Pago simulado (nunca vale na produção: `producao`
      * ou banco terminado em _producao). Credenciais só no .env.
      */

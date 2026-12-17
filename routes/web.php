@@ -32,6 +32,7 @@ use App\Http\Controllers\Painel\EmpresaController;
 use App\Http\Controllers\Painel\EnvioPecaController;
 use App\Http\Controllers\Painel\EquipeController;
 use App\Http\Controllers\Painel\FichaClienteController;
+use App\Http\Controllers\Painel\FotosController;
 use App\Http\Controllers\Painel\HistoricoController;
 use App\Http\Controllers\Painel\ImportacaoController;
 use App\Http\Controllers\Painel\InicioController as PainelInicio;
@@ -321,6 +322,15 @@ Route::middleware(['auth', 'papel:vendedor,gerente,gestor'])->group(function () 
 Route::middleware(['auth', 'papel:gerente,gestor'])->group(function () {
     Route::get('/painel/produtos', [ProdutoController::class, 'index'])->name('painel.produtos');
     Route::get('/painel/produtos/novo', [ProdutoController::class, 'create'])->name('painel.produtos.novo');
+    // Fotos dos produtos (docs/34): revisão das sugeridas, busca e envio em lote.
+    Route::get('/painel/produtos/fotos', [FotosController::class, 'index'])->name('painel.produtos.fotos');
+    Route::get('/painel/produtos/fotos/arquivo/{id}/{tamanho}', [FotosController::class, 'arquivo'])->whereNumber('id')->whereIn('tamanho', ['mini', 'grande']);
+    Route::post('/painel/produtos/fotos/buscar', [FotosController::class, 'buscarTodos'])->middleware('throttle:10,1');
+    Route::post('/painel/produtos/fotos/aprovar', [FotosController::class, 'aprovarVarios']);
+    Route::post('/painel/produtos/fotos/enviar', [FotosController::class, 'enviar'])->middleware('throttle:900,1');
+    Route::post('/painel/produtos/fotos/{id}/aprovar', [FotosController::class, 'aprovar'])->whereNumber('id');
+    Route::post('/painel/produtos/fotos/{id}/recusar', [FotosController::class, 'recusar'])->whereNumber('id');
+    Route::post('/painel/produtos/fotos/{id}/buscar', [FotosController::class, 'buscar'])->whereNumber('id')->middleware('throttle:30,1');
     Route::get('/painel/produtos/importar', [ImportacaoController::class, 'index'])->name('painel.produtos.importar');
     Route::post('/painel/produtos/importar', [ImportacaoController::class, 'enviar'])->middleware('throttle:20,1');
     Route::get('/painel/produtos/importar/estoque-atual', [ImportacaoController::class, 'exportar'])->name('painel.produtos.importar.estoque-atual');

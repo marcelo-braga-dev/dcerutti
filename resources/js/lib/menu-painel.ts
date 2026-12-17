@@ -101,6 +101,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
       itens: [
         grupo('catalogo', 'Catálogo', 'produtos', [
           { href: '/painel/produtos', rotulo: 'Produtos e estoque' },
+          { href: '/painel/produtos/fotos', rotulo: 'Fotos dos produtos' },
           { href: '/painel/produtos/importar', rotulo: 'Importar planilha' },
           { href: '/painel/marcas-e-categorias', rotulo: 'Marcas e categorias' },
           { href: '/painel/promocoes', rotulo: 'Promoções e reajustes' },
@@ -114,6 +115,7 @@ export function menuDoPainel(gestor: boolean, pendentes: number, o: Opcoes = {})
       itens: [
         grupo('catalogo', 'Catálogo', 'produtos', [
           { href: '/painel/produtos', rotulo: 'Produtos e estoque' },
+          { href: '/painel/produtos/fotos', rotulo: 'Fotos dos produtos' },
           { href: '/painel/produtos/importar', rotulo: 'Importar planilha' },
           { href: '/painel/marcas-e-categorias', rotulo: 'Marcas e categorias' },
           { href: '/painel/promocoes', rotulo: 'Promoções e reajustes' },

@@ -107,7 +107,7 @@ A prévia avisa também quando um preço cheio muda 50% ou mais.
 - **Marca:** a da coluna Marca, se houver; senão, a das outras cores da mesma referência; senão, a regra do fornecedor. Peças íntimas da Hering vão para a Hering Intimates. Marcas que não existem são criadas. Marca em branco na prévia vira "Marca não informada".
 - **Referência:** a da planilha sem o tamanho (com a cor quando a mesma referência tem várias cores), até 20 letras e única.
 
-Os produtos novos entram **sem foto**. Na vitrine, os sem foto vão para o fim em todas as ordens, e a página inicial só mostra peças com foto. Em Produtos → **Sem foto**, o gestor põe as fotos e confere nome, categoria e gênero.
+Os produtos novos entram **sem foto**, e a fila busca as fotos deles ([docs/34](34-fotos-dos-produtos.md)). Na vitrine, os sem foto vão para o fim em todas as ordens, e a página inicial só mostra peças com foto. Em Catálogo → **Fotos dos produtos**, o gestor aprova as sugestões; em Produtos → **Sem foto**, confere nome, categoria e gênero.
 
 ### Fotos em lote
 
@@ -128,7 +128,7 @@ Os produtos novos entram **sem foto**. Na vitrine, os sem foto vão para o fim e
 | Acostamento | acostamento.com.br (Shopify) | a referência de 9 dígitos nos tags do produto, com a mesma cor |
 
 - **Exata** é a foto da mesma peça na mesma cor. **Aproximada** (`--aproximadas`) é a do mesmo modelo em outra cor, na loja da marca ou num produto do site que já tem foto (mesma referência sem a cor no fim). A aproximada sai no relatório como "Conferir" e no histórico do produto como "outra cor, conferir".
-- A busca roda sozinha (só as exatas): na fila, depois de cada importação com produtos novos, e toda segunda às 4h30.
+- A busca roda sozinha, junto com a busca na web e a revisão das sugestões: ver [Fotos dos produtos](34-fotos-dos-produtos.md).
 - Lee (leebrasil.com.br recusa acesso automático), John John (só a coleção atual no ar), Trifil (os códigos da distribuidora não são os da loja) e as marcas sem loja on-line ficam para o fornecedor ou para a foto na loja.
 
 `php artisan fotos:pendencias` grava em `storage/app/private/fotos-pendentes/<data>/` uma planilha por fornecedor com os produtos ainda sem foto (referência, cor, tamanhos, códigos de barras, estoque), com uma aba explicando como mandar as fotos. O que o fornecedor devolver, uma pasta por referência, entra com `fotos:importar`.

@@ -59,6 +59,17 @@ class Produto extends Modelo
         return $this->hasMany(ProdutoImagem::class, 'produtoId');
     }
 
+    /** Fotos sugeridas esperando revisão, aprovadas ou recusadas (docs/34). */
+    public function fotosCandidatas(): HasMany
+    {
+        return $this->hasMany(FotoCandidata::class, 'produtoId');
+    }
+
+    public function buscasDeFoto(): HasMany
+    {
+        return $this->hasMany(BuscaDeFoto::class, 'produtoId');
+    }
+
     public function videos(): HasMany
     {
         return $this->hasMany(ProdutoVideo::class, 'produtoId');

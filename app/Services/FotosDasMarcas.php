@@ -39,6 +39,9 @@ class FotosDasMarcas
     /** @var array<string, array<string, list<array<string, mixed>>>> catálogo Shopify por loja, indexado pelo código */
     private array $shopify = [];
 
+    /** @var ?Collection<int, Produto> os produtos com foto, lidos uma vez por rodada */
+    private ?Collection $comFoto = null;
+
     public function __construct(private Arquivos $arquivos, private Catalogo $catalogo) {}
 
     /**
@@ -115,10 +118,32 @@ class FotosDasMarcas
         return $r;
     }
 
+    /**
+     * O que há para um produto (para a revisão de fotos, docs/34): a exata da loja da marca ou, com $aproximadas, a de
+     * outra cor ou de outro produto do site. null se nada.
+     *
+     * @return ?array{urls: list<string>, exata: bool, como: string, fonte: string, nome: string, link: ?string}
+     */
+    public function paraProduto(Produto $p, bool $aproximadas = true): ?array
+    {
+        $p->loadMissing(['marca', 'variantes']);
+
+        return $this->buscar($p, $aproximadas) ?? ($aproximadas ? $this->doIrmao($p, $this->comFoto ??= $this->produtosComFoto()) : null);
+    }
+
     /** Marcas que têm loja on-line com busca (para a lista do que falta). */
     public static function temLoja(?string $marca): bool
     {
         return isset(self::MARCAS[self::chave((string) $marca)]);
+    }
+
+    /** Domínios da loja da marca (sem www), para a busca na web dar mais peso a eles. @return list<string> */
+    public static function dominiosDaMarca(?string $marca): array
+    {
+        $loja = self::MARCAS[self::chave((string) $marca)] ?? null;
+        $urls = self::VTEX[$loja]['lojas'] ?? (isset(self::SHOPIFY[$loja]) ? [self::SHOPIFY[$loja]] : []);
+
+        return array_map(self::dominio(...), $urls);
     }
 
     /** @return ?array{urls: list<string>, exata: bool, como: string, fonte: string, nome: string, link: ?string} */

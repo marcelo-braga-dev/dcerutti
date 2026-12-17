@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Painel;
 
+use App\Enums\OrigemFoto;
 use App\Enums\SituacaoFoto;
+use App\Exceptions\ErroNegocio;
 use App\Http\Controllers\Controller;
 use App\Jobs\BuscarFotos;
 use App\Models\FotoCandidata;
@@ -17,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -33,25 +36,67 @@ class FotosController extends Controller
     public function index(Request $request, BuscaNaWeb $web): Response
     {
         $marca = $request->integer('marca') ?: null;
+        $lista = $request->string('lista')->toString() === 'sugestoes' ? 'sugestoes' : 'todos';
         $limite = min(120, max(self::POR_VEZ, $request->integer('limite', self::POR_VEZ)));
-        $fila = fn () => Produto::query()->whereHas('fotosCandidatas', fn ($q) => $q->where('situacao', SituacaoFoto::Pendente))->when($marca, fn ($q) => $q->where('marcaId', $marca));
-        $produtos = $fila()->with(self::relacoes())->withCount('imagens')
-            ->orderBy('imagens_count')->orderByDesc('ativo')->orderByDesc(self::estoque())->orderBy('id')->limit($limite)->get();
-        $marcas = Marca::query()->whereHas('produtos.fotosCandidatas', fn ($q) => $q->where('situacao', SituacaoFoto::Pendente))->orderBy('nome')->get(['id', 'nome'])
+        $pendente = fn ($q) => $q->where('situacao', SituacaoFoto::Pendente);
+        // A lista: os ativos sem foto e quem tem sugestão esperando (mesmo inativo ou já com foto).
+        $fila = fn () => Produto::query()
+            ->where(fn ($q) => $lista === 'sugestoes' ? $q->whereHas('fotosCandidatas', $pendente) : $q->where(fn ($q) => $q->where('ativo', true)->whereDoesntHave('imagens'))->orWhereHas('fotosCandidatas', $pendente))
+            ->when($marca, fn ($q) => $q->where('marcaId', $marca));
+        $produtos = $fila()->with(self::relacoes())->withCount('imagens')->withExists(['fotosCandidatas as temSugestao' => $pendente])
+            ->orderByDesc('temSugestao')->orderBy('imagens_count')->orderByDesc('ativo')->orderByDesc(self::estoque())->orderBy('id')->limit($limite)->get();
+        $marcas = Marca::query()->whereIn('id', $fila()->select('marcaId'))->orderBy('nome')->get(['id', 'nome'])
             ->map(fn (Marca $m) => ['id' => $m->id, 'nome' => $m->nome])->all();
 
         return Inertia::render('Painel/Produtos/Fotos', [
             'resumo' => [
                 'semFoto' => Produto::query()->where('ativo', true)->whereDoesntHave('imagens')->count(),
-                'paraRevisar' => $fila()->count(),
-                'semSugestao' => Produto::query()->where('ativo', true)->whereDoesntHave('imagens')->whereDoesntHave('fotosCandidatas', fn ($q) => $q->where('situacao', SituacaoFoto::Pendente))->count(),
+                'paraRevisar' => Produto::query()->whereHas('fotosCandidatas', $pendente)->count(),
+                'naLista' => $fila()->count(),
+                'semSugestao' => Produto::query()->where('ativo', true)->whereDoesntHave('imagens')->whereDoesntHave('fotosCandidatas', $pendente)->count(),
                 'web' => ['disponivel' => $web->disponivel(), 'nome' => $web->nome(), 'hoje' => BuscaDeFotos::buscasNaWebHoje(), 'porDia' => (int) config('services.busca_imagens.por_dia')],
                 'busca' => Cache::get(BuscarFotos::ANDAMENTO),
             ],
             'produtos' => $produtos->map(fn (Produto $p) => self::produto($p))->all(),
             'marcas' => $marcas,
-            'filtros' => ['marca' => $marca, 'limite' => $limite],
+            'filtros' => ['marca' => $marca, 'lista' => $lista, 'limite' => $limite],
         ]);
+    }
+
+    /**
+     * Busca assistida: a foto que a pessoa achou na web, colada (Ctrl+V) ou arrastada no cartão, como arquivo ou endereço.
+     * Por padrão entra direto no produto (uma foto basta) e tira as outras sugestões dele.
+     */
+    public function colar(Request $request, int $id, CandidatasDeFoto $candidatas): JsonResponse
+    {
+        $request->validate(['foto' => ['nullable', 'file', 'max:8192'], 'url' => ['nullable', 'string', 'max:20000']]);
+        $p = Produto::query()->findOrFail($id);
+        $url = trim((string) $request->input('url'));
+        try {
+            $conteudo = $request->hasFile('foto') ? (string) file_get_contents($request->file('foto')->getRealPath()) : ($url !== '' ? CandidatasDeFoto::baixarDoEndereco($url) : '');
+        } catch (ErroNegocio $e) {
+            return response()->json(['ok' => false, 'erro' => $e->getMessage()]);
+        }
+        if ($conteudo === '') {
+            return response()->json(['ok' => false, 'erro' => 'Nada para colar: copie a imagem na busca e cole aqui.']);
+        }
+        if ($problema = CandidatasDeFoto::problema($conteudo)) {
+            return response()->json(['ok' => false, 'erro' => $problema]);
+        }
+        $web = str_starts_with($url, 'http') ? $url : null;
+        $c = $candidatas->guardar($p, $conteudo, [
+            'origem' => OrigemFoto::Manual, 'fonte' => $web ? (string) preg_replace('/^www\./', '', (string) parse_url($web, PHP_URL_HOST)) : 'Colada no painel',
+            'motivo' => 'escolhida na revisão', 'confianca' => 100, 'link' => $web,
+        ]);
+        if (! $c) {
+            return response()->json(['ok' => false, 'erro' => 'Essa foto já foi sugerida (ou recusada) para este produto.']);
+        }
+        if (! $request->boolean('aprovar', true)) {
+            return response()->json(['ok' => true, 'aprovada' => false, 'produto' => self::produto(Produto::query()->with(self::relacoes())->findOrFail($id))]);
+        }
+        $n = $candidatas->aprovar($p, [$c->id], $request->user()->id, 'Foto escolhida na web');
+
+        return response()->json($n ? ['ok' => true, 'aprovada' => true] : ['ok' => false, 'erro' => 'O produto já tem o máximo de fotos.']);
     }
 
     /** A foto sugerida, inteira ou a miniatura de 400 px. */
@@ -143,6 +188,27 @@ class FotosController extends Controller
         return response()->json($enviadas->receber((string) file_get_contents($request->file('foto')->getRealPath()), $request->string('caminho')->toString(), $produto, $request->boolean('aprovar'), $request->user()->id));
     }
 
+    /**
+     * Links da busca assistida: a busca de imagens já com marca e referência (e o código de barras), para achar a foto e
+     * colar no cartão. Sem chave: quem busca é a pessoa, no navegador dela.
+     *
+     * @return list<array{rotulo: string, url: string}>
+     */
+    private static function buscas(Produto $p): array
+    {
+        $texto = BuscaNaWeb::consultas($p)[0] ?? $p->referencia;
+        $nome = trim(Str::before($p->nome, ' - ').' '.($p->marca?->nome ?? ''));
+        $ean = $p->variantes->pluck('ean')->first(fn ($e) => preg_match('/^\d{12,14}$/', (string) $e));
+
+        return array_values(array_filter([
+            ['rotulo' => 'Google Imagens', 'url' => 'https://www.google.com/search?tbm=isch&q='.rawurlencode($texto)],
+            ['rotulo' => 'Bing', 'url' => 'https://www.bing.com/images/search?q='.rawurlencode($texto)],
+            ['rotulo' => 'Mercado Livre', 'url' => 'https://lista.mercadolivre.com.br/'.rawurlencode(Str::slug($nome ?: $texto))],
+            $ean ? ['rotulo' => 'Código de barras', 'url' => 'https://www.google.com/search?tbm=isch&q='.rawurlencode($ean)] : null,
+            ['rotulo' => 'Pelo nome', 'url' => 'https://www.google.com/search?tbm=isch&q='.rawurlencode(trim($nome.' '.$p->cor))],
+        ]));
+    }
+
     /** @return list<int> */
     private function ids(Request $request): array
     {
@@ -178,6 +244,7 @@ class FotosController extends Controller
             'eans' => $p->variantes->pluck('ean')->filter()->unique()->take(3)->values()->all(),
             'fotos' => $p->imagens->pluck('url')->take(4)->values()->all(),
             'consulta' => BuscaNaWeb::consultas($p)[0] ?? $p->referencia,
+            'buscas' => self::buscas($p),
             'candidatas' => $p->fotosCandidatas->map(fn (FotoCandidata $c) => [
                 'id' => $c->id, 'miniatura' => "/painel/produtos/fotos/arquivo/{$c->id}/mini", 'grande' => "/painel/produtos/fotos/arquivo/{$c->id}/grande",
                 'origem' => $c->origem->value, 'origemRotulo' => $c->origem->rotulo(), 'fonte' => $c->fonte, 'motivo' => $c->motivo, 'confianca' => $c->confianca,

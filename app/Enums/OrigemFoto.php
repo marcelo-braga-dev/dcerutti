@@ -17,6 +17,9 @@ enum OrigemFoto: string
     /** Outro produto do site, do mesmo modelo. */
     case Site = 'site';
 
+    /** Colada ou arrastada no painel por quem achou a foto na web (busca assistida). */
+    case Manual = 'manual';
+
     public function rotulo(): string
     {
         return match ($this) {
@@ -24,6 +27,7 @@ enum OrigemFoto: string
             self::Web => 'Busca na web',
             self::Envio => 'Enviada',
             self::Site => 'Outro produto do site',
+            self::Manual => 'Escolhida na web',
         };
     }
 }

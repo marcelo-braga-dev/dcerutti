@@ -4,11 +4,14 @@ namespace App\Services\Fotos;
 
 use App\Enums\OrigemFoto;
 use App\Enums\SituacaoFoto;
+use App\Exceptions\ErroNegocio;
 use App\Models\FotoCandidata;
 use App\Models\Produto;
 use App\Services\Arquivos;
 use App\Services\Catalogo;
 use App\Services\HistoricoDeAlteracoes;
+use GuzzleHttp\Psr7\Uri;
+use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -54,6 +57,69 @@ class CandidatasDeFoto
         }
 
         return $conteudo ? $this->guardar($p, $conteudo, [...$dados, 'urlOrigem' => $url]) : null;
+    }
+
+    /** Por que a imagem não serve, para avisar quem colou ou enviou; null se serve. */
+    public static function problema(string $conteudo): ?string
+    {
+        if (strlen($conteudo) > Arquivos::TAMANHO_MAXIMO) {
+            return 'A foto passa de 8 MB.';
+        }
+        try {
+            $img = new Imagick;
+            $img->pingImageBlob($conteudo);
+        } catch (ImagickException) {
+            return 'Isso não é uma imagem. Na busca, clique com o botão direito na foto e escolha "Copiar imagem".';
+        }
+        if (! isset(self::FORMATOS[strtoupper($img->getImageFormat())])) {
+            return 'Formato não aceito: use JPG, PNG, WebP ou AVIF.';
+        }
+        [$largura, $altura] = [$img->getImageWidth(), $img->getImageHeight()];
+
+        return min($largura, $altura) < self::LADO_MINIMO ? "Foto pequena demais ({$largura}×{$altura} px). Abra a foto grande na busca e copie de novo." : null;
+    }
+
+    /**
+     * Baixa a imagem de um endereço colado no painel (ou de um data:image). Só http(s) e só endereços públicos: o
+     * servidor nunca busca na própria rede. Segue até 4 redirecionamentos, conferindo cada um.
+     *
+     * @throws ErroNegocio
+     */
+    public static function baixarDoEndereco(string $url): string
+    {
+        if (preg_match('#^data:image/[\w.+-]+;base64,(.+)$#s', $url, $m)) {
+            return (string) base64_decode($m[1], true);
+        }
+        for ($i = 0; $i < 5; $i++) {
+            $partes = parse_url($url);
+            $host = $partes['host'] ?? '';
+            if (! in_array($partes['scheme'] ?? '', ['http', 'https'], true) || $host === '') {
+                throw new ErroNegocio('Endereço inválido: cole a imagem ou um endereço que comece com https://.');
+            }
+            $porta = $partes['port'] ?? ($partes['scheme'] === 'https' ? 443 : 80);
+            $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+            if (! $ips || collect($ips)->contains(fn ($ip) => ! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE))) {
+                throw new ErroNegocio('Não foi possível abrir esse endereço.');
+            }
+            $r = rescue(fn () => Http::withoutRedirecting()->connectTimeout(8)->timeout(20)
+                ->withOptions(['curl' => [CURLOPT_RESOLVE => ["{$host}:{$porta}:{$ips[0]}"]]]) // conecta no IP conferido
+                ->withUserAgent('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36')
+                ->withHeaders(['Accept' => 'image/avif,image/webp,image/*,*/*;q=0.8'])->get($url), null, false);
+            if (! $r) {
+                throw new ErroNegocio('O site da foto não respondeu. Copie a imagem (botão direito → Copiar imagem) e cole.');
+            }
+            if ($r->redirect() && $r->header('Location')) {
+                $url = (string) UriResolver::resolve(new Uri($url), new Uri($r->header('Location')));
+
+                continue;
+            }
+            if (! $r->successful()) {
+                throw new ErroNegocio("O site da foto recusou ({$r->status()}). Copie a imagem (botão direito → Copiar imagem) e cole.");
+            }
+
+            return $r->body();
+        }
+        throw new ErroNegocio('Redirecionamentos demais nesse endereço.');
     }
 
     /**

@@ -1,26 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Head, router, usePoll } from '@inertiajs/react';
-import { Alert, Box, Button, Card, CardContent, Dialog, DialogContent, LinearProgress, Link, MenuItem, Snackbar, Stack, TextField, Typography } from '@mui/material';
-import { AutoAwesomeRounded, DoneAllRounded, KeyboardRounded } from '@mui/icons-material';
+import { Alert, Box, Button, Card, CardContent, Dialog, DialogContent, LinearProgress, Link, MenuItem, Snackbar, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { AutoAwesomeRounded, CreateNewFolderRounded, DoneAllRounded, KeyboardRounded } from '@mui/icons-material';
 import PainelLayout from '@/Layouts/PainelLayout';
 import { CabecalhoPagina, Vazio } from '@/Components/ui/Basicos';
 import { CartaoRevisao } from '@/Components/painel/fotos/CartaoRevisao';
 import { EnvioEmLote } from '@/Components/painel/fotos/EnvioEmLote';
-import { NOTA_ESCOLHIDA, type Candidata, type ProdutoRevisao, type Resumo } from '@/Components/painel/fotos/tipos';
+import { NOTA_ESCOLHIDA, lerColado, type Candidata, type Colado, type ProdutoRevisao, type Resumo } from '@/Components/painel/fotos/tipos';
 import { confirmar } from '@/lib/confirmar';
-import { postJson } from '@/lib/http';
+import { postForm, postJson } from '@/lib/http';
 import { plural } from '@/lib/pedido';
 
-type Props = { resumo: Resumo; produtos: ProdutoRevisao[]; marcas: { id: number; nome: string }[]; filtros: { marca: number | null; limite: number } };
+type Props = { resumo: Resumo; produtos: ProdutoRevisao[]; marcas: { id: number; nome: string }[]; filtros: { marca: number | null; lista: 'todos' | 'sugestoes'; limite: number } };
 type Resposta = { ok: boolean; erro?: string | null; produto?: ProdutoRevisao };
 
 /** A melhor sugestão já vem escolhida quando a nota é boa: uma foto por produto basta. */
 const escolhaInicial = (p: ProdutoRevisao) => (p.candidatas[0] && p.candidatas[0].confianca >= NOTA_ESCOLHIDA ? [p.candidatas[0].id] : []);
 
 /**
- * Fotos dos produtos (docs/34). A meta é que nenhum produto fique sem foto: a busca põe sozinha a foto exata da loja da
- * marca e deixa aqui as outras sugestões para aprovar com um clique (ou Enter). Atalhos: ↑↓ produto, ←→ ou 1–9
- * sugestão, Enter usa, X recusa todas, B busca com outro texto, Z amplia.
+ * Fotos dos produtos (docs/34). A meta é que nenhum produto fique sem foto, e uma basta. A busca automática põe sozinha a
+ * foto exata da loja da marca. Para o resto, sem chave de serviço nenhuma: G abre a busca de imagens do produto, a pessoa
+ * copia a foto e cola aqui (Ctrl+V), e o próximo produto já fica ativo. Atalhos: ↑↓ produto, G busca, Ctrl+V cola,
+ * ←→ ou 1–9 sugestão, Enter usa, X recusa as sugestões, Z amplia.
  */
 export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, filtros }: Props) {
   const [produtos, setProdutos] = useState(iniciais);
@@ -29,6 +30,7 @@ export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, f
   const [ocupados, setOcupados] = useState<Record<number, boolean>>({});
   const [ampliada, setAmpliada] = useState<Candidata | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [envio, setEnvio] = useState(false);
   const cartoes = useRef<Record<number, HTMLDivElement | null>>({});
 
   useEffect(() => {
@@ -64,6 +66,17 @@ export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, f
     const ids = escolhas[p.id] ?? [];
     if (ids.length) acao(p, `/painel/produtos/fotos/${p.id}/aprovar`, { ids }, `${plural(ids.length, 'foto posta', 'fotos postas')} em ${p.referencia}.`);
   };
+  const colar = async (p: ProdutoRevisao, c: Colado) => {
+    const dados = new FormData();
+    if ('file' in c) dados.append('foto', c.file);
+    else dados.append('url', c.url);
+    setOcupados(o => ({ ...o, [p.id]: true }));
+    const r = await postForm<Resposta & { aprovada?: boolean }>(`/painel/produtos/fotos/${p.id}/colar`, dados).catch((): Resposta => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
+    setOcupados(o => ({ ...o, [p.id]: false }));
+    if (!r.ok) return setAviso(r.erro ?? 'Não foi possível usar essa foto.');
+    setAviso(`Foto posta em ${p.referencia}.`);
+    sair(p.id);
+  };
   const recusar = (p: ProdutoRevisao) => acao(p, `/painel/produtos/fotos/${p.id}/recusar`, {}, `Sugestões de ${p.referencia} recusadas: não voltam mais.`);
   const buscar = async (p: ProdutoRevisao, consulta: string) => {
     const r = await postJson<Resposta>(`/painel/produtos/fotos/${p.id}/buscar`, resumo.web.disponivel ? { consulta } : {}).catch((): Resposta => ({ ok: false, erro: 'Sem conexão. Tente de novo.' }));
@@ -94,6 +107,21 @@ export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, f
     router.reload({ only: ['resumo'] });
   };
 
+  useEffect(() => { // Ctrl+V em qualquer lugar da página (fora de um campo) cola no produto ativo
+    const aoColar = (e: ClipboardEvent) => {
+      const alvo = e.target as HTMLElement;
+      if (['INPUT', 'TEXTAREA'].includes(alvo.tagName) || alvo.isContentEditable) return;
+      const p = produtos[ativo];
+      const c = lerColado(e.clipboardData);
+      if (!p) return;
+      e.preventDefault();
+      if (c) colar(p, c);
+      else setAviso('Nada de imagem para colar. Na busca, clique com o botão direito na foto e escolha "Copiar imagem".');
+    };
+    window.addEventListener('paste', aoColar);
+    return () => window.removeEventListener('paste', aoColar);
+  });
+
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       const alvo = e.target as HTMLElement;
@@ -112,6 +140,7 @@ export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, f
       else if (k === 'enter' || k === 'a') aprovar(p);
       else if (k === 'x' || k === 'delete') recusar(p);
       else if (k === 'z' && p.candidatas[Math.max(0, pos)]) setAmpliada(p.candidatas[Math.max(0, pos)]);
+      else if (k === 'g' && p.buscas[0]) window.open(p.buscas[0].url, '_blank', 'noopener');
       else if (k === 'b') document.querySelector<HTMLInputElement>(`[data-busca="${p.id}"]`)?.focus();
       else return;
       e.preventDefault();
@@ -125,16 +154,18 @@ export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, f
     <PainelLayout>
       <Head title="Fotos dos produtos" />
       <CabecalhoPagina sobre="Catálogo" titulo="Fotos dos produtos" acoes={
-        <Button variant="contained" startIcon={<AutoAwesomeRounded />} onClick={buscarTodos} disabled={buscando}>{buscando ? 'Buscando…' : 'Buscar fotos dos sem foto'}</Button>
+        <>
+          <Button variant={envio ? 'contained' : 'outlined'} startIcon={<CreateNewFolderRounded />} onClick={() => setEnvio(v => !v)}>Enviar pasta de fotos</Button>
+          <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={buscarTodos} disabled={buscando}>{buscando ? 'Buscando…' : 'Buscar nas lojas das marcas'}</Button>
+        </>
       }>
-        Cada produto precisa de ao menos uma foto. A busca põe sozinha a foto exata da loja da marca; as outras sugestões esperam aqui um clique.
+        Cada produto precisa de ao menos uma foto. Em cada um: <strong>G</strong> abre a busca de imagens, copie a foto (botão direito → “Copiar imagem”) e cole aqui com <strong>Ctrl+V</strong>. A foto entra no produto e o próximo já fica pronto.
       </CabecalhoPagina>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, mb: 2.5 }}>
-        <Numero rotulo="Ativos sem foto" valor={resumo.semFoto} destaque={resumo.semFoto > 0} />
-        <Numero rotulo="Para revisar" valor={resumo.paraRevisar} detalhe="produtos com sugestões" />
-        <Numero rotulo="Sem sugestão" valor={resumo.semSugestao} detalhe="fornecedor ou foto na loja" href="/painel/produtos?filtro=sem-foto" />
-        <Numero rotulo="Busca na web" valor={web.disponivel ? `${web.hoje}/${web.porDia}` : 'Desligada'} detalhe={web.disponivel ? `${web.nome} · buscas hoje` : 'falta a chave do serviço (docs/34)'} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: `repeat(${web.disponivel ? 3 : 2}, 1fr)` }, gap: 1.5, mb: 2.5 }}>
+        <Numero rotulo="Ativos sem foto" valor={resumo.semFoto} destaque={resumo.semFoto > 0} detalhe={resumo.semFoto ? 'a meta é zero' : 'todos com foto'} />
+        <Numero rotulo="Com sugestões" valor={resumo.paraRevisar} detalhe="esperando um clique" />
+        {web.disponivel && <Numero rotulo="Busca automática na web" valor={`${web.hoje}/${web.porDia}`} detalhe={`${web.nome} · buscas hoje`} />}
       </Box>
 
       {resumo.busca && (
@@ -146,34 +177,37 @@ export default function FotosDosProdutos({ resumo, produtos: iniciais, marcas, f
         </Alert>
       )}
 
-      <Box sx={{ mb: 3 }}><EnvioEmLote aoTerminar={recarregar} /></Box>
+      {envio && <Box sx={{ mb: 3 }}><EnvioEmLote aoTerminar={recarregar} /></Box>}
 
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, alignItems: { sm: 'center' }, justifyContent: 'space-between', mb: 1.5 }}>
         <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
-          <Typography variant="h6" sx={{ fontWeight: 800 }}>Para revisar</Typography>
+          <Tabs value={filtros.lista} onChange={(_, v) => router.get('/painel/produtos/fotos', { ...(filtros.marca ? { marca: filtros.marca } : {}), ...(v === 'sugestoes' ? { lista: v } : {}) }, { preserveScroll: true })}>
+            <Tab value="todos" label="Sem foto" />
+            <Tab value="sugestoes" label={`Com sugestões (${resumo.paraRevisar})`} />
+          </Tabs>
           <TextField select size="small" label="Marca" value={filtros.marca ?? ''} sx={{ minWidth: 180 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-            onChange={e => router.get('/painel/produtos/fotos', e.target.value ? { marca: e.target.value } : {}, { preserveScroll: true })}>
+            onChange={e => router.get('/painel/produtos/fotos', { ...(e.target.value ? { marca: e.target.value } : {}), ...(filtros.lista === 'sugestoes' ? { lista: 'sugestoes' } : {}) }, { preserveScroll: true })}>
             <MenuItem value="">Todas</MenuItem>
             {marcas.map(m => <MenuItem key={m.id} value={m.id}>{m.nome}</MenuItem>)}
           </TextField>
         </Stack>
         <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
-          <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5 }}><KeyboardRounded fontSize="small" /> ↑↓ produto · ←→ ou 1–9 foto · Enter usa · X recusa · B busca · Z amplia</Typography>
-          <Button variant="outlined" startIcon={<DoneAllRounded />} disabled={!prontos.length} onClick={aprovarTodos}>Usar as escolhidas ({prontos.length})</Button>
+          <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5 }}><KeyboardRounded fontSize="small" /> ↑↓ produto · G busca · Ctrl+V cola · Enter usa a sugestão · X recusa</Typography>
+          {prontos.length > 0 && <Button variant="outlined" startIcon={<DoneAllRounded />} onClick={aprovarTodos}>Usar as sugestões escolhidas ({prontos.length})</Button>}
         </Stack>
       </Stack>
 
       {produtos.length === 0 ? (
-        <Vazio>{resumo.semSugestao ? 'Nenhuma sugestão esperando. Busque fotos dos sem foto ou envie a pasta do fornecedor.' : 'Tudo revisado.'}</Vazio>
+        <Vazio>{filtros.lista === 'sugestoes' ? 'Nenhuma sugestão esperando.' : 'Nenhum produto ativo sem foto. 🎉'}</Vazio>
       ) : (
         <Stack sx={{ gap: 1.5 }}>
           {produtos.map((p, i) => (
             <CartaoRevisao key={p.id} ref={el => { cartoes.current[p.id] = el; }} produto={p} escolhidas={escolhas[p.id] ?? []} ativo={i === ativo} ocupado={!!ocupados[p.id]} buscaWeb={web.disponivel}
-              focar={() => setAtivo(i)} escolher={(id, varias) => escolher(p, id, varias)} aprovar={() => aprovar(p)} recusar={() => recusar(p)} buscar={c => buscar(p, c)} ampliar={setAmpliada} />
+              focar={() => setAtivo(i)} escolher={(id, varias) => escolher(p, id, varias)} aprovar={() => aprovar(p)} colar={c => colar(p, c)} recusar={() => recusar(p)} buscar={c => buscar(p, c)} ampliar={setAmpliada} />
           ))}
-          {resumo.paraRevisar > produtos.length && (
+          {resumo.naLista > produtos.length && (
             <Box sx={{ textAlign: 'center', mt: 1 }}>
-              <Button variant="outlined" onClick={() => router.get('/painel/produtos/fotos', { ...(filtros.marca ? { marca: filtros.marca } : {}), limite: filtros.limite + 12 }, { preserveScroll: true, preserveState: true })}>Mostrar mais</Button>
+              <Button variant="outlined" onClick={() => router.get('/painel/produtos/fotos', { ...(filtros.marca ? { marca: filtros.marca } : {}), ...(filtros.lista === 'sugestoes' ? { lista: 'sugestoes' } : {}), limite: filtros.limite + 12 }, { preserveScroll: true, preserveState: true })}>Mostrar mais ({resumo.naLista - produtos.length})</Button>
             </Box>
           )}
         </Stack>

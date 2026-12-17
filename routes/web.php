@@ -330,6 +330,7 @@ Route::middleware(['auth', 'papel:gerente,gestor'])->group(function () {
     Route::post('/painel/produtos/fotos/enviar', [FotosController::class, 'enviar'])->middleware('throttle:900,1');
     Route::post('/painel/produtos/fotos/{id}/aprovar', [FotosController::class, 'aprovar'])->whereNumber('id');
     Route::post('/painel/produtos/fotos/{id}/recusar', [FotosController::class, 'recusar'])->whereNumber('id');
+    Route::post('/painel/produtos/fotos/{id}/colar', [FotosController::class, 'colar'])->whereNumber('id')->middleware('throttle:120,1');
     Route::post('/painel/produtos/fotos/{id}/buscar', [FotosController::class, 'buscar'])->whereNumber('id')->middleware('throttle:30,1');
     Route::get('/painel/produtos/importar', [ImportacaoController::class, 'index'])->name('painel.produtos.importar');
     Route::post('/painel/produtos/importar', [ImportacaoController::class, 'enviar'])->middleware('throttle:20,1');

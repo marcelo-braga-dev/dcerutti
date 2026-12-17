@@ -210,6 +210,47 @@ class FotosParaRevisaoTest extends TestCase
         Cache::forget(BuscarFotos::ANDAMENTO);
     }
 
+    public function test_colar_a_foto_achada_na_web_poe_direto_no_produto(): void
+    {
+        $p = $this->produto('Lee', '5501L');
+        $outro = $this->produto('Lee', '6046L');
+        $this->candidata($p, '#101010', 40);
+        $this->actingAs($this->gestora);
+
+        $this->get('/painel/produtos/fotos')->assertInertia(fn (Assert $page) => $page
+            ->where('resumo.naLista', 2)->where('produtos.1.referencia', '6046L')->where('produtos.1.candidatas', [])
+            ->where('produtos.1.buscas.0.rotulo', 'Google Imagens')->where('produtos.1.buscas.0.url', 'https://www.google.com/search?tbm=isch&q=Lee%206046L'));
+
+        $colada = UploadedFile::fake()->createWithContent('image.png', self::jpeg('#505050'));
+        $this->post("/painel/produtos/fotos/{$p->id}/colar", ['foto' => $colada])->assertJson(['ok' => true, 'aprovada' => true]);
+        $this->assertSame(1, $p->imagens()->count());
+        $this->assertSame(0, $p->fotosCandidatas()->where('situacao', SituacaoFoto::Pendente)->count(), 'uma foto basta: as sugestões saem');
+
+        Http::fake(['93.184.216.34/*' => Http::response(self::jpeg('#606060'))]);
+        $this->postJson("/painel/produtos/fotos/{$outro->id}/colar", ['url' => 'https://93.184.216.34/foto.jpg'])->assertJson(['ok' => true]);
+        $this->assertSame(1, $outro->imagens()->count());
+        $this->assertSame(['93.184.216.34', OrigemFoto::Manual], [$outro->fotosCandidatas()->sole()->fonte, $outro->fotosCandidatas()->sole()->origem]);
+        $this->get('/painel/produtos/fotos')->assertInertia(fn (Assert $page) => $page->where('resumo.naLista', 0));
+    }
+
+    public function test_colar_recusa_rede_interna_e_foto_pequena_com_motivo(): void
+    {
+        $p = $this->produto('Lee', '5501L');
+        $this->actingAs($this->gestora);
+        foreach (['http://127.0.0.1/x.jpg', 'http://169.254.169.254/latest/meta-data', 'http://10.0.0.5/a.jpg', 'file:///etc/passwd', 'ftp://exemplo.com/a.jpg'] as $url) {
+            $this->postJson("/painel/produtos/fotos/{$p->id}/colar", ['url' => $url])->assertJson(['ok' => false]);
+        }
+        Http::assertNothingSent();
+
+        $pequena = 'data:image/jpeg;base64,'.base64_encode(self::jpeg('#707070', 200, 260));
+        $this->postJson("/painel/produtos/fotos/{$p->id}/colar", ['url' => $pequena])->assertJson(['ok' => false, 'erro' => 'Foto pequena demais (200×260 px). Abra a foto grande na busca e copie de novo.']);
+        $this->postJson("/painel/produtos/fotos/{$p->id}/colar", ['url' => 'data:image/jpeg;base64,'.base64_encode('nada')])->assertJson(['ok' => false]);
+        $boa = 'data:image/jpeg;base64,'.base64_encode(self::jpeg('#808080'));
+        $this->postJson("/painel/produtos/fotos/{$p->id}/colar", ['url' => $boa])->assertJson(['ok' => true]);
+        $this->assertSame(1, $p->imagens()->count());
+        $this->postJson("/painel/produtos/fotos/{$p->id}/colar", ['url' => $boa])->assertJson(['ok' => false, 'erro' => 'Essa foto já foi sugerida (ou recusada) para este produto.']);
+    }
+
     public function test_busca_diaria_agendada(): void
     {
         $this->artisan('schedule:list')->expectsOutputToContain('fotos:sugerir')->assertSuccessful();

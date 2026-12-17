@@ -73,6 +73,14 @@ class LojaTest extends TestCase
         $this->actingAs($this->conta)->get('/servicos')->assertInertia(fn (AssertableInertia $p) => $p->has('loja.menu'));
     }
 
+    public function test_quem_somos_abre_sem_conta_com_os_dados_da_empresa(): void
+    {
+        $this->configurar(['instagramLoja' => 'dcerutti_']);
+        $this->get('/quem-somos')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/QuemSomos')
+            ->where('instagram', 'dcerutti_')->where('identidade.empresa.cnpj', '42.388.147/0001-40')->missing('loja'));
+        $this->actingAs($this->conta)->get('/quem-somos')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p->has('loja.menu'));
+    }
+
     public function test_catalogo_filtra_e_conta_e_a_peca_abre_pela_referencia(): void
     {
         ['ref' => $ref] = $this->produtoDeTeste(['P' => 2, 'M' => 0]);

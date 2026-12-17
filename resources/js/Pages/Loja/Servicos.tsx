@@ -2,12 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { ArrowForward, ChatBubbleOutlined, ExpandMore, LocalShippingOutlined, StorefrontOutlined, WhatsApp } from '@mui/icons-material';
-import { ComTema } from '@/tema/ComTema';
-import LojaLayout from '@/Layouts/LojaLayout';
 import { LinkSimples } from '@/Components/loja/LinkSimples';
-import { LARGURA } from '@/Components/loja/MenuLoja';
-import { MovimentoLoja, Revelar } from '@/Components/loja/Movimento';
-import { RodapeLegal } from '@/Components/loja/RodapeLegal';
+import { MolduraPublica } from '@/Components/loja/MolduraPublica';
+import { Revelar } from '@/Components/loja/Movimento';
 import { estiloTitulo } from '@/Components/loja/Vitrine';
 import { brl } from '@/lib/dinheiro';
 import { formatarCep, somenteDigitos } from '@/lib/telefone';
@@ -39,7 +36,7 @@ export default function Servicos({ cepsCondicional, cidade, whatsapp, frete }: P
     [`Moro fora de ${cidade}. Posso comprar?`, 'Sim. O condicional não chega até aí, mas você pode enviar a sacola como pedido e combinar a entrega com quem te atende.'],
   ];
   return (
-    <Moldura>
+    <MolduraPublica>
       <Head title="Como funciona" />
       <Box sx={{ pt: { xs: 4, sm: 7 }, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: { xs: 8, sm: 11 } }}>
         <Box component="section" sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.2fr) minmax(0, 1fr)' }, gap: { xs: 4, md: 8 }, alignItems: 'center' }}>
@@ -113,34 +110,7 @@ export default function Servicos({ cepsCondicional, cidade, whatsapp, frete }: P
           <Box sx={{ flexShrink: 0 }}>{botaoZap}</Box>
         </Box>
       </Box>
-    </Moldura>
-  );
-}
-
-/** Com acesso à loja, o topo e o rodapé de sempre. Sem acesso (catálogo privado), só a marca, a entrada e os dados legais. */
-function Moldura({ children }: { children: ReactNode }) {
-  const { loja, identidade, usuario } = usePage().props;
-  if (loja) return <LojaLayout>{children}</LojaLayout>;
-  return (
-    <ComTema area="loja">
-      <MovimentoLoja>
-        <Box sx={{ bgcolor: 'background.paper', minHeight: '100dvh' }}>
-          <Box sx={{ maxWidth: LARGURA, mx: 'auto', px: 'clamp(20px, 5vw, 72px)' }}>
-            <Stack component="header" direction="row" sx={{ height: 80, alignItems: 'center', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider' }}>
-              <LinkSimples href="/" sx={{ display: 'flex' }}><Box component="img" src={identidade.logo.url} alt={identidade.nome} sx={{ height: 44 }} /></LinkSimples>
-              {!usuario && (
-                <Stack direction="row" spacing={1}>
-                  <Button href="/entrar">Entrar</Button>
-                  <Button href="/cadastro" variant="outlined" sx={{ borderRadius: 2.5 }}>Criar conta</Button>
-                </Stack>
-              )}
-            </Stack>
-            <main>{children}</main>
-            <Box component="footer" sx={{ mt: { xs: 8, sm: 11 }, pb: 4 }}><RodapeLegal /></Box>
-          </Box>
-        </Box>
-      </MovimentoLoja>
-    </ComTema>
+    </MolduraPublica>
   );
 }
 

@@ -17,6 +17,7 @@ use App\Http\Controllers\Loja\CatalogoController;
 use App\Http\Controllers\Loja\InicioController as LojaInicio;
 use App\Http\Controllers\Loja\MinhaContaController;
 use App\Http\Controllers\Loja\ProdutoController as LojaProduto;
+use App\Http\Controllers\Loja\QuemSomosController;
 use App\Http\Controllers\Loja\SacolaController;
 use App\Http\Controllers\Loja\ServicosController;
 use App\Http\Controllers\Painel\AtendimentoController;
@@ -164,6 +165,7 @@ Route::middleware('loja')->group(function () {
     Route::post('/sacola/conferir', [SacolaController::class, 'conferir']);
 });
 Route::get('/servicos', ServicosController::class)->middleware('loja:aberta')->name('loja.servicos');
+Route::get('/quem-somos', QuemSomosController::class)->middleware('loja:aberta')->name('loja.quem-somos');
 // Só a cliente: enviar o pedido, cupom, favoritos e a área dela.
 Route::middleware(['auth', 'papel:cliente', 'loja'])->group(function () {
     Route::post('/sacola/cupom', [SacolaController::class, 'previaCupom']);

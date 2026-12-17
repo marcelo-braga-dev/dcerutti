@@ -200,7 +200,7 @@ function Rodape() {
           <Box sx={{ gridColumn: { xs: '1 / -1', md: 'auto' }, minWidth: 0 }}>
             <Box component="img" src={identidade.logoClara.url} alt={identidade.nome} sx={{ height: 44, width: 'auto', display: 'block' }} />
             {identidade.slogan && <Typography sx={{ ...estiloTitulo, mt: 1.75, color: 'marca.creme', fontSize: 20, lineHeight: 1.15 }}>{identidade.slogan}</Typography>}
-            <Typography sx={{ mt: 1, fontSize: 13.5, maxWidth: 320, lineHeight: 1.6 }}>Hering e John John originais, com estoque pronto em {cidade} (SC).</Typography>
+            <Typography sx={{ mt: 1, fontSize: 13.5, maxWidth: 320, lineHeight: 1.6 }}>Do básico ao esporte fino, para mulheres e homens, com qualidade e preço justo. Estoque pronto em {cidade} (SC).</Typography>
             <Stack direction="row" spacing={1} sx={{ mt: 2.5 }}>
               {zap && <Box component="a" href={zap} target="_blank" rel="noopener" aria-label="WhatsApp da loja" sx={rede}><WhatsApp sx={{ fontSize: 19 }} /></Box>}
               {insta && <Box component="a" href={insta} target="_blank" rel="noopener" aria-label={`Instagram @${loja?.instagram}`} sx={rede}><Instagram sx={{ fontSize: 19 }} /></Box>}
@@ -208,6 +208,7 @@ function Rodape() {
           </Box>
           {coluna('Comprar', LINKS_RODAPE.map(l => <LinkSimples key={l.href} href={l.href} sx={link}>{l.rotulo}</LinkSimples>))}
           {coluna('Ajuda', <>
+            <LinkSimples href="/quem-somos" sx={link}>Quem somos</LinkSimples>
             <LinkSimples href="/servicos" sx={link}>Como funciona</LinkSimples>
             <LinkSimples href="/minha-conta" sx={link}>Minha conta</LinkSimples>
             <LinkSimples href="/minha-conta/favoritos" sx={link}>Favoritos</LinkSimples>

@@ -48,7 +48,7 @@ class Config
         // Categoria que a planilha reconhece (sem acento) → nome atual, para as renomeadas e juntadas (App\Services\Classificacoes).
         'categoriasDaPlanilha' => [],
         // Decreto 7.962/2013: quem vende pela internet mostra razão social, CNPJ, endereço e contato.
-        'empresa' => ['razaoSocial' => '', 'cnpj' => '42.388.147/0001-40', 'endereco' => '', 'email' => '', 'horario' => ''],
+        'empresa' => ['razaoSocial' => 'D’CERUTTI VESTUÁRIO LTDA', 'cnpj' => '42.388.147/0001-40', 'endereco' => 'Rua Prefeito Albino Cerutti Cella, 205, Centro, Maravilha (SC), CEP 89874-000', 'email' => '', 'horario' => ''],
         // Textos de Trocas e devoluções e Termos de uso; vazio = o modelo de App\Support\Politicas.
         'politicas' => ['trocas' => '', 'termos' => ''],
         // Login pelo Google (App\Services\LoginGoogle): `segredo` é a chave secreta criptografada; nunca vai para a tela.

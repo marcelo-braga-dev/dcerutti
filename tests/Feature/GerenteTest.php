@@ -16,6 +16,7 @@ use App\Services\Config;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\Concerns\MundoDeTeste;
 use Tests\TestCase;
 
@@ -194,6 +195,9 @@ class GerenteTest extends TestCase
                 $r = $this->actingAs($quem)->get($url);
                 if ($r->getStatusCode() !== 200) {
                     continue; // redireciona para fora (gestão) ou a área está desligada
+                }
+                if ($r->baseResponse instanceof BinaryFileResponse) {
+                    continue; // planilhas para baixar: conferidas em ImportacaoEstoqueTest
                 }
                 $abertas++;
                 $dados = str_contains((string) $r->headers->get('Content-Type'), 'json') ? $r->json() : ($r->viewData('page')['props'] ?? null);

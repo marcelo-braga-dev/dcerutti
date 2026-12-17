@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Http\Controllers\Publico\PedidoController;
 use App\Models\Atividade;
 use App\Models\AtividadeEquipe;
-use App\Models\HistoricoPreco;
 use App\Models\Cliente;
+use App\Models\HistoricoPreco;
 use App\Models\ImportacaoEstoque as Registro;
 use App\Models\Meta;
 use App\Models\MovimentoEstoque;
@@ -16,7 +16,7 @@ use App\Models\SacolaCliente;
 use App\Models\User;
 use App\Models\Variante;
 use App\Services\Config;
-use App\Services\ImportacaoEstoque;
+use App\Services\Importacao\ArquivosDaImportacao;
 use App\Services\Manutencao;
 use App\Support\Datas;
 use App\Support\Links;
@@ -231,20 +231,20 @@ class RetaguardaTest extends TestCase
             ['GARRA JEANS', 'G2', '1010L', '', 'CALCA SKINNY FEM', '40', 'PRETO', 'PRETO', 2, 0, 0, 199.9],
             ['MAKRO AVIAMENTOS', 'X1', 'BOT', '', 'BOTAO', 'UN', '', '', 100, 0, 0, 1],
         ]);
-        $r = ImportacaoEstoque::ler($arquivo);
+        $r = ArquivosDaImportacao::ler($arquivo);
         $this->assertSame(['Estoque', 4], [$r['aba'], count($r['linhas'])]);
 
         $up = new UploadedFile($arquivo, 'estoque.xlsx', null, null, true);
         $this->actingAs($this->vendedora)->post('/painel/produtos/importar', ['arquivo' => $up])->assertForbidden();
         $j = $this->actingAs($this->gestora)->post('/painel/produtos/importar', ['arquivo' => $up])->assertOk()->json();
-        $this->assertSame(['produtosNovos' => 1, 'variantesNovas' => 2, 'estoqueAlterado' => 1, 'precosAlterados' => 1, 'desativados' => 0, 'reativados' => 0, 'ignoradas' => 1, 'avisos' => 0], $j['resumo']['contagens']);
+        $this->assertSame(['produtosNovos' => 1, 'variantesNovas' => 2, 'estoqueAlterado' => 1, 'precosAlterados' => 1, 'desativados' => 0, 'reativados' => 0, 'zerados' => 0, 'pecasZeradas' => 0, 'tamanhosNovos' => 0, 'custos' => 0, 'marcasTrocadas' => 0, 'ignoradas' => 1, 'avisos' => 0, 'vendasDescontadas' => 0], $j['resumo']['contagens']);
         $this->assertTrue(collect($j['resumo']['fornecedores'])->firstWhere('nome', 'MAKRO AVIAMENTOS')['ignorar']);
         $this->assertSame(1, Produto::query()->count());
 
         $regras = collect($j['resumo']['fornecedores'])->mapWithKeys(fn ($f) => [$f['nome'] => ['marca' => $f['nome'] === 'GARRA JEANS' ? 'Garra' : $f['marca'], 'ignorar' => $f['ignorar']]])->all();
-        $prev = $this->postJson('/painel/produtos/importar/previa', ['id' => $j['id'], 'regras' => $regras])->json();
+        $prev = $this->postJson("/painel/produtos/importar/{$j['id']}/previa", ['regras' => $regras])->json();
         $this->assertSame(['Garra'], $prev['resumo']['marcasNovas']);
-        $ok = $this->postJson('/painel/produtos/importar/confirmar', ['id' => $j['id'], 'nomeOriginal' => 'estoque.xlsx', 'regras' => $regras])->json();
+        $ok = $this->postJson("/painel/produtos/importar/{$j['id']}/confirmar", ['assinatura' => $prev['resumo']['assinatura']])->json();
         $this->assertTrue($ok['ok']);
 
         $p = Produto::query()->with('variantes', 'marca')->where('referencia', '<>', $existente['ref'])->first();

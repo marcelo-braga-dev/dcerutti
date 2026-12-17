@@ -10,16 +10,19 @@ import { plural } from '@/lib/pedido';
 type Tipo = 'marcas' | 'categorias';
 type Item = { id: number; nome: string; noMenu: boolean; grupo: string | null; pecas: number; emEstoque: number; cupons: number; fixa: boolean; semMarca: boolean };
 type Grupo = { valor: string; rotulo: string };
+type NomeNaPlanilha = { id: number; nome: string; marcaId: number | null; semMarca: boolean };
 type Janela = { tipo: 'nova' } | { tipo: 'editar' | 'juntar' | 'apagar'; item: Item };
 
 const UMA: Record<Tipo, string> = { marcas: 'marca', categorias: 'categoria' };
 const SEM_GRUPO = 'Outras peças';
 
 /** Marcas e categorias do catálogo: nomes, grupos e quais aparecem no menu da loja. */
-export default function MarcasCategorias({ marcas, categorias, grupos }: { marcas: Item[]; categorias: Item[]; grupos: Grupo[] }) {
+export default function MarcasCategorias({ marcas, categorias, grupos, nomesDaPlanilha }: { marcas: Item[]; categorias: Item[]; grupos: Grupo[]; nomesDaPlanilha: NomeNaPlanilha[] }) {
   const { props, url } = usePage();
   const gestor = props.usuario?.papel === 'gestor';
-  const tipo: Tipo = new URLSearchParams(url.split('?')[1] ?? '').get('aba') === 'categorias' ? 'categorias' : 'marcas';
+  const aba = new URLSearchParams(url.split('?')[1] ?? '').get('aba');
+  const tipo: Tipo = aba === 'categorias' ? 'categorias' : 'marcas';
+  const naPlanilha = aba === 'planilha';
   const [janela, setJanela] = useState<Janela | null>(null);
   const [busca, setBusca] = useState('');
   const itens = tipo === 'marcas' ? marcas : categorias;
@@ -29,13 +32,15 @@ export default function MarcasCategorias({ marcas, categorias, grupos }: { marca
   return (
     <PainelLayout>
       <Head title="Marcas e categorias" />
-      <CabecalhoPagina sobre="Catálogo" titulo="Marcas e categorias" acoes={<BotaoNovo onClick={() => setJanela({ tipo: 'nova' })}>Nova {uma}</BotaoNovo>}>
+      <CabecalhoPagina sobre="Catálogo" titulo="Marcas e categorias" acoes={!naPlanilha && <BotaoNovo onClick={() => setJanela({ tipo: 'nova' })}>Nova {uma}</BotaoNovo>}>
         Corrija os nomes, junte as repetidas e escolha o que aparece no menu da loja. O que ficar fora do menu continua no filtro do catálogo.
       </CabecalhoPagina>
-      <Tabs value={tipo} onChange={(_, v: Tipo) => { setBusca(''); router.get(`/painel/marcas-e-categorias${v === 'categorias' ? '?aba=categorias' : ''}`, {}, { preserveScroll: true, preserveState: true, replace: true }); }} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+      <Tabs value={naPlanilha ? 'planilha' : tipo} variant="scrollable" onChange={(_, v: Tipo | 'planilha') => { setBusca(''); router.get(`/painel/marcas-e-categorias${v === 'marcas' ? '' : `?aba=${v}`}`, {}, { preserveScroll: true, preserveState: true, replace: true }); }} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Tab value="marcas" label={`Marcas (${marcas.length})`} />
         <Tab value="categorias" label={`Categorias (${categorias.length})`} />
+        <Tab value="planilha" label={`Nomes na planilha (${nomesDaPlanilha.length})`} />
       </Tabs>
+      {naPlanilha ? <NomesNaPlanilha nomes={nomesDaPlanilha} marcas={marcas} /> : <>
       <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2 }}>
         <Typography variant="body2" color="text.secondary">{itens.filter(m => m.noMenu).length} de {plural(itens.length, uma, tipo)} no menu da loja</Typography>
         <TextField value={busca} onChange={e => setBusca(e.target.value)} placeholder={`Buscar ${uma}`} slotProps={{ htmlInput: { 'aria-label': `Buscar ${uma}` } }} />
@@ -66,10 +71,37 @@ export default function MarcasCategorias({ marcas, categorias, grupos }: { marca
           ))}
         </Card>
       )}
+      </>}
       {(janela?.tipo === 'nova' || janela?.tipo === 'editar') && <JanelaEditar tipo={tipo} item={janela.tipo === 'editar' ? janela.item : null} grupos={grupos} fechar={fechar} />}
       {janela?.tipo === 'juntar' && <JanelaJuntar tipo={tipo} item={janela.item} itens={itens} fechar={fechar} />}
       {janela?.tipo === 'apagar' && <JanelaApagar tipo={tipo} item={janela.item} fechar={fechar} />}
     </PainelLayout>
+  );
+}
+
+/** Como cada marca é escrita na planilha da loja e qual é no site. Trocar aqui vale para as próximas importações. */
+function NomesNaPlanilha({ nomes, marcas }: { nomes: NomeNaPlanilha[]; marcas: Item[] }) {
+  const SEM = 'sem';
+  if (!nomes.length) return <Vazio>Nenhum nome ainda. Eles entram quando você importa uma planilha com a coluna Marca.</Vazio>;
+  return (
+    <>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>À esquerda, o nome que vem na planilha; à direita, a marca que ele é no site. A troca vale nas próximas importações.</Typography>
+      <Card>
+        {nomes.map((n, i) => (
+          <Box key={n.id} sx={{ px: 2, py: 1.25, borderTop: i ? 1 : 0, borderColor: 'divider', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) 280px' }, gap: { xs: 1, sm: 2 }, alignItems: 'center' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{n.nome}</Typography>
+              {!n.marcaId && !n.semMarca && <Typography variant="caption" color="warning.main">A marca foi apagada. Escolha outra.</Typography>}
+            </Box>
+            <TextField select size="small" value={n.semMarca ? SEM : n.marcaId ?? ''} fullWidth slotProps={{ htmlInput: { 'aria-label': `Marca no site de ${n.nome}` } }}
+              onChange={e => router.put(`/painel/marcas-da-planilha/${n.id}`, { marcaId: e.target.value === SEM ? null : Number(e.target.value) }, { preserveScroll: true, preserveState: true })}>
+              <MenuItem value={SEM}>Sem marca (vale a do fornecedor)</MenuItem>
+              {marcas.filter(m => !m.semMarca).map(m => <MenuItem key={m.id} value={m.id}>{m.nome}</MenuItem>)}
+            </TextField>
+          </Box>
+        ))}
+      </Card>
+    </>
   );
 }
 

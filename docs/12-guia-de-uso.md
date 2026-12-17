@@ -75,7 +75,7 @@ No topo de todas as páginas do painel:
 Abra o vendedor → aba **Dados e acesso** → **Desativar acesso**, escolha para quem **transferir os clientes e os pedidos em aberto** e confirme. As vendas e os pedidos antigos continuam registrados, e a pessoa deixa de conseguir entrar. Dá para reativar depois.
 
 ### Produtos e estoque
-- **Produtos** mostra o estoque total, o valor parado em mercadoria e o lucro potencial. Os filtros **Sem foto**, **Sem custo** e **Esgotados** mostram o que precisa de atenção.
+- **Produtos** mostra o estoque total, o valor parado em mercadoria e o lucro potencial. Dá para filtrar por marca, categoria, gênero, tamanho em estoque e fornecedor, um somado ao outro. Os filtros **Sem foto**, **Sem custo** e **Esgotados** mostram o que precisa de atenção.
 - **Editar** um produto permite mudar nome, preços, **custo**, fotos, estação e **Imperdível**, e tirar o produto do catálogo desmarcando **Ativo no catálogo**.
 - **Promoção**: coloque o **preço cheio** maior que o **preço de venda**. O desconto aparece sozinho.
 - **Chegou mercadoria**: em **Movimentar estoque**, escolha o tamanho, o tipo **Entrada (somar)** e a quantidade.

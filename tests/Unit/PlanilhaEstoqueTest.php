@@ -88,4 +88,19 @@ class PlanilhaEstoqueTest extends TestCase
         $this->assertSame('Hering Intimates', P::marcaDoProduto('Hering', 'Cuecas'));
         $this->assertSame('Hering', P::marcaDoProduto('Hering', 'Camisetas'));
     }
+
+    public function test_numeros_escritos_como_texto_e_colunas_com_outro_nome(): void
+    {
+        $this->assertSame([1234.56, 59.9, 59.9, 1234.0, 59.9, null, null, 0.0], array_map(P::numero(...), ['1.234,56', '59.90', 'R$ 59,90', '1.234', 59.9, '', 'abc', '0']));
+        $r = P::lerLinhas([['CODIGO', 'Estoque'], ['0012', null], ['13', 4]]);
+        $this->assertSame(['Código', 'Estoq.'], $r['colunas']);
+        $this->assertSame([['0012', null, null], ['13', 4, null]], array_map(fn ($l) => [$l['codigo'], $l['estoque'], $l['preco']], $r['linhas']));
+        $this->assertCount(1, $r['erros']);
+    }
+
+    public function test_fornecedor_escrito_de_outro_jeito_vira_o_que_o_site_ja_usa(): void
+    {
+        $l = P::normalizarFornecedores([['fornecedor' => 'CIA. HERING'], ['fornecedor' => 'Cia Hering'], ['fornecedor' => 'NOVO LTDA'], ['fornecedor' => 'NOVO LTDA.'], ['fornecedor' => '']], ['CIA. HERING.']);
+        $this->assertSame(['CIA. HERING.', 'CIA. HERING.', 'NOVO LTDA', 'NOVO LTDA', ''], array_column($l, 'fornecedor'));
+    }
 }

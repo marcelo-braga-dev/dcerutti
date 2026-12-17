@@ -10,6 +10,7 @@ use App\Models\CupomCategoria;
 use App\Models\CupomMarca;
 use App\Models\Marca;
 use App\Models\Produto;
+use App\Services\Importacao\MarcasDaPlanilha;
 use App\Support\Pecas;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -65,6 +66,9 @@ class Classificacoes
         DB::transaction(function () use ($m, $nome, $grupo) {
             if ($nome !== $m->nome) {
                 $this->avisarImportacao($m, $nome);
+                if ($m instanceof Marca) {
+                    MarcasDaPlanilha::seguir($m, $m);
+                }
             }
             $m->update(['nome' => $nome, ...($m instanceof Categoria ? ['grupo' => $grupo] : [])]);
         });
@@ -96,6 +100,9 @@ class Classificacoes
             $cupons = $cuponsDe::query()->where($coluna, $m->id)->pluck('cupomId');
             $cuponsDe::query()->insertOrIgnore($cupons->map(fn ($id) => ['cupomId' => $id, $coluna => $destino->id])->all());
             $this->avisarImportacao($m, $destino->nome);
+            if ($m instanceof Marca && $destino instanceof Marca) {
+                MarcasDaPlanilha::seguir($m, $destino);
+            }
             $m->delete();
 
             return $pecas;

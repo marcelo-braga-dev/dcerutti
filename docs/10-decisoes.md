@@ -217,6 +217,21 @@ Registro das decisões técnicas e de produto. Uma decisão tomada só muda com 
 **Decisão:** integrar com o GOWA 10.1.0, em serviço próprio no servidor, atrás de uma camada trocável (`Motor`). Quem conversa é sempre uma pessoa. Só três avisos poderão sair sozinhos (fora do horário, pagamento aprovado e andamento do pedido), desligados de início. Sem disparo em massa e sem robô. Os links da D-08 continuam como reserva, e a API oficial é o plano B.
 **Consequência:** substitui a D-08 nos números conectados e abre exceção à D-18 e à D-26, porque o conteúdo das conversas passa a ser guardado, com prazo e controle de acesso. O GOWA não é oficial e o WhatsApp pode bloquear o número. A loja aceitou esse risco em 14/12/2026, escolheu conectar por QR code e liberou o uso para toda a equipe, menos clientes. As outras perguntas (WA-04 a WA-09 no capítulo 33) seguem as recomendações até a loja responder.
 
+### D-38 · A planilha de estoque tem modo, e o padrão não desativa nada — 2026-12-16
+**Contexto:** toda planilha era tratada como o estoque inteiro. Uma planilha de atualização, com peças de um fornecedor só, desativou 1.215 produtos em 14/12/2026.
+**Decisão:** quem importa escolhe entre atualizar peças (padrão: o que não está na planilha não muda), corrigir fornecedores e corrigir o estoque inteiro. Correção que tira peças do site exige ciência dos números, conferida no servidor, e a última importação pode ser desfeita ([25](25-importacao-de-estoque.md)).
+**Consequência:** a planilha só vale como verdade do catálogo quando a pessoa diz que ela é completa.
+
+### D-39 · O nome de marca da planilha é traduzido por uma tabela — 2026-12-16
+**Contexto:** a loja escreve a marca de um jeito e o site mostra outro (AREZZO é Hering Calçados), e o relatório com marca e custo não traz o código das peças.
+**Decisão:** a tabela `marca_planilha` guarda nome da planilha → marca do site, editável no painel, e cada tamanho guarda a referência da loja ([25](25-importacao-de-estoque.md)).
+**Consequência:** renomear ou juntar marcas não faz a próxima planilha recriar a antiga.
+
+### D-40 · A planilha é uma foto com hora marcada — 2026-12-17
+**Contexto:** uma planilha gerada antes de uma venda e importada depois devolveu ao site 3 peças já vendidas. Em 14/12, o mesmo arquivo de novembro foi importado de novo sem aviso.
+**Decisão:** cada envio vira um registro com a hora em que a planilha foi gerada; as vendas do site depois dela são descontadas, e planilha mais velha que a última pede ciência. Só é gravado o que a pessoa viu na prévia ([25](25-importacao-de-estoque.md)).
+**Consequência:** a venda feita no site precisa ser lançada também no sistema da loja antes de gerar a próxima planilha.
+
 ## Pendentes
 
 Em aberto de propósito: serão definidas conforme o andamento e a validação com a loja. Até lá, o sistema segue o comportamento do protótipo.

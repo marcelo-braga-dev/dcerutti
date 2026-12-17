@@ -11,7 +11,11 @@ use App\Models\Produto;
 use App\Models\User;
 use App\Models\Variante;
 use App\Services\Config;
-use App\Services\ImportacaoEstoque;
+use App\Services\Importacao\ArquivosDaImportacao;
+use App\Services\Importacao\Importacoes;
+use App\Support\EscritorXlsx;
+use App\Support\OpcoesImportacao;
+use App\Support\PlanilhaEstoque;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\MundoDeTeste;
@@ -104,12 +108,10 @@ class HistoricoTest extends TestCase
     public function test_a_planilha_registra_peca_nova_preco_e_estoque_com_a_origem(): void
     {
         $importar = function (int $estoque, float $preco): void {
-            $linhas = [[
-                'linha' => 2, 'fornecedor' => 'Loja X', 'codigo' => '1', 'referencia' => '0201', 'codigoBarras' => '', 'descricao' => 'CALCA JEANS RETA', 'tamanho' => '40',
-                'codigoCor' => '', 'corVisual' => '', 'estoque' => $estoque, 'condicional' => 0, 'reservadoEc' => 0, 'preco' => $preco,
-            ]];
-            $importacao = app(ImportacaoEstoque::class);
-            $importacao->aplicar($importacao->planejar($linhas, ImportacaoEstoque::regras($linhas, [])), $this->gestora->id, 'x', 'estoque.xlsx');
+            $arquivo = EscritorXlsx::gerar([['nome' => 'Estoque', 'linhas' => [PlanilhaEstoque::COLUNAS, ['Loja X', '1', '0201', '', 'CALCA JEANS RETA', '40', '', '', $estoque, 0, 0, $preco]]]]);
+            $registro = app(Importacoes::class)->receber($arquivo, 'estoque.xlsx', new OpcoesImportacao, $this->gestora->id)['registro'];
+            $this->assertArrayNotHasKey('erro', app(Importacoes::class)->confirmar($registro, true, false, $this->gestora->id));
+            unlink(ArquivosDaImportacao::pasta()."/{$registro->arquivo}");
         };
         $this->actingAs($this->gestora);
         $importar(1, 100.0);

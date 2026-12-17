@@ -13,6 +13,25 @@ class PlanilhaEstoque
 {
     public const COLUNAS = ['Fornecedor', 'Código', 'Refer.', 'Cód. Barras', 'Descrição', 'Tam.', 'Cód. Cor', 'Cor Visual', 'Estoq.', 'Cond.', 'Res. EC', 'Preço Venda'];
 
+    /** O que cabe no banco (variante.codigoInterno, produto.fornecedor). */
+    private const TAMANHO_CODIGO = 20;
+
+    private const TAMANHO_FORNECEDOR = 80;
+
+    /** Acima disso é engano: um código de barras na coluna do estoque, por exemplo. */
+    private const MAXIMO_ESTOQUE = 99999;
+
+    private const MAXIMO_PRECO = 999999;
+
+    /** Como cada coluna pode estar escrita (sem acento nem pontuação). */
+    private const NOMES_DAS_COLUNAS = [
+        'Fornecedor' => ['FORNECEDOR'], 'Código' => ['CODIGO', 'COD', 'SKU', 'CODIGO INTERNO', 'COD INTERNO'], 'Refer.' => ['REFER', 'REFERENCIA', 'REF'],
+        'Cód. Barras' => ['COD BARRAS', 'CODIGO BARRAS', 'CODIGO DE BARRAS', 'COD DE BARRAS', 'EAN'], 'Descrição' => ['DESCRICAO', 'PRODUTO'], 'Tam.' => ['TAM', 'TAMANHO'],
+        'Cód. Cor' => ['COD COR', 'CODIGO COR', 'CODIGO DA COR'], 'Cor Visual' => ['COR VISUAL', 'COR'], 'Estoq.' => ['ESTOQ', 'ESTOQUE', 'SALDO', 'QTD', 'QTDE', 'QUANTIDADE'],
+        'Cond.' => ['COND', 'CONDICIONAL'], 'Res. EC' => ['RES EC', 'RESERVADO EC'], 'Preço Venda' => ['PRECO VENDA', 'PRECO DE VENDA', 'PRECO'],
+        'Marca' => ['MARCA'], 'Últ. Custo' => ['ULT CUSTO', 'ULTIMO CUSTO', 'CUSTO'], 'Custo Médio' => ['CUSTO MEDIO'],
+    ];
+
     private const EQUIVALENTES = ['XP' => ['XP', 'PP'], 'PP' => ['PP', 'XP'], 'UNI' => ['UNI', 'UN', 'U']];
 
     private const MINUSCULAS = ['de', 'da', 'do', 'das', 'dos', 'e', 'com', 'sem', 'em', 'para', 'a', 'o', 'no', 'na'];
@@ -60,6 +79,33 @@ class PlanilhaEstoque
     public static function semAcento(string $t): string
     {
         return (string) preg_replace('/\p{Mn}/u', '', (string) \Normalizer::normalize($t, \Normalizer::FORM_D));
+    }
+
+    /** O fornecedor sem acento, espaço nem pontuação: "CIA. HERING" e "Cia Hering." são o mesmo. */
+    public static function chaveFornecedor(string $t): string
+    {
+        return (string) preg_replace('/[^A-Z0-9]/', '', self::chaveTexto($t));
+    }
+
+    /**
+     * Troca o nome de cada fornecedor pelo que o site já usa, para não criar um segundo por causa de um ponto.
+     *
+     * @param  list<array<string, mixed>>  $linhas
+     * @param  iterable<string>  $conhecidos
+     * @return list<array<string, mixed>>
+     */
+    public static function normalizarFornecedores(array $linhas, iterable $conhecidos): array
+    {
+        $nomes = [];
+        foreach ($conhecidos as $n) {
+            $nomes[self::chaveFornecedor($n)] ??= $n;
+        }
+
+        return array_map(function ($l) use (&$nomes) {
+            $l['fornecedor'] = $l['fornecedor'] === '' ? '' : $nomes[self::chaveFornecedor($l['fornecedor'])] ??= $l['fornecedor'];
+
+            return $l;
+        }, $linhas);
     }
 
     public static function chaveTexto(string $t): string
@@ -203,9 +249,13 @@ class PlanilhaEstoque
         return preg_match('/^\d{8,14}$/', trim($codigoBarras)) ? trim($codigoBarras) : null;
     }
 
-    /** Estoque que o site pode vender: o da loja menos o condicional e o reservado no e-commerce do sistema. */
-    public static function estoque(array $l): int
+    /** Estoque que o site pode vender: o da loja menos o condicional e o reservado no e-commerce do sistema. Nulo: a planilha não diz. */
+    public static function estoque(array $l): ?int
     {
+        if ($l['estoque'] === null) {
+            return null;
+        }
+
         return max(0, $l['estoque'] - $l['condicional'] - $l['reservadoEc']);
     }
 
@@ -222,9 +272,15 @@ class PlanilhaEstoque
      */
     public static function agrupar(array $linhas): array
     {
+        // A mesma referência em mais de um tamanho: a letra no fim é dela ("5023G" em M e G), não o tamanho.
+        $tamanhos = [];
+        foreach ($linhas as $l) {
+            $tamanhos[self::chaveTexto($l['fornecedor']).'|'.self::chaveTexto($l['referencia'])][self::tamanho($l['tamanho'])] = true;
+        }
         $grupos = [];
         foreach ($linhas as $l) {
-            $base = self::referenciaBase($l['referencia'], self::tamanho($l['tamanho']));
+            $repete = count($tamanhos[self::chaveTexto($l['fornecedor']).'|'.self::chaveTexto($l['referencia'])]) > 1;
+            $base = $repete ? trim($l['referencia']) : self::referenciaBase($l['referencia'], self::tamanho($l['tamanho']));
             $chave = self::chaveTexto($l['fornecedor']).'|'.self::chaveTexto($base).'|'.self::corDoAgrupamento($l);
             $grupos[$chave] ??= ['chave' => $chave, 'fornecedor' => $l['fornecedor'], 'referenciaBase' => $base, 'cor' => self::cor($l), 'linhas' => []];
             $grupos[$chave]['linhas'][] = $l;
@@ -297,52 +353,113 @@ class PlanilhaEstoque
         return (float) array_key_first($n);
     }
 
-    /** Lê as linhas de uma planilha já convertida em matriz (a primeira linha com os cabeçalhos). @return array{linhas: list<array>, erros: list<string>} */
+    /** "Preço de Venda" → "PRECO DE VENDA": nome de coluna sem acento nem pontuação, para comparar. */
+    private static function chaveColuna(mixed $t): string
+    {
+        return trim((string) preg_replace('/[^A-Z0-9]+/', ' ', self::chaveTexto((string) $t)));
+    }
+
+    /** Em que posição está cada coluna conhecida. @return array<string, int> */
+    private static function acharColunas(array $linha): array
+    {
+        $posicoes = [];
+        foreach ($linha as $i => $c) {
+            $chave = self::chaveColuna($c);
+            foreach (self::NOMES_DAS_COLUNAS as $coluna => $nomes) {
+                if (! isset($posicoes[$coluna]) && in_array($chave, $nomes, true)) {
+                    $posicoes[$coluna] = $i;
+                }
+            }
+        }
+
+        return $posicoes;
+    }
+
+    /** Número da célula, ou nulo se ela está vazia ou tem texto: "1.234,56", "59.90", "R$ 59,90" e 59.9 valem. */
+    public static function numero(mixed $v): ?float
+    {
+        if (is_int($v) || is_float($v)) {
+            return (float) $v;
+        }
+        $t = (string) preg_replace('/^R\$|[\s\x{00a0}]+/u', '', trim((string) $v));
+        if (str_contains($t, ',')) {
+            $t = str_replace(',', '.', str_replace('.', '', $t));
+        } elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $t)) {
+            $t = str_replace('.', '', $t);
+        }
+
+        return is_numeric($t) ? (float) $t : null;
+    }
+
+    /**
+     * Lê as linhas de uma planilha já convertida em matriz. Só o Código e uma das colunas Estoq. ou Preço Venda são
+     * obrigatórios: `colunas` diz quais vieram, e o que não veio fica nulo (estoque, preço) ou vazio (textos).
+     *
+     * @return array{linhas: list<array>, erros: list<string>, colunas: list<string>, porReferencia?: bool, recusadas?: list<array{linha: int, codigo: string, descricao: string, motivo: string}>}
+     */
     public static function lerLinhas(array $matriz): array
     {
         $inicio = null;
+        $col = [];
         foreach ($matriz as $i => $r) {
-            $cel = array_map(fn ($c) => trim((string) $c), $r);
-            if (in_array('Código', $cel, true) && in_array('Fornecedor', $cel, true)) {
-                $inicio = $i;
+            $achadas = self::acharColunas($r);
+            if ((isset($achadas['Código']) || isset($achadas['Refer.'])) && count($achadas) > 1) {
+                [$inicio, $col] = [$i, $achadas];
                 break;
             }
         }
         if ($inicio === null) {
-            return ['linhas' => [], 'erros' => ['Cabeçalho não encontrado. A planilha precisa das colunas: '.implode(', ', self::COLUNAS).'.']];
+            return ['linhas' => [], 'erros' => ['Cabeçalho não encontrado. A planilha precisa da coluna Código e de Estoq. ou Preço Venda.'], 'colunas' => []];
         }
-        $cab = array_map(fn ($c) => trim((string) $c), $matriz[$inicio]);
-        $faltam = array_values(array_diff(self::COLUNAS, $cab));
-        if ($faltam) {
-            return ['linhas' => [], 'erros' => ['Faltam colunas: '.implode(', ', $faltam).'.']];
+        $porReferencia = ! isset($col['Código']);
+        if ($porReferencia && (! isset($col['Fornecedor']) || ! array_intersect_key($col, ['Marca' => 1, 'Últ. Custo' => 1, 'Custo Médio' => 1]))) {
+            return ['linhas' => [], 'erros' => ['Faltam colunas: a planilha precisa do Código da peça ou, no relatório por referência, de Fornecedor e de Marca ou Custo.'], 'colunas' => array_keys($col)];
         }
-        $col = array_combine(self::COLUNAS, array_map(fn ($c) => array_search($c, $cab, true), self::COLUNAS));
+        if (! $porReferencia && ! isset($col['Estoq.']) && ! isset($col['Preço Venda'])) {
+            return ['linhas' => [], 'erros' => ['Faltam colunas: a planilha precisa de Estoq. ou Preço Venda.'], 'colunas' => array_keys($col)];
+        }
         $texto = fn ($v) => trim($v === null ? '' : (is_float($v) || is_int($v) ? (string) (round($v * 1e6) / 1e6) : (string) $v));
-        $numero = fn ($v) => is_int($v) || is_float($v) ? (float) $v : (float) str_replace(',', '.', str_replace('.', '', (string) $v));
         $linhas = [];
         $erros = [];
+        $recusadas = [];
         $total = count($matriz);
         for ($i = $inicio + 1; $i < $total; $i++) {
-            $r = $matriz[$i] ?? [];
-            $codigo = $texto($r[$col['Código']] ?? null);
-            if ($codigo === '') {
+            $cel = fn (string $c) => isset($col[$c]) ? ($matriz[$i][$col[$c]] ?? null) : null;
+            $codigo = $texto($cel('Código'));
+            if ($porReferencia ? $texto($cel('Refer.')) === '' : $codigo === '') {
+                // Linha de total ou de separação não tem descrição; peça sem código tem.
+                if ($texto($cel('Descrição')) !== '' && $texto($cel('Tam.')).$texto($cel('Refer.')) !== '') {
+                    $recusadas[] = ['linha' => $i + 1, 'codigo' => '', 'descricao' => $texto($cel('Descrição')), 'motivo' => 'Sem o código da peça'];
+                }
+
                 continue;
             }
-            $l = [
-                'linha' => $i + 1, 'fornecedor' => $texto($r[$col['Fornecedor']] ?? null), 'codigo' => $codigo, 'referencia' => $texto($r[$col['Refer.']] ?? null),
-                'codigoBarras' => $texto($r[$col['Cód. Barras']] ?? null), 'descricao' => $texto($r[$col['Descrição']] ?? null), 'tamanho' => $texto($r[$col['Tam.']] ?? null),
-                'codigoCor' => $texto($r[$col['Cód. Cor']] ?? null), 'corVisual' => $texto($r[$col['Cor Visual']] ?? null),
-                'estoque' => (int) round($numero($r[$col['Estoq.']] ?? 0)), 'condicional' => (int) round($numero($r[$col['Cond.']] ?? 0)),
-                'reservadoEc' => (int) round($numero($r[$col['Res. EC']] ?? 0)), 'preco' => round($numero($r[$col['Preço Venda']] ?? 0) * 100) / 100,
-            ];
-            if ($l['descricao'] === '') {
-                $erros[] = "Linha {$l['linha']}: sem descrição.";
-            } else {
-                $linhas[] = $l;
+            if (mb_strlen($codigo) > self::TAMANHO_CODIGO) {
+                $recusadas[] = ['linha' => $i + 1, 'codigo' => mb_substr($codigo, 0, 60), 'descricao' => $texto($cel('Descrição')), 'motivo' => 'Código com mais de '.self::TAMANHO_CODIGO.' letras'];
+
+                continue;
             }
+            $estoque = self::numero($cel('Estoq.'));
+            $preco = self::numero($cel('Preço Venda'));
+            if (! $porReferencia && isset($col['Estoq.']) && $estoque === null) {
+                $erros[] = 'Linha '.($i + 1)." (código {$codigo}): Estoq. sem número; o estoque da peça não muda.";
+            }
+            if (abs((float) $estoque) > self::MAXIMO_ESTOQUE || (float) $preco > self::MAXIMO_PRECO) {
+                $recusadas[] = ['linha' => $i + 1, 'codigo' => $codigo ?: $texto($cel('Refer.')), 'descricao' => $texto($cel('Descrição')), 'motivo' => 'Estoque ou preço fora do normal: confira se as colunas não estão trocadas'];
+
+                continue;
+            }
+            $linhas[] = [
+                'linha' => $i + 1, 'fornecedor' => mb_substr($texto($cel('Fornecedor')), 0, self::TAMANHO_FORNECEDOR), 'codigo' => $codigo, 'referencia' => $texto($cel('Refer.')),
+                'codigoBarras' => $texto($cel('Cód. Barras')), 'descricao' => $texto($cel('Descrição')), 'tamanho' => $texto($cel('Tam.')),
+                'codigoCor' => $texto($cel('Cód. Cor')), 'corVisual' => $texto($cel('Cor Visual')), 'estoque' => $estoque === null ? null : (int) round($estoque),
+                'condicional' => (int) round(self::numero($cel('Cond.')) ?? 0), 'reservadoEc' => (int) round(self::numero($cel('Res. EC')) ?? 0),
+                'preco' => $preco === null ? null : round($preco, 2), 'marca' => $texto($cel('Marca')),
+                'ultimoCusto' => self::numero($cel('Últ. Custo')), 'custoMedio' => self::numero($cel('Custo Médio')),
+            ];
         }
 
-        return ['linhas' => $linhas, 'erros' => $erros];
+        return ['linhas' => $linhas, 'erros' => $erros, 'colunas' => array_values(array_intersect(array_keys(self::NOMES_DAS_COLUNAS), array_keys($col))), 'porReferencia' => $porReferencia, 'recusadas' => $recusadas];
     }
 
     /** Sugestão para um fornecedor ainda sem regra: marca conhecida ou o nome fantasia. @return array{marca: string, ignorar: bool} */

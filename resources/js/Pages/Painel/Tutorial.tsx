@@ -110,7 +110,8 @@ export default function Tutorial({ gestor, atendimento, vitrines, cupons }: { ge
       onde: [['Menu lateral', 'Catálogo', `Produtos e estoque · Importar planilha · Marcas e categorias · Promoções e reajustes · Histórico de alterações`]],
       passos: [
         'Cadastre ou edite peças: fotos, vídeos, preço, tamanhos e estoque.',
-        'Em “Importar planilha” (menu Catálogo), envie a planilha do sistema da loja. A plataforma mostra uma prévia antes de gravar.',
+        'Em “Importar planilha” (menu Catálogo), envie o arquivo e diga o que ele traz: só algumas peças (o resto fica como está), o estoque inteiro de alguns fornecedores ou o da loja toda. A plataforma mostra uma prévia antes de gravar, desconta o que o site vendeu depois que a planilha foi gerada, e a última importação pode ser desfeita.',
+        'Se a planilha escreve a marca de outro jeito, diga qual é em “Marcas e categorias”, aba “Nomes na planilha”. A troca vale nas próximas importações.',
         'Peça inativa some da loja, mas continua no histórico.',
         'Em “Histórico de alterações”, confira o que mudou em preços, peças e estoque: antes, depois, quem e quando.',
         'Em “Marcas e categorias”, corrija os nomes, junte as repetidas e escolha o que aparece no menu da loja.',

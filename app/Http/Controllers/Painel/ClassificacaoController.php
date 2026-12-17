@@ -7,6 +7,7 @@ use App\Enums\GrupoCategoria;
 use App\Http\Controllers\Controller;
 use App\Models\Categoria;
 use App\Models\Marca;
+use App\Models\MarcaPlanilha;
 use App\Models\User;
 use App\Services\Classificacoes;
 use App\Services\Equipe;
@@ -26,7 +27,20 @@ class ClassificacaoController extends Controller
         return Inertia::render('Painel/MarcasCategorias', [
             'marcas' => $this->lista(Marca::class), 'categorias' => $this->lista(Categoria::class),
             'grupos' => array_map(fn (GrupoCategoria $g) => ['valor' => $g->value, 'rotulo' => $g->noMenu()], GrupoCategoria::cases()),
+            'nomesDaPlanilha' => MarcaPlanilha::query()->orderBy('nome')->get()->map(fn (MarcaPlanilha $n) => ['id' => $n->id, 'nome' => $n->nome, 'marcaId' => $n->marcaId, 'semMarca' => $n->semMarca])->all(),
         ]);
+    }
+
+    /** Corrige para qual marca do site um nome da planilha aponta. Vale nas próximas importações; as peças de agora não mudam. */
+    public function nomeDaPlanilha(Request $request, MarcaPlanilha $nome): RedirectResponse
+    {
+        $id = $request->validate(['marcaId' => ['present', 'nullable', 'integer', Rule::exists('marca', 'id')]], ['marcaId.*' => 'Escolha uma marca da lista.'])['marcaId'];
+        $marca = $id ? Marca::query()->findOrFail($id) : null;
+        $sem = ! $marca || $marca->ehNaoInformada();
+        $nome->update(['marcaId' => $sem ? null : $marca->id, 'semMarca' => $sem, 'atualizadoPorId' => $request->user()->id]);
+        $this->registrar($request->user(), 'marcas', 'editada', "Na planilha, {$nome->nome} → ".($sem ? 'sem marca' : $marca->nome));
+
+        return back()->with('sucesso', "Na planilha, {$nome->nome} agora é ".($sem ? 'sem marca' : $marca->nome).'.');
     }
 
     public function store(Request $request, string $tipo): RedirectResponse

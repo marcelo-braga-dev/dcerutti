@@ -11,7 +11,8 @@ use App\Models\User;
 use App\Services\Catalogo;
 use App\Services\Classificacoes;
 use App\Services\Config;
-use App\Services\ImportacaoEstoque;
+use App\Services\Importacao\Planejador;
+use App\Services\Importacao\PlanoPorCodigo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\MundoDeTeste;
@@ -194,7 +195,7 @@ class MarcasCategoriasTest extends TestCase
             'codigoCor' => '', 'corVisual' => '', 'estoque' => 1, 'condicional' => 0, 'reservadoEc' => 0, 'preco' => 100.0,
         ]];
 
-        return app(ImportacaoEstoque::class)->planejar($linhas, ImportacaoEstoque::regras($linhas, []))['produtosNovos'][0]['categoria'];
+        return app(PlanoPorCodigo::class)->planejar($linhas, Planejador::regras($linhas, []))['produtosNovos'][0]['categoria'];
     }
 
     private function cupomDaMarca(): Cupom

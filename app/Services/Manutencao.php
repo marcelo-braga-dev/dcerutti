@@ -17,6 +17,7 @@ use App\Models\Sugestao;
 use App\Models\User;
 use App\Models\Variante;
 use App\Models\Venda;
+use App\Services\Importacao\Importacoes;
 use App\Services\WhatsApp\Limpeza;
 use App\Support\Datas;
 use App\Support\Dinheiro;
@@ -46,7 +47,7 @@ class Manutencao
     {
         $agora ??= CarbonImmutable::now();
         $r = [];
-        foreach (['historico' => 'limparHistorico', 'sacolas' => 'avisarSacolasParadas', 'equipe' => 'limparAcompanhamento', 'atendimentos' => 'limparAtendimentos', 'notificacoes' => 'verificarNotificacoes', 'whatsapp' => 'limparWhatsApp'] as $nome => $passo) {
+        foreach (['historico' => 'limparHistorico', 'sacolas' => 'avisarSacolasParadas', 'equipe' => 'limparAcompanhamento', 'atendimentos' => 'limparAtendimentos', 'notificacoes' => 'verificarNotificacoes', 'whatsapp' => 'limparWhatsApp', 'planilhas' => 'limparPlanilhas'] as $nome => $passo) {
             try {
                 $r[$nome] = $this->{$passo}($agora);
             } catch (\Throwable $e) {
@@ -62,6 +63,12 @@ class Manutencao
     public function limparWhatsApp(CarbonImmutable $agora): int
     {
         return app(Limpeza::class)->rodar($agora);
+    }
+
+    /** Planilhas enviadas que ninguém importou (docs/25). */
+    public function limparPlanilhas(CarbonImmutable $agora): int
+    {
+        return app(Importacoes::class)->limpar($agora);
     }
 
     /** Histórico das clientes com mais de 12 meses sai (D-18). */

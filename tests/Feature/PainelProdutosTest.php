@@ -143,4 +143,26 @@ class PainelProdutosTest extends TestCase
         $this->actingAs($this->vendedora)->get('/painel/produtos')->assertRedirect('/painel');
         $this->assertSame(1, Custo::query()->where('produtoId', $p->id)->count());
     }
+
+    public function test_filtros_da_lista_se_somam_e_cada_select_conta_pelos_outros(): void
+    {
+        ['produto' => $a, 'ref' => $refA] = $this->produtoDeTeste(['P' => 2, 'M' => 0]);
+        ['produto' => $b, 'ref' => $refB] = $this->produtoDeTeste(['M' => 3]);
+        ['ref' => $refZero] = $this->produtoDeTeste(['M' => 1, '0' => 1]);
+        $lee = Marca::query()->create(['nome' => 'Lee', 'slug' => 'lee']);
+        $a->update(['marcaId' => $lee->id, 'genero' => 'masculino', 'fornecedor' => 'GARRA & CIA']);
+        $b->update(['marcaId' => $lee->id, 'genero' => 'feminino']);
+        $this->actingAs($this->gestora);
+
+        foreach (['genero=masculino' => $refA, 'fornecedor='.urlencode('GARRA & CIA') => $refA, 'tamanho=P' => $refA, 'tamanho=0' => $refZero, "marca={$lee->id}&tamanho=M" => $refB] as $filtro => $ref) {
+            $this->get("/painel/produtos?{$filtro}")->assertInertia(fn (AssertableInertia $x) => $x->where('total', 1)->where('produtos.0.referencia', $ref));
+        }
+        $this->get("/painel/produtos?marca={$lee->id}&genero=feminino")->assertInertia(fn (AssertableInertia $x) => $x
+            ->where('total', 1)->where('produtos.0.marca', 'Lee')->where('produtos.0.categoria', 'Camisetas')
+            ->where('opcoes.marca', [['valor' => (string) $lee->id, 'rotulo' => 'Lee', 'total' => 1]])
+            ->where('opcoes.genero', [['valor' => 'feminino', 'rotulo' => 'Feminino', 'total' => 1], ['valor' => 'masculino', 'rotulo' => 'Masculino', 'total' => 1]])
+            ->where('opcoes.tamanho', [['valor' => 'M', 'rotulo' => 'M', 'total' => 1]]));
+        $this->get('/painel/produtos?genero=unissex&tamanho=P')->assertInertia(fn (AssertableInertia $x) => $x->where('total', 0)->where('opcoes.tamanho.0', ['valor' => 'P', 'rotulo' => 'P', 'total' => 0])->etc());
+        $this->get('/painel/produtos?genero=outro&marca=999999')->assertInertia(fn (AssertableInertia $x) => $x->where('total', 3)->where('filtros.genero', null));
+    }
 }

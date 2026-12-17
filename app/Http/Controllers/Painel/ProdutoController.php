@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Painel;
 
 use App\Enums\AcaoEquipe;
 use App\Enums\AreaAlteracao;
+use App\Enums\Genero;
 use App\Enums\MotivoEstoque;
 use App\Enums\OrigemPreco;
 use App\Enums\SituacaoItemPromocao;
@@ -28,6 +29,7 @@ use App\Services\Promocoes;
 use App\Support\Dinheiro;
 use App\Support\Pecas;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,12 +59,20 @@ class ProdutoController extends Controller
         $pagina = max(1, (int) $request->query('pagina', 1));
         $marca = $request->integer('marca') ? Marca::query()->find($request->integer('marca'), ['id', 'nome']) : null;
         $categoria = $request->integer('categoria') ? Categoria::query()->find($request->integer('categoria'), ['id', 'nome']) : null;
-        $consulta = Produto::query()
-            ->when($marca, fn ($x) => $x->where('marcaId', $marca->id))
-            ->when($categoria, fn ($x) => $x->where('categoriaId', $categoria->id))
+        $genero = Genero::tryFrom((string) $request->query('genero'));
+        $tamanho = mb_substr(trim((string) $request->query('tamanho')), 0, 20);
+        $fornecedor = mb_substr(trim((string) $request->query('fornecedor')), 0, 191);
+        // `$menos` deixa um filtro de fora: cada select conta as peças que os outros filtros deixam.
+        $filtrar = fn (string $menos = ''): Builder => Produto::query()
+            ->when($marca && $menos !== 'marca', fn ($x) => $x->where('marcaId', $marca->id))
+            ->when($categoria && $menos !== 'categoria', fn ($x) => $x->where('categoriaId', $categoria->id))
+            ->when($genero && $menos !== 'genero', fn ($x) => $x->where('genero', $genero))
+            ->when($fornecedor !== '' && $menos !== 'fornecedor', fn ($x) => $x->where('fornecedor', $fornecedor))
+            ->when($tamanho !== '' && $menos !== 'tamanho', fn ($x) => $x->whereHas('variantes', fn ($v) => $v->where('tamanho', $tamanho)->where('estoque', '>', 0)))
             ->when($q !== '', fn ($x) => $x->where(fn ($y) => $y->where('nome', 'like', "%{$q}%")->orWhere('referencia', 'like', "%{$q}%")->orWhereHas('variantes', fn ($v) => $v->where('codigoInterno', $q))))
             ->when($filtro === 'sem-foto', fn ($x) => $x->whereDoesntHave('imagens'))->when($filtro === 'sem-custo', fn ($x) => $x->whereDoesntHave('custo'))
             ->when($filtro === 'esgotados', fn ($x) => $x->whereDoesntHave('variantes', fn ($v) => $v->where('estoque', '>', 0)))->when($filtro === 'inativos', fn ($x) => $x->where('ativo', false));
+        $consulta = $filtrar();
         $total = (clone $consulta)->count();
         $produtos = $consulta->with(['marca:id,nome', 'categoria:id,nome', ...($verCusto ? ['custo'] : []), 'imagens' => fn ($i) => $i->orderBy('ordem'), 'variantes:id,produtoId,tamanho,estoque,reservado'])
             ->orderByDesc('ativo')->orderBy('nome')->limit(self::POR_PAGINA * $pagina)->get();
@@ -96,8 +106,38 @@ class ProdutoController extends Controller
                 'preco' => (float) $p->preco, 'precoCheio' => (float) $p->precoCheio, ...($verCusto ? ['custo' => $p->custo ? (float) $p->custo->valor : null] : []), 'imagem' => $p->imagens->first()?->url,
                 'variantes' => $p->variantes->sortBy(fn ($v) => Pecas::posicaoTamanho($v->tamanho))->map(fn ($v) => ['tamanho' => $v->tamanho, 'estoque' => $v->estoque, 'reservado' => $v->reservado])->values()->all(),
             ])->all(),
-            'total' => $total, 'filtros' => ['q' => $q ?: null, 'filtro' => $filtro ?: null, 'marca' => $marca?->only(['id', 'nome']), 'categoria' => $categoria?->only(['id', 'nome'])], 'pagina' => $pagina,
+            'total' => $total, 'filtros' => ['q' => $q ?: null, 'filtro' => $filtro ?: null, 'marca' => $marca?->only(['id', 'nome']), 'categoria' => $categoria?->only(['id', 'nome']), 'genero' => $genero?->value, 'tamanho' => $tamanho === '' ? null : $tamanho, 'fornecedor' => $fornecedor ?: null], 'pagina' => $pagina,
+            'opcoes' => self::opcoesDosFiltros($filtrar, ['marca' => $marca?->id, 'categoria' => $categoria?->id, 'genero' => $genero?->value, 'tamanho' => $tamanho, 'fornecedor' => $fornecedor]),
         ]);
+    }
+
+    /**
+     * As opções de cada select, com quantos produtos cada uma traz junto dos outros filtros. A escolhida aparece sempre,
+     * mesmo sem nenhum produto, para o select não ficar vazio.
+     *
+     * @param  Closure(string): Builder<Produto>  $filtrar
+     * @param  array<string, int|string|null>  $escolhidos
+     * @return array<string, list<array{valor: string, rotulo: string, total: int}>>
+     */
+    private static function opcoesDosFiltros(Closure $filtrar, array $escolhidos): array
+    {
+        $contar = fn (string $filtro, string $coluna) => $filtrar($filtro)->toBase()->whereNotNull($coluna)->groupBy($coluna)->selectRaw("{$coluna} as valor, count(*) as total")->pluck('total', 'valor');
+        $contagens = [
+            'marca' => $contar('marca', 'marcaId'), 'categoria' => $contar('categoria', 'categoriaId'), 'genero' => $contar('genero', 'genero'), 'fornecedor' => $contar('fornecedor', 'fornecedor'),
+            'tamanho' => Variante::query()->where('estoque', '>', 0)->whereIn('produtoId', $filtrar('tamanho')->select('id'))->groupBy('tamanho')->selectRaw('tamanho as valor, count(distinct produtoId) as total')->toBase()->pluck('total', 'valor'),
+        ];
+        $nomes = ['marca' => Marca::query()->pluck('nome', 'id'), 'categoria' => Categoria::query()->pluck('nome', 'id')];
+        $opcoes = [];
+        foreach ($contagens as $filtro => $totais) {
+            if (! in_array($escolhidos[$filtro], [null, ''], true) && ! $totais->has($escolhidos[$filtro])) {
+                $totais->put($escolhidos[$filtro], 0);
+            }
+            $opcoes[$filtro] = $totais->reject(fn ($total, $valor) => (string) $valor === '')
+                ->map(fn ($total, $valor) => ['valor' => (string) $valor, 'rotulo' => $nomes[$filtro][$valor] ?? ($filtro === 'genero' ? Str::ucfirst($valor) : (string) $valor), 'total' => (int) $total])
+                ->sortBy($filtro === 'tamanho' ? fn ($o) => sprintf('%03d %s', Pecas::posicaoTamanho($o['valor']), $o['valor']) : fn ($o) => Pecas::normalizar($o['rotulo']), SORT_NATURAL)->values()->all();
+        }
+
+        return $opcoes;
     }
 
     /** @return array{marcas: mixed, categorias: mixed} */

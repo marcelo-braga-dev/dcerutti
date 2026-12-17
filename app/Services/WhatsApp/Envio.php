@@ -10,6 +10,7 @@ use App\Models\WhatsAppConversa;
 use App\Models\WhatsAppMensagem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * A única porta de saída (docs/33, seção 11.2). Confere a pessoa e os limites, grava com a chave do clique e só então
@@ -39,25 +40,33 @@ class Envio
             throw new ErroNegocio('Este tipo de arquivo não pode ser enviado. Use foto, vídeo, áudio, PDF ou documento do Office.');
         }
         $responde = ! empty($d['respondeA']) ? $conversa->mensagens()->where('externoId', $d['respondeA'])->first() : null;
-        $m = DB::transaction(function () use ($u, $conversa, $d, $texto, $arquivo, $guardado, $responde) {
-            // A linha do número travada: o limite do dia vale mesmo com duas pessoas enviando juntas.
-            $conversa->conexao()->lockForUpdate()->first();
-            if ($ja = $this->repetida($conversa, $d['chave'])) {
-                return $ja;
-            }
-            $retomada = $this->protecao->conferir($conversa);
-            $this->conversas->assumir($u, $conversa);
-            $m = $conversa->mensagens()->create([
-                'chave' => $d['chave'], 'direcao' => 'saida', 'tipo' => $arquivo['tipo'] ?? 'texto', 'texto' => $texto, 'autorId' => $u->id, 'situacao' => 'na_fila', 'retomada' => $retomada, 'horarioEm' => now(),
-                'respondeExternoId' => $responde?->externoId, 'respondeTexto' => $responde ? mb_substr(Entrada::resumo($responde), 0, 200) : null, 'contexto' => $d['contexto'] ?? null,
-            ]);
-            if ($guardado) {
-                $m->midia()->create([...$guardado, 'nome' => mb_substr($arquivo['nome'], 0, 160), 'situacao' => 'pronta']);
-            }
-            $this->entrada->atualizarConversa($conversa, $m);
+        try {
+            $m = DB::transaction(function () use ($u, $conversa, $d, $texto, $arquivo, $guardado, $responde) {
+                // A linha do número travada: o limite do dia vale mesmo com duas pessoas enviando juntas.
+                $conversa->conexao()->lockForUpdate()->first();
+                if ($ja = $this->repetida($conversa, $d['chave'])) {
+                    return $ja;
+                }
+                $retomada = $this->protecao->conferir($conversa);
+                $this->conversas->assumir($u, $conversa);
+                $m = $conversa->mensagens()->create([
+                    'chave' => $d['chave'], 'direcao' => 'saida', 'tipo' => $arquivo['tipo'] ?? 'texto', 'texto' => $texto, 'autorId' => $u->id, 'situacao' => 'na_fila', 'retomada' => $retomada, 'horarioEm' => now(),
+                    'respondeExternoId' => $responde?->externoId, 'respondeTexto' => $responde ? mb_substr(Entrada::resumo($responde), 0, 200) : null, 'contexto' => $d['contexto'] ?? null,
+                ]);
+                if ($guardado) {
+                    $m->midia()->create([...$guardado, 'nome' => mb_substr($arquivo['nome'], 0, 160), 'situacao' => 'pronta']);
+                }
+                $this->entrada->atualizarConversa($conversa, $m);
 
-            return $m;
-        });
+                return $m;
+            });
+        } catch (Throwable $e) {
+            // Recusado (limite, número desligado) ou erro: o arquivo não fica sem dono na pasta.
+            if ($guardado) {
+                Storage::disk('local')->delete($guardado['caminho']);
+            }
+            throw $e;
+        }
         if ($m->wasRecentlyCreated) {
             $this->conversas->refletirNoAtendimento($conversa, true);
             EnviarMensagemWhatsApp::dispatch($m->id);
@@ -114,10 +123,17 @@ class Envio
         if ($m->situacao === 'nao_confirmada' && $m->horarioEm < now()->subHours(20)) {
             throw new ErroNegocio('Faz muito tempo: confira no celular se ela chegou antes de escrever de novo.');
         }
-        $this->protecao->conferir($conversa);
-        $this->conversas->assumir($u, $conversa);
-        $m->update(['situacao' => 'na_fila', 'motivoFalha' => null]);
-        $conversa->touch();
+        DB::transaction(function () use ($u, $conversa, $m) {
+            // A mesma trava do envio: duas tentativas juntas não passam do limite do dia.
+            $conversa->conexao()->lockForUpdate()->first();
+            if (! $m->newQuery()->whereKey($m->id)->whereIn('situacao', ['falhou', 'nao_confirmada'])->exists()) {
+                throw new ErroNegocio('Esta mensagem já foi enviada.');
+            }
+            $this->protecao->conferir($conversa);
+            $this->conversas->assumir($u, $conversa);
+            $m->update(['situacao' => 'na_fila', 'motivoFalha' => null]);
+            $conversa->touch();
+        });
         EnviarMensagemWhatsApp::dispatch($m->id);
 
         return $m;

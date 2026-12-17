@@ -14,6 +14,7 @@ use App\Models\WhatsAppConexao;
 use App\Models\WhatsAppConversa;
 use App\Models\WhatsAppEvento;
 use App\Models\WhatsAppMensagem;
+use App\Models\WhatsAppOcorrencia;
 use App\Services\Config;
 use App\Services\Manutencao;
 use App\Services\WhatsApp\Avisos;
@@ -442,6 +443,49 @@ class WhatsAppConversasTest extends TestCase
         $this->conexao->update(['modo' => 'leitura']);
         $this->enviar($this->vendedora, $c)->assertStatus(422);
         $this->assertSame([], $this->motor->enviadas);
+    }
+
+    public function test_arquivo_de_envio_recusado_nao_fica_na_pasta(): void
+    {
+        $c = $this->chega(self::JULIANA);
+        $this->conexao->update(['modo' => 'leitura']);
+
+        $this->actingAs($this->vendedora)->post("/painel/conversas/{$c->id}/enviar", ['chave' => (string) Str::uuid(), 'arquivo' => UploadedFile::fake()->image('peca.png', 40, 40)], ['Accept' => 'application/json'])->assertStatus(422);
+
+        $this->assertSame([], Storage::disk('local')->allFiles('whatsapp'));
+        $this->assertSame(0, WhatsAppMensagem::query()->where('direcao', 'saida')->count());
+    }
+
+    public function test_tentar_de_novo_so_vale_uma_vez(): void
+    {
+        $c = $this->chega(self::JULIANA);
+        $this->motor->falhas = [new ErroMotorWhatsApp('O WhatsApp recusou (X).', false, 'X')];
+        $this->enviar($this->vendedora, $c)->assertOk();
+        $m = WhatsAppMensagem::query()->where('direcao', 'saida')->sole();
+
+        $this->actingAs($this->vendedora)->postJson("/painel/conversas/{$c->id}/tentar/{$m->id}")->assertOk();
+        $this->actingAs($this->vendedora)->postJson("/painel/conversas/{$c->id}/tentar/{$m->id}")->assertStatus(422);
+        $this->assertCount(1, $this->motor->enviadas);
+    }
+
+    public function test_queda_que_o_motor_refaz_sozinho_nao_vai_para_o_historico(): void
+    {
+        $this->aviso('device.disconnected', ['auto_reconnect' => true, 'reason' => 'connection_lost'])->assertOk();
+        $this->assertSame('reconectando', $this->conexao->fresh()->situacao);
+        $this->aviso('device.connected', [])->assertOk();
+        $this->assertSame('conectado', $this->conexao->fresh()->situacao);
+        $this->assertSame(0, WhatsAppOcorrencia::query()->count());
+
+        // Demorou: a conferência de cada minuto contou a falha, e a volta fica anotada.
+        $this->aviso('device.disconnected', ['auto_reconnect' => true])->assertOk();
+        $this->conexao->fresh()->update(['falhas' => 2]);
+        $this->aviso('device.connected', [])->assertOk();
+        $this->assertSame(['device.connected'], WhatsAppOcorrencia::query()->pluck('tipo')->all());
+
+        // Queda de verdade: anotada e avisada.
+        $this->aviso('device.disconnected', ['auto_reconnect' => false, 'reason' => 'connection_lost'])->assertOk();
+        $this->assertSame(2, WhatsAppOcorrencia::query()->count());
+        $this->assertSame(1, Notificacao::query()->where('usuarioId', $this->gestora->id)->count());
     }
 
     public function test_nota_interna_nunca_sai(): void

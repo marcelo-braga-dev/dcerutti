@@ -412,7 +412,7 @@ resources/js/Components/painel/numeros/ConexaoWhatsApp.tsx
 | `whatsapp_conversa` | conexaoId, contatoJid, contatoLid, telefone, nome, clienteId, responsavelId, naoLidas, esperandoDesde, resolvidaEm, ultimaRecebidaEm, ultimaMensagemEm, tipoContato, origem | Única por `conexaoId` e `contatoJid` |
 | `whatsapp_mensagem` | conversaId, externoId, direcao, tipo, texto, autorId, automatica, situacao, motivoFalha, respondeAId, chave, contexto (json), horarioEm, entregueEm, lidaEm | `externoId` único por conversa; `chave` única |
 | `whatsapp_midia` | mensagemId, caminho, tipoReal, tamanho, duracao, situacao, apagadaEm | Única por mensagem |
-| `whatsapp_ocorrencia` | conexaoId, tipo, detalhe, usuarioId, criadaEm | Só cresce |
+| `whatsapp_ocorrencia` | conexaoId, tipo, detalhe, usuarioId, criadaEm | Só cresce. Queda que o motor refaz sozinho em segundos não entra; se demorar, a conferência anota e avisa |
 
 - `contexto` liga a mensagem ao que ela levou: peça, pedido, condicional, cupom ou vitrine. É a base dos resultados da possibilidade 36.
 - Índices da tela: `whatsapp_conversa (responsavelId, esperandoDesde)`, `whatsapp_conversa (conexaoId, ultimaMensagemEm)` e `whatsapp_mensagem (conversaId, horarioEm)`.

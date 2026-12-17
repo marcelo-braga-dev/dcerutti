@@ -252,6 +252,10 @@ class Entrada
             return;
         }
         $fim = fn (?string $campo) => rescue(fn () => ! empty($p[$campo]) ? Carbon::parse((string) $p[$campo])->utc() : null, null, false);
+        // Queda que o motor refaz sozinho em segundos não vai para o histórico do número. Se demorar, a conferência de
+        // cada minuto conta as falhas, anota e avisa; aí a volta também é anotada.
+        $piscada = ($evento === 'device.disconnected' && ($p['auto_reconnect'] ?? false))
+            || ($evento === 'device.connected' && $c->situacao === 'reconectando' && $c->falhas === 0);
         match ($evento) {
             'device.connected' => $c->update(['situacao' => $c->restritoAte?->isFuture() ? 'restrito' : 'conectado', 'falhas' => 0]),
             'device.disconnected' => $c->update(['situacao' => ($p['auto_reconnect'] ?? false) ? 'reconectando' : 'desconectado']),
@@ -263,7 +267,7 @@ class Entrada
             default => null,
         };
         $detalhe = (string) ($p['reason'] ?? '');
-        if ($evento !== 'device.paired') {
+        if ($evento !== 'device.paired' && ! $piscada) {
             $c->anotar($evento, $detalhe ?: null);
         }
         $grave = match (true) {

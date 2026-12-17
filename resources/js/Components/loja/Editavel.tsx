@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
-import { PhotoCameraOutlined, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { AutoAwesomeOutlined, BrokenImageOutlined, FileUploadOutlined, LinkRounded, PhotoCameraOutlined, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material';
 import { limparLink, linkDe, linkPadrao, TEXTOS_INICIO, type CampoImagem, type CampoTexto, type ConteudoInicio, type Secao } from '@/lib/conteudo-inicio';
 import { LinkSimples } from './LinkSimples';
 import { FotoCheia } from './Vitrine';
@@ -16,14 +16,25 @@ type Edicao = {
   usarAutomatica: (campo: CampoImagem) => void;
   alternarSecao: (s: Secao) => void;
   abrirLink: (campo: string, rotulo: string) => void;
+  /** Foto arrastada para cima de um espaço de foto. */
+  soltarImagem: (campo: CampoImagem, arquivo: File) => void;
   versao: number;
   enviando: CampoImagem | null;
+  /** Espaços cuja foto salva sumiu do servidor (a loja mostra a automática no lugar). */
+  perdidas: CampoImagem[];
 };
 
 const Ctx = createContext<Edicao | null>(null);
 export const ProvedorEdicao = Ctx.Provider;
 export const useEdicao = () => useContext(Ctx);
 const AMARELO = '#ffd86b';
+/** Botão flutuante do editor: vidro claro, contorno amarelo ao passar o mouse. */
+const flutuante = {
+  height: 32, px: 1.5, borderRadius: 999, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', textTransform: 'none', color: 'marca.marrom-950',
+  bgcolor: 'rgba(255,253,249,.92)', backdropFilter: 'blur(10px)', boxShadow: '0 6px 18px -8px rgba(46,37,32,.55), 0 0 0 1px rgba(46,37,32,.08)',
+  '&:hover': { bgcolor: AMARELO, boxShadow: `0 6px 18px -8px rgba(46,37,32,.55), 0 0 0 2px ${AMARELO}` },
+  '& .MuiButton-startIcon': { mr: 0.5 }, '& .MuiSvgIcon-root': { fontSize: 17 },
+} as const;
 const parar = (ev: React.SyntheticEvent) => { ev.preventDefault(); ev.stopPropagation(); };
 
 /** Texto da página: `valor` pronto (com a cidade, o frete…); `bruto`, o que o gestor edita (com {cidade}). */
@@ -41,25 +52,66 @@ export function Texto({ campo, valor, bruto }: { campo: CampoTexto; valor: strin
       onInput={ev => e.mudarTexto(campo, ev.currentTarget.textContent ?? '')}
       onKeyDown={ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.currentTarget.blur(); } }}
       onClick={parar}
-      sx={{ display: 'inline-block', minWidth: '2ch', borderRadius: 1, cursor: 'text', mx: '-2px', px: '2px', outline: '1px dashed rgba(224,178,58,.6)', outlineOffset: 2, '&:hover': { outline: '2px dashed #e0b23a' }, '&:focus': { outline: '2px solid #e0b23a', bgcolor: 'rgba(255,216,107,.2)' } }} />
+      sx={{ display: 'inline-block', minWidth: '2ch', borderRadius: '4px', cursor: 'text', mx: '-3px', px: '3px', outline: '1px dashed rgba(224,178,58,.55)', outlineOffset: 2, transition: 'outline-color .15s, background-color .15s, box-shadow .15s',
+        '&:hover': { outline: '1.5px solid #e0b23a', bgcolor: 'rgba(255,216,107,.12)' },
+        '&:focus': { outline: '2px solid #e0b23a', bgcolor: 'rgba(255,216,107,.22)', boxShadow: '0 0 0 6px rgba(255,216,107,.25)' },
+        '&:empty::before': { content: '"Texto padrão"', opacity: 0.45 } }} />
   );
 }
 
-/** Foto de um espaço da página: a escolhida pelo gestor ou a automática. No editor, com "Trocar foto". */
+/**
+ * Foto de um espaço da página: a escolhida pelo gestor ou a automática. No editor, com "Trocar foto", "Automática",
+ * o aviso de foto perdida e a área para soltar uma foto arrastada do computador.
+ */
 export function ImagemEditavel({ campo, salva, automatica, sx, prioridade = false, sizes }: { campo: CampoImagem; salva: string | null; automatica: string | null; sx?: object; prioridade?: boolean; sizes?: string }) {
   const e = useEdicao();
+  const marca = useRef<HTMLSpanElement>(null);
+  const [arrastando, setArrastando] = useState(false);
   const escolhida = e ? e.conteudo.imagens[campo] ?? null : salva;
+  const soltar = e?.soltarImagem;
+  // Arrastar e soltar no espaço inteiro (o link em volta da foto), não só nos botões.
+  useEffect(() => {
+    const alvo = marca.current?.parentElement;
+    if (!alvo || !soltar) return;
+    const temArquivo = (ev: DragEvent) => !!ev.dataTransfer?.types.includes('Files');
+    const sobre = (ev: DragEvent) => { if (!temArquivo(ev)) return; ev.preventDefault(); ev.dataTransfer!.dropEffect = 'copy'; setArrastando(true); };
+    const sai = (ev: DragEvent) => { if (!alvo.contains(ev.relatedTarget as Node | null)) setArrastando(false); };
+    const solta = (ev: DragEvent) => {
+      if (!temArquivo(ev)) return;
+      ev.preventDefault();
+      setArrastando(false);
+      const arquivo = ev.dataTransfer?.files[0];
+      if (arquivo?.type.startsWith('image/')) soltar(campo, arquivo);
+    };
+    alvo.addEventListener('dragover', sobre);
+    alvo.addEventListener('dragleave', sai);
+    alvo.addEventListener('drop', solta);
+    return () => { alvo.removeEventListener('dragover', sobre); alvo.removeEventListener('dragleave', sai); alvo.removeEventListener('drop', solta); };
+  }, [campo, soltar]);
   const foto = <FotoCheia src={escolhida || automatica} reserva={automatica} sx={sx} className="zoom" prioridade={prioridade} sizes={sizes} />;
   if (!e) return foto;
+  const enviando = e.enviando === campo;
+  const perdida = e.perdidas.includes(campo);
   return (
     <>
       {foto}
-      <Stack data-editor-ui direction="row" spacing={0.75} onClick={parar} sx={{ position: 'absolute', left: 12, top: 12, zIndex: 10, flexWrap: 'wrap' }}>
-        <Button size="small" variant="contained" startIcon={<PhotoCameraOutlined />} onClick={() => e.trocarImagem(campo)} disabled={e.enviando === campo}
-          sx={{ borderRadius: 2.5, bgcolor: 'background.paper', color: 'marca.marrom-950', boxShadow: `0 0 0 2px ${AMARELO}`, '&:hover': { bgcolor: AMARELO } }}>
-          {e.enviando === campo ? 'Enviando…' : 'Trocar foto'}
-        </Button>
-        {escolhida && <Button size="small" variant="contained" onClick={() => e.usarAutomatica(campo)} sx={{ borderRadius: 2.5 }}>Usar foto automática</Button>}
+      <Box component="span" ref={marca} hidden />
+      {(arrastando || enviando) && (
+        <Box data-editor-ui sx={{ position: 'absolute', inset: 0, zIndex: 9, display: 'grid', placeItems: 'center', borderRadius: 'inherit', bgcolor: 'rgba(46,37,32,.55)', backdropFilter: 'blur(2px)', color: 'marca.creme', outline: arrastando ? `3px dashed ${AMARELO}` : 'none', outlineOffset: -10, pointerEvents: 'none' }}>
+          <Stack spacing={1} sx={{ alignItems: 'center', fontSize: 14, fontWeight: 600, textAlign: 'center', px: 2 }}>
+            {enviando ? <CircularProgress size={28} sx={{ color: AMARELO }} /> : <FileUploadOutlined sx={{ fontSize: 32 }} />}
+            {enviando ? 'Enviando foto…' : 'Solte para trocar a foto'}
+          </Stack>
+        </Box>
+      )}
+      <Stack data-editor-ui direction="row" useFlexGap onClick={parar} sx={{ position: 'absolute', left: 12, top: 12, right: 12, zIndex: 10, flexWrap: 'wrap', gap: 0.75 }}>
+        <Button size="small" startIcon={<PhotoCameraOutlined />} onClick={() => e.trocarImagem(campo)} disabled={enviando} sx={flutuante}>Trocar foto</Button>
+        {escolhida && <Button size="small" startIcon={<AutoAwesomeOutlined />} onClick={() => e.usarAutomatica(campo)} title="Usar a foto escolhida pela loja (das peças do catálogo)" sx={flutuante}>Automática</Button>}
+        {perdida && (
+          <Box role="status" sx={{ height: 32, px: 1.5, display: 'inline-flex', alignItems: 'center', gap: 0.5, borderRadius: 999, bgcolor: '#b8462f', color: '#fff', fontSize: 12, fontWeight: 600, boxShadow: 2 }}>
+            <BrokenImageOutlined sx={{ fontSize: 16 }} />Foto não encontrada: envie de novo
+          </Box>
+        )}
       </Stack>
     </>
   );
@@ -80,9 +132,9 @@ export function LinkEditavel({ campo, rotulo = '', href, posicao = 'fora', sx, c
   const destino = e && campo ? linkDe(e.conteudo, campo) : href;
   const editar = e && campo ? (
     <Box data-editor-ui onClick={parar} sx={{ position: 'absolute', zIndex: 20, ...POSICAO[posicao] }}>
-      <Button size="small" onClick={() => e.abrirLink(campo, rotulo)} title={destino ? `Leva para: ${destino}` : 'Sem link'}
-        sx={{ height: 28, px: 1.25, whiteSpace: 'nowrap', borderRadius: 2.5, fontSize: '0.7rem', boxShadow: `0 0 0 2px ${AMARELO}`, color: 'marca.marrom-950', bgcolor: e.conteudo.links[campo] ? AMARELO : 'background.paper', '&:hover': { bgcolor: AMARELO } }}>
-        🔗 Link
+      <Button size="small" startIcon={<LinkRounded />} onClick={() => e.abrirLink(campo, rotulo)} title={destino ? `Leva para: ${destino}` : 'Sem link'}
+        sx={{ ...flutuante, height: 28, px: 1.25, fontSize: 12, ...(e.conteudo.links[campo] ? { bgcolor: AMARELO } : {}) }}>
+        Link
       </Button>
     </Box>
   ) : null;
@@ -133,21 +185,30 @@ export function DialogoLink({ campo, rotulo, atual, destinos, aoEscolher, aoFech
   );
 }
 
-/** Seção da página. No editor, com o botão de ocultar; oculta, fica apagada (e fora do site ao salvar). */
+/** Seção da página. No editor, com nome e botão de ocultar; oculta, fica apagada (e fora do site ao salvar). */
 export function SecaoEditavel({ secao, rotulo, children }: { secao: Secao; rotulo: string; children: ReactNode }) {
   const e = useEdicao();
   if (!e) return <>{children}</>;
   const oculta = e.conteudo.ocultas.includes(secao);
   return (
-    <Box sx={{ position: 'relative', minWidth: 0, borderRadius: 5, outline: '2px dashed transparent', outlineOffset: 8, '&:hover': { outlineColor: 'rgba(224,178,58,.7)' }, '&:hover .barra-secao': { opacity: 1 } }}>
-      <Stack data-editor-ui className="barra-secao" direction="row" spacing={1} sx={{ position: 'absolute', top: -20, right: 8, zIndex: 20, alignItems: 'center', opacity: { xs: 1, lg: 0 }, transition: 'opacity .2s' }}>
-        <Box sx={{ height: 32, px: 1.5, display: 'grid', placeItems: 'center', borderRadius: 2.5, bgcolor: AMARELO, color: 'marca.marrom-950', fontSize: 12, fontWeight: 700, boxShadow: 1 }}>{rotulo}</Box>
-        <Button size="small" variant="contained" color={oculta ? 'success' : 'primary'} startIcon={oculta ? <VisibilityOutlined /> : <VisibilityOffOutlined />} onClick={() => e.alternarSecao(secao)} sx={{ borderRadius: 2.5, height: 32 }}>
+    <Box id={`secao-${secao}`} data-secao={secao} sx={{ position: 'relative', minWidth: 0, borderRadius: 5, scrollMarginTop: 24, outline: '2px dashed transparent', outlineOffset: 10, transition: 'outline-color .2s',
+      '&:hover, &:focus-within': { outlineColor: 'rgba(224,178,58,.7)' }, '&:hover .barra-secao, &:focus-within .barra-secao': { opacity: 1, transform: 'none' } }}>
+      <Stack data-editor-ui className="barra-secao" direction="row" spacing={0.75} sx={{ position: 'absolute', top: -22, right: 8, zIndex: 20, alignItems: 'center', opacity: { xs: 1, lg: oculta ? 1 : 0 }, transform: { lg: oculta ? 'none' : 'translateY(4px)' }, transition: 'opacity .2s, transform .2s' }}>
+        <Box sx={{ height: 32, px: 1.5, display: 'grid', placeItems: 'center', borderRadius: 999, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 12, fontWeight: 700, letterSpacing: '.02em', boxShadow: 2 }}>{rotulo}</Box>
+        <Button size="small" startIcon={oculta ? <VisibilityOutlined /> : <VisibilityOffOutlined />} onClick={() => e.alternarSecao(secao)}
+          sx={{ ...flutuante, ...(oculta ? { bgcolor: AMARELO } : {}) }}>
           {oculta ? 'Mostrar seção' : 'Ocultar seção'}
         </Button>
       </Stack>
-      {oculta && <Box sx={{ position: 'absolute', inset: 0, zIndex: 10, display: 'grid', placeItems: 'center', borderRadius: 5, bgcolor: 'rgba(255,253,249,.7)', pointerEvents: 'none' }}><Box sx={{ px: 2, py: 1, borderRadius: 2.5, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 14, fontWeight: 600 }}>Seção oculta no site</Box></Box>}
-      <Box sx={{ opacity: oculta ? 0.4 : 1 }}>{children}</Box>
+      {oculta && (
+        <Box sx={{ position: 'absolute', inset: -6, zIndex: 10, display: 'grid', placeItems: 'center', borderRadius: 5, pointerEvents: 'none',
+          background: 'repeating-linear-gradient(135deg, rgba(255,253,249,.72) 0 12px, rgba(239,232,223,.72) 12px 24px)' }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 2, py: 1, borderRadius: 999, bgcolor: 'marca.marrom-950', color: 'marca.creme', fontSize: 14, fontWeight: 600, boxShadow: 3 }}>
+            <VisibilityOffOutlined sx={{ fontSize: 18 }} /><span>Oculta no site</span>
+          </Stack>
+        </Box>
+      )}
+      <Box sx={{ opacity: oculta ? 0.45 : 1, filter: oculta ? 'grayscale(.6)' : 'none', transition: 'opacity .25s, filter .25s' }}>{children}</Box>
     </Box>
   );
 }

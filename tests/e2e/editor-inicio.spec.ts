@@ -1,24 +1,43 @@
 /** Editor visual da página inicial: trocar o destino de botões e cards, recusar endereço inválido e voltar ao padrão. */
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { confirmarNaTela, entrar } from './ajuda';
+
+/** "Voltar ao padrão" fica no menu Mais opções. */
+async function voltarAoPadrao(page: Page) {
+  await page.getByRole('button', { name: 'Mais opções' }).click();
+  await page.getByRole('menuitem', { name: /Voltar ao padrão/ }).click();
+  await confirmarNaTela(page);
+}
 
 test.describe('Editor da página inicial: links', () => {
   test.beforeEach(({ page }) => entrar(page, 'gestor@dcerutti.local'));
 
   test('muda botão e cards, vale na loja e volta ao padrão', async ({ page }) => {
     await page.goto('/editar/inicio');
-    const pagina = page.locator('main');
+    // A página fica numa prévia (iframe); a janela de link e a barra, fora dela.
+    const pagina = page.frameLocator('iframe[title="Prévia da página inicial"]').locator('main');
     const janela = page.getByRole('dialog');
-    const abrir = (seletor: string, texto: string) => pagina.locator(seletor, { hasText: texto }).getByRole('button', { name: '🔗 Link' });
+    const abrir = (seletor: string, texto: string) => pagina.locator(seletor, { hasText: texto }).getByRole('button', { name: 'Link', exact: true });
 
     // Parte do padrão, mesmo que uma execução anterior tenha parado no meio.
-    await page.getByRole('button', { name: 'Voltar ao padrão' }).click();
-    await confirmarNaTela(page);
+    await voltarAoPadrao(page);
     const salvar = page.getByRole('button', { name: 'Salvar' });
     if (await salvar.isEnabled()) {
       await salvar.click();
       await expect(page.getByText('Página salva')).toBeVisible();
     }
+
+    // Ocultar uma seção pelo painel; desfazer e refazer.
+    await expect(page.getByText('Tudo salvo')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Mostrar Fale com a gente' }).uncheck();
+    await expect(page.getByText('1 alteração não salva')).toBeVisible();
+    await expect(pagina.getByText('Oculta no site')).toBeVisible();
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    await expect(page.getByText('Tudo salvo')).toBeVisible();
+    await page.keyboard.press('Control+Shift+Z');
+    await expect(page.getByText('1 alteração não salva')).toBeVisible();
+    await page.getByRole('button', { name: 'Desfazer' }).click();
 
     // Endereço perigoso não passa; endereço válido é aceito.
     await abrir('a', 'Ver novidades').click();
@@ -57,8 +76,7 @@ test.describe('Editor da página inicial: links', () => {
 
     // Voltar ao padrão: a vantagem da loja deixa de ser link.
     await page.goto('/editar/inicio');
-    await page.getByRole('button', { name: 'Voltar ao padrão' }).click();
-    await confirmarNaTela(page);
+    await voltarAoPadrao(page);
     await page.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByText('Página salva')).toBeVisible();
     await page.goto('/');

@@ -5,17 +5,21 @@ use App\Models\ImportacaoEstoque as RegistroImportacao;
 use App\Models\Variante;
 use App\Services\Arquivos;
 use App\Services\Config;
+use App\Services\FotosDasMarcas;
 use App\Services\FotosPorReferencia;
 use App\Services\Importacao\ArquivosDaImportacao;
 use App\Services\Importacao\Importacoes;
 use App\Services\Manutencao;
 use App\Services\Pagamentos\Cobrancas;
 use App\Services\Pagamentos\Modo;
+use App\Services\PendenciasDeFotos;
 use App\Services\Promocoes;
 use App\Services\WhatsApp\Conexoes;
+use App\Support\EscritorXlsx;
 use App\Support\OpcoesImportacao;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 
@@ -201,3 +205,53 @@ Artisan::command('fotos:variantes', function (Arquivos $arquivos) {
     $this->newLine();
     $this->info($n ? "{$n} fotos ganharam os tamanhos menores (400 e 800 px)." : 'Todas as fotos já têm os tamanhos menores.');
 })->purpose('Gera as versões de 400 e 800 px das fotos de produto que ainda não têm (docs/31, L3)');
+
+/** Fotos dos produtos sem foto, das lojas on-line das marcas (docs/25). Sem --confirmar, só mostra e gera o relatório. */
+Artisan::command('fotos:buscar {--aproximadas : Também a foto do mesmo modelo em outra cor (para conferir)} {--confirmar : Baixa e grava}', function (FotosDasMarcas $fotos) {
+    $aproximadas = (bool) $this->option('aproximadas');
+    $this->line('Procurando nas lojas das marcas...');
+    $barra = $this->output->createProgressBar();
+    $plano = $fotos->planejar(null, $aproximadas, fn () => $barra->advance());
+    $barra->finish();
+    $this->newLine();
+    $exatas = array_filter($plano['achados'], fn ($a) => $a['exata']);
+    $this->info(count($exatas).' produtos com a foto da mesma peça, '.(count($plano['achados']) - count($exatas)).' com foto de outra cor, '.count($plano['faltam']).' sem foto em lugar nenhum.');
+
+    $titulo = fn ($p) => [$p->referencia, $p->nome, (string) $p->marca?->nome, (string) $p->cor];
+    $achadas = array_map(fn ($a) => [...$titulo($a['produto']), $a['exata'] ? 'Sim' : 'Conferir', $a['como'], $a['fonte'], $a['nome'], (string) $a['link'], count($a['urls'])], $plano['achados']);
+    $faltam = array_map(fn ($p) => [...$titulo($p), (string) $p->fornecedor, FotosDasMarcas::temLoja($p->marca?->nome) ? 'Não está na loja da marca' : 'Marca sem loja para buscar'], $plano['faltam']);
+    $relatorio = storage_path('app/private/fotos-das-marcas/'.now()->format('Y-m-d-His').'.xlsx');
+    File::ensureDirectoryExists(dirname($relatorio));
+    File::move(EscritorXlsx::gerar([
+        ['nome' => 'Achadas', 'linhas' => [['Referência', 'Produto', 'Marca', 'Cor', 'Mesma cor', 'Como', 'Fonte', 'Na fonte', 'Link', 'Fotos'], ...$achadas], 'larguras' => [18, 45, 16, 14, 10, 20, 26, 50, 60, 6], 'filtro' => true],
+        ['nome' => 'Sem foto', 'linhas' => [['Referência', 'Produto', 'Marca', 'Cor', 'Fornecedor', 'Motivo'], ...$faltam], 'larguras' => [18, 45, 16, 14, 40, 28], 'filtro' => true],
+    ]), $relatorio);
+    $this->line("Relatório: {$relatorio}");
+    if (! $this->option('confirmar')) {
+        $this->comment('Nada foi gravado. Rode de novo com --confirmar para baixar as fotos.');
+
+        return 0;
+    }
+    $barra = $this->output->createProgressBar(count($plano['achados']));
+    $r = $fotos->aplicar($plano['achados'], fn () => $barra->advance());
+    $barra->finish();
+    $this->newLine();
+    foreach ($r['erros'] as $e) {
+        $this->warn($e);
+    }
+    $this->info("{$r['fotos']} fotos em {$r['produtos']} produtos.");
+
+    return 0;
+})->purpose('Busca nas lojas das marcas as fotos dos produtos sem foto');
+
+/** Semanal: o que entrou na loja da marca depois (só a foto da mesma peça; as de outra cor ficam para o gestor decidir). */
+Schedule::command('fotos:buscar --confirmar')->weeklyOn(1, '04:30')->withoutOverlapping(120);
+
+Artisan::command('fotos:pendencias {pasta? : Onde gravar (padrão: storage/app/private/fotos-pendentes/<data>)}', function (PendenciasDeFotos $pendencias) {
+    $grupos = $pendencias->porFornecedor();
+    foreach ($grupos as $fornecedor => $linhas) {
+        $this->line(str_pad((string) count($linhas), 5, ' ', STR_PAD_LEFT)."  {$fornecedor}");
+    }
+    $pasta = $pendencias->gravar($this->argument('pasta') ?: null);
+    $this->info(array_sum(array_map(count(...), $grupos)).' produtos sem foto, numa planilha por fornecedor em '.$pasta);
+})->purpose('Planilhas por fornecedor com os produtos sem foto, para pedir as fotos');

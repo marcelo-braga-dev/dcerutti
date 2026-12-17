@@ -3,6 +3,7 @@
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -14,5 +15,7 @@ abstract class TestCase extends BaseTestCase
         // Nenhum teste toca o armazenamento real (fotos enviadas): a limpeza de fotos da página inicial já apagou as do
         // servidor assim. Quem precisa de uma pasta própria troca de novo no seu setUp.
         config(['services.arquivos.dir' => storage_path('framework/testing/armazenamento-'.getmypid())]);
+        // Nenhum teste chama a internet (as lojas das marcas, por exemplo): quem precisa usa Http::fake.
+        Http::preventStrayRequests();
     }
 }

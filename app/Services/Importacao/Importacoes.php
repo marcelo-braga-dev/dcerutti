@@ -4,6 +4,7 @@ namespace App\Services\Importacao;
 
 use App\Enums\ModoImportacao;
 use App\Enums\SituacaoImportacao;
+use App\Jobs\BuscarFotosDasMarcas;
 use App\Models\ImportacaoEstoque as Registro;
 use App\Support\Datas;
 use App\Support\OpcoesImportacao;
@@ -117,6 +118,11 @@ class Importacoes
                 $registro->refresh()->update(['situacao' => SituacaoImportacao::Falhou, 'erro' => self::FALHOU]);
 
                 return ['erro' => self::FALHOU];
+            }
+
+            // Produto novo entra sem foto: a fila busca as da loja da marca (docs/25).
+            if (($r['resumo']['contagens']['produtosNovos'] ?? 0) > 0) {
+                rescue(fn () => BuscarFotosDasMarcas::dispatch());
             }
 
             return ['registro' => $registro, 'resumo' => $r['resumo'], 'plano' => $r['plano']];

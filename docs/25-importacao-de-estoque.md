@@ -117,6 +117,22 @@ Os produtos novos entram **sem foto**. Na vitrine, os sem foto vão para o fim e
 - Produto que já tem foto não muda. `--fora=REF,ARQUIVO` deixa de fora o que falta conferir.
 - As fotos são convertidas para `armazenamento/produtos/<REF>/`, e os originais passam para `storage/app/private/fotos-originais/<REF>/`. O que não sobe continua na pasta.
 
+### Fotos das marcas
+
+`php artisan fotos:buscar` procura as fotos dos produtos sem foto nas lojas on-line das marcas, e `--confirmar` baixa. Produto que já tem foto não muda. Cada rodada gera um relatório em `storage/app/private/fotos-das-marcas/` (abas Achadas e Sem foto).
+
+| Marca | Loja | Como acha |
+|---|---|---|
+| Hering, Hering Sports, Intimates e Calçados | hering.com.br e o outlet (VTEX) | EAN do tamanho; depois a referência inteira; depois o modelo (4 primeiros caracteres) com a mesma cor e o mesmo tipo de peça |
+| Oh, Boy! · Elian | ohboy.com.br · elian.com.br (VTEX) | EAN; depois o modelo com a mesma cor |
+| Acostamento | acostamento.com.br (Shopify) | a referência de 9 dígitos nos tags do produto, com a mesma cor |
+
+- **Exata** é a foto da mesma peça na mesma cor. **Aproximada** (`--aproximadas`) é a do mesmo modelo em outra cor, na loja da marca ou num produto do site que já tem foto (mesma referência sem a cor no fim). A aproximada sai no relatório como "Conferir" e no histórico do produto como "outra cor, conferir".
+- A busca roda sozinha (só as exatas): na fila, depois de cada importação com produtos novos, e toda segunda às 4h30.
+- Lee (leebrasil.com.br recusa acesso automático), John John (só a coleção atual no ar), Trifil (os códigos da distribuidora não são os da loja) e as marcas sem loja on-line ficam para o fornecedor ou para a foto na loja.
+
+`php artisan fotos:pendencias` grava em `storage/app/private/fotos-pendentes/<data>/` uma planilha por fornecedor com os produtos ainda sem foto (referência, cor, tamanhos, códigos de barras, estoque), com uma aba explicando como mandar as fotos. O que o fornecedor devolver, uma pasta por referência, entra com `fotos:importar`.
+
 ## Fornecedores e marcas
 
 Na prévia, a tabela **Fornecedores e marcas** mostra cada fornecedor da planilha com a marca que ele terá no site e a opção de ignorá-lo. Fornecedor novo vem com uma sugestão: marcas conhecidas (Cia. Hering → Hering, Veste → John John, D Cerutti → D'Cerutti, Pasquini e Randall → Acostamento) ou o nome fantasia (sem LTDA, EIRELI…). Ao importar, as regras ficam salvas (configuração `fornecedores`) e valem para as próximas planilhas e para a linha de comando. Mudar a marca de um fornecedor muda também os produtos dele que já estão no site, menos as linhas da marca (Hering Sports, Hering Intimates).

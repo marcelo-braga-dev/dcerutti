@@ -366,6 +366,11 @@ class Arquivos
             $alvo = self::caminhoDaUrl($url);
             if ($alvo && is_file($alvo) && @unlink($alvo)) {
                 $removidos++;
+                if (str_ends_with($alvo, '.webp')) {
+                    foreach (self::VARIANTES as $largura) {
+                        @unlink(substr($alvo, 0, -5)."-{$largura}.webp");
+                    }
+                }
                 @rmdir(dirname($alvo)); // só sai se estiver vazia
             }
         }

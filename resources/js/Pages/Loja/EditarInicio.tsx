@@ -49,7 +49,12 @@ function contarMudancas(a: ConteudoInicio, b: ConteudoInicio): number {
  * ela, mostrar ou ocultar), as fotos do banner e os códigos de texto; no centro, a página como na loja, num iframe na
  * largura escolhida. Os links não navegam durante a edição.
  */
-export default function EditarInicio({ dados, conteudo: inicial, destinos, fotosPerdidas = [] }: Props) {
+export default function EditarInicio(props: Props) {
+  // O tema vem antes do editor: ele usa os pontos de quebra do tema (useMediaQuery).
+  return <ComTema area="loja"><Editor {...props} /></ComTema>;
+}
+
+function Editor({ dados, conteudo: inicial, destinos, fotosPerdidas = [] }: Props) {
   const [salvo, setSalvo] = useState(inicial);
   const [hist, setHist] = useState<Historico>({ passado: [], presente: inicial, futuro: [] });
   const conteudo = hist.presente;
@@ -205,7 +210,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos, fotos
   );
 
   return (
-    <ComTema area="loja">
+    <>
       <Head title="Editar página inicial" />
       <ProvedorEdicao value={edicao}>
         <Box sx={{ height: '100dvh', display: 'flex', flexDirection: 'column', bgcolor: '#ebe5dd', overflow: 'hidden' }}>
@@ -299,7 +304,7 @@ export default function EditarInicio({ dados, conteudo: inicial, destinos, fotos
           <Alert role={aviso?.ok ? 'status' : 'alert'} severity={aviso?.ok ? 'success' : 'error'} variant="filled" onClose={() => setAviso(null)} sx={{ borderRadius: 999, px: 2.5, boxShadow: 6, alignItems: 'center' }}>{aviso?.texto}</Alert>
         </Snackbar>
       </ProvedorEdicao>
-    </ComTema>
+    </>
   );
 }
 

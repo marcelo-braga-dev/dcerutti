@@ -28,7 +28,20 @@ class InicioController extends Controller
 
     public function editar(PaginaInicial $pagina, Config $config): Response
     {
-        return Inertia::render('Loja/EditarInicio', ['dados' => $pagina->dados(), 'conteudo' => $config->get('inicio'), 'destinos' => $pagina->destinos()]);
+        $conteudo = $config->get('inicio');
+
+        return Inertia::render('Loja/EditarInicio', ['dados' => $pagina->dados(), 'conteudo' => $conteudo, 'destinos' => $pagina->destinos(), 'fotosPerdidas' => $this->fotosPerdidas($conteudo['imagens'] ?? [])]);
+    }
+
+    /**
+     * Espaços cuja foto salva não está mais no disco (a loja mostra a automática no lugar): o editor avisa o gestor.
+     *
+     * @param  array<string, string>  $imagens
+     * @return list<string>
+     */
+    private function fotosPerdidas(array $imagens): array
+    {
+        return array_keys(array_filter($imagens, fn (string $url) => ! is_file((string) Arquivos::caminhoDaUrl($url))));
     }
 
     /** Grava o conteúdo (só o gestor) e apaga as fotos da página inicial que deixaram de ser usadas. */

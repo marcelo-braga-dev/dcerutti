@@ -11,5 +11,8 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         // Os testes não dependem do build do front (o CI roda o PHPUnit antes do npm run build).
         $this->withoutVite();
+        // Nenhum teste toca o armazenamento real (fotos enviadas): a limpeza de fotos da página inicial já apagou as do
+        // servidor assim. Quem precisa de uma pasta própria troca de novo no seu setUp.
+        config(['services.arquivos.dir' => storage_path('framework/testing/armazenamento-'.getmypid())]);
     }
 }

@@ -20,6 +20,7 @@ use App\Models\Verification;
 use App\Services\Catalogo;
 use App\Services\Config;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Inertia\Testing\AssertableInertia;
 use Tests\Concerns\MundoDeTeste;
@@ -337,5 +338,29 @@ class LojaTest extends TestCase
         $this->actingAs($this->gestora)->put('/editar/inicio', [...$conteudo, 'links' => ['banner.botao1' => '//fora.com']])->assertSessionHasErrors(['erro' => 'Link inválido.']);
         $this->actingAs($this->gestora)->put('/editar/inicio', [...$conteudo, 'imagens' => ['banner.feminino' => '/arquivos/produtos/x.webp']])->assertSessionHasErrors(['erro' => 'Foto inválida.']);
         $this->actingAs($this->conta)->get('/')->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/Inicio')->where('conteudo.textos', ['banner.titulo' => 'Nova coleção']));
+    }
+
+    public function test_salvar_a_pagina_inicial_apaga_so_as_fotos_antigas_fora_de_uso(): void
+    {
+        $pasta = config('services.arquivos.dir').'/paginas';
+        $this->assertStringNotContainsString(base_path('armazenamento'), $pasta);
+        File::ensureDirectoryExists($pasta);
+        foreach (['inicio-em-uso.webp', 'inicio-sobra.webp', 'inicio-recente.webp', 'outra-pagina.webp'] as $nome) {
+            File::put("{$pasta}/{$nome}", 'x');
+            touch("{$pasta}/{$nome}", $nome === 'inicio-recente.webp' ? time() : time() - 2 * 86400);
+        }
+
+        $this->actingAs($this->gestora)->put('/editar/inicio', ['textos' => [], 'imagens' => ['banner.feminino' => '/arquivos/paginas/inicio-em-uso.webp'], 'links' => [], 'ocultas' => []])->assertSessionHasNoErrors();
+
+        $this->assertFileExists("{$pasta}/inicio-em-uso.webp");
+        $this->assertFileExists("{$pasta}/inicio-recente.webp");
+        $this->assertFileExists("{$pasta}/outra-pagina.webp");
+        $this->assertFileDoesNotExist("{$pasta}/inicio-sobra.webp");
+
+        // Foto salva que sumiu do disco: o editor avisa.
+        Configuracao::query()->where('chave', 'inicio')->update(['valor' => json_encode(['textos' => [], 'imagens' => ['banner.feminino' => '/arquivos/paginas/inicio-em-uso.webp', 'banner.masculino' => '/arquivos/paginas/inicio-sumiu.webp'], 'links' => [], 'ocultas' => []])]);
+        app()->forgetInstance(Config::class);
+        $this->actingAs($this->gestora)->get('/editar/inicio')->assertInertia(fn (AssertableInertia $p) => $p->where('fotosPerdidas', ['banner.masculino']));
+        File::deleteDirectory(dirname($pasta));
     }
 }

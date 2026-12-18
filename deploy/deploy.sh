@@ -11,7 +11,7 @@ NODE_OPTIONS=--max-old-space-size=1536 npm run build
 php artisan down --retry=15 || true
 php artisan migrate --force
 php artisan optimize        # config, rotas, views e eventos em cache
-# Fotos servidas pelo nginx direto do disco (deploy/nginx.conf): public/arquivos -> storage/app/public (config/filesystems.php).
+# Fotos servidas pelo nginx direto do disco (deploy/nginx.conf): public/storage -> storage/app/public (config/filesystems.php).
 php artisan storage:link --force
 php artisan fotos:variantes # tamanhos de 400 e 800 px das fotos novas (rápido quando já existem)
 php artisan up

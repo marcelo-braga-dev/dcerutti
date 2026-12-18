@@ -123,7 +123,7 @@ test('gestor envia vídeo do produto (com capa) e ele toca na página da peça (
   await page.locator('input[type=file][accept^="video/"]').setInputFiles({ name: 'teste.webm', mimeType: 'video/webm', buffer: Buffer.from(bytes) });
   await expect(page.getByText('Vídeos enviados. Salve o produto para gravar.')).toBeVisible();
   const novo = (await videos()).at(-1)!;
-  expect(novo.url).toMatch(new RegExp(`^/arquivos/produtos/${referencia}/[\\w-]+\\.webm$`));
+  expect(novo.url).toMatch(new RegExp(`^/storage/produtos/${referencia}/[\\w-]+\\.webm$`));
   expect(novo.capa, 'capa tirada de um quadro do vídeo').toMatch(/\.webp$/);
   await page.getByRole('button', { name: 'Salvar produto' }).click();
   await expect(page.getByText('Produto salvo.')).toBeVisible();

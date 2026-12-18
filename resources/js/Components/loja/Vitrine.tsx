@@ -21,11 +21,11 @@ const linkSemEstilo = { color: 'inherit', textDecoration: 'none' } as const;
 
 /** Foto 3:4 que cobre o espaço; sem foto, o fundo bege com "Sem foto". */
 /**
- * Tamanhos menores da foto de produto (docs/31, L3): /arquivos/produtos/X/nome.webp também existe em -400 e -800
+ * Tamanhos menores da foto de produto (docs/31, L3): /storage/produtos/X/nome.webp também existe em -400 e -800
  * (o servidor entrega a original quando o tamanho ainda não foi gerado). Fotos de fora ficam sem srcset.
  */
 export function srcSetDe(src: string | null | undefined): string | undefined {
-  if (!src || !/^\/arquivos\/produtos\/.+\.webp$/.test(src) || /-\d{3,4}\.webp$/.test(src)) return undefined;
+  if (!src || !/^\/storage\/produtos\/.+\.webp$/.test(src) || /-\d{3,4}\.webp$/.test(src)) return undefined;
   const base = src.slice(0, -5);
   return `${base}-400.webp 400w, ${base}-800.webp 800w, ${src} 1600w`;
 }

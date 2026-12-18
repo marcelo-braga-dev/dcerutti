@@ -18,7 +18,7 @@ export const MESES_RETENCAO = 12;
 
 /** Caminho da loja que vale registrar: interno, sem painel, API ou arquivos. */
 export function caminhoValido(c: unknown): c is string {
-  return typeof c === 'string' && c.length <= 300 && c.startsWith('/') && !c.startsWith('//') && !/^\/(painel|api|arquivos|_next)(\/|$|\?)/.test(c);
+  return typeof c === 'string' && c.length <= 300 && c.startsWith('/') && !c.startsWith('//') && !/^\/(painel|api|storage|_next)(\/|$|\?)/.test(c);
 }
 
 /** Filtros do catálogo que a cliente escolheu (sem ordem e página), no formato guardado em `dados.filtros`. */

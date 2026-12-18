@@ -318,7 +318,7 @@ class LojaTest extends TestCase
         $pecas = [];
         foreach (range(1, 5) as $i) {
             $pecas[$i] = $this->produtoDeTeste(['M' => 30]);
-            ProdutoImagem::query()->create(['produtoId' => $pecas[$i]['produto']->id, 'url' => "/arquivos/produtos/T/{$i}.webp", 'ordem' => 0]);
+            ProdutoImagem::query()->create(['produtoId' => $pecas[$i]['produto']->id, 'url' => "/storage/produtos/T/{$i}.webp", 'ordem' => 0]);
         }
         app(Catalogo::class)->invalidar();
         $pedir = fn (int $i, int $quantidade) => $this->criarPedido([['varianteId' => $pecas[$i]['v']['M'], 'quantidade' => $quantidade]]);
@@ -344,7 +344,7 @@ class LojaTest extends TestCase
         $salvo = Configuracao::query()->where('chave', 'inicio')->value('valor');
         $this->assertEquals(['textos' => ['banner.titulo' => 'Nova coleção'], 'imagens' => [], 'links' => ['banner.botao1' => '/catalogo?promo=1'], 'ocultas' => ['marcas']], $salvo);
         $this->actingAs($this->gestora)->put('/editar/inicio', [...$conteudo, 'links' => ['banner.botao1' => '//fora.com']])->assertSessionHasErrors(['erro' => 'Link inválido.']);
-        $this->actingAs($this->gestora)->put('/editar/inicio', [...$conteudo, 'imagens' => ['banner.feminino' => '/arquivos/produtos/x.webp']])->assertSessionHasErrors(['erro' => 'Foto inválida.']);
+        $this->actingAs($this->gestora)->put('/editar/inicio', [...$conteudo, 'imagens' => ['banner.feminino' => '/storage/produtos/x.webp']])->assertSessionHasErrors(['erro' => 'Foto inválida.']);
         $this->actingAs($this->conta)->get('/')->assertInertia(fn (AssertableInertia $p) => $p->component('Loja/Inicio')->where('conteudo.textos', ['banner.titulo' => 'Nova coleção']));
     }
 
@@ -358,7 +358,7 @@ class LojaTest extends TestCase
             touch("{$pasta}/{$nome}", $nome === 'inicio-recente.webp' ? time() : time() - 2 * 86400);
         }
 
-        $this->actingAs($this->gestora)->put('/editar/inicio', ['textos' => [], 'imagens' => ['banner.feminino' => '/arquivos/paginas/inicio-em-uso.webp'], 'links' => [], 'ocultas' => []])->assertSessionHasNoErrors();
+        $this->actingAs($this->gestora)->put('/editar/inicio', ['textos' => [], 'imagens' => ['banner.feminino' => '/storage/paginas/inicio-em-uso.webp'], 'links' => [], 'ocultas' => []])->assertSessionHasNoErrors();
 
         $this->assertFileExists("{$pasta}/inicio-em-uso.webp");
         $this->assertFileExists("{$pasta}/inicio-recente.webp");
@@ -366,7 +366,7 @@ class LojaTest extends TestCase
         $this->assertFileDoesNotExist("{$pasta}/inicio-sobra.webp");
 
         // Foto salva que sumiu do disco: o editor avisa.
-        Configuracao::query()->where('chave', 'inicio')->update(['valor' => json_encode(['textos' => [], 'imagens' => ['banner.feminino' => '/arquivos/paginas/inicio-em-uso.webp', 'banner.masculino' => '/arquivos/paginas/inicio-sumiu.webp'], 'links' => [], 'ocultas' => []])]);
+        Configuracao::query()->where('chave', 'inicio')->update(['valor' => json_encode(['textos' => [], 'imagens' => ['banner.feminino' => '/storage/paginas/inicio-em-uso.webp', 'banner.masculino' => '/storage/paginas/inicio-sumiu.webp'], 'links' => [], 'ocultas' => []])]);
         app()->forgetInstance(Config::class);
         $this->actingAs($this->gestora)->get('/editar/inicio')->assertInertia(fn (AssertableInertia $p) => $p->where('fotosPerdidas', ['banner.masculino']));
         File::deleteDirectory(dirname($pasta));

@@ -1,6 +1,6 @@
 # Projeto
 
-O sistema é o app **Laravel 13 + Inertia 3 + React 19 + MUI**, na raiz do repositório (estrutura padrão do Laravel). A versão antiga em Next.js foi removida em 30/11/2026, e o app saiu da pasta `laravel/` para a raiz no mesmo dia; o histórico de ambos fica no git. Além do app, a raiz guarda a documentação (`docs/`), o CI (`.github/`), os arquivos do servidor (`deploy/`) e, fora do git, `backup/`. Fotos e vídeos enviados ficam no disco `public` do Laravel (`storage/app/public`, fora do git), servidos em `/arquivos/...` pelo link `public/arquivos` (`php artisan storage:link`, que o deploy roda).
+O sistema é o app **Laravel 13 + Inertia 3 + React 19 + MUI**, na raiz do repositório (estrutura padrão do Laravel). A versão antiga em Next.js foi removida em 30/11/2026, e o app saiu da pasta `laravel/` para a raiz no mesmo dia; o histórico de ambos fica no git. Além do app, a raiz guarda a documentação (`docs/`), o CI (`.github/`), os arquivos do servidor (`deploy/`) e, fora do git, `backup/`. Fotos e vídeos enviados ficam no disco `public` do Laravel (`storage/app/public`, fora do git), servidos em `/storage/...` pelo link `public/storage` (`php artisan storage:link`, que o deploy roda).
 
 # Desenvolvimento
 

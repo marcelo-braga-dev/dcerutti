@@ -64,11 +64,11 @@ class PainelPedidosTest extends TestCase
         ['produto' => $prod, 'v' => $v] = $this->produtoDeTeste(['M' => 5]);
         $p = $this->criarPedido([['varianteId' => $v['M'], 'quantidade' => 1]]);
         PedidoItem::query()->where('pedidoId', $p['id'])->update(['imagem' => null]);
-        ProdutoImagem::query()->create(['produtoId' => $prod->id, 'url' => '/arquivos/produtos/T/segunda.webp', 'ordem' => 1]);
-        ProdutoImagem::query()->create(['produtoId' => $prod->id, 'url' => '/arquivos/produtos/T/capa.webp', 'ordem' => 0]);
+        ProdutoImagem::query()->create(['produtoId' => $prod->id, 'url' => '/storage/produtos/T/segunda.webp', 'ordem' => 1]);
+        ProdutoImagem::query()->create(['produtoId' => $prod->id, 'url' => '/storage/produtos/T/capa.webp', 'ordem' => 0]);
 
-        $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos.0.itens.0.imagem', '/arquivos/produtos/T/capa.webp'));
-        $this->actingAs($this->vendedora)->get("/painel/pedidos/{$p['id']}")->assertInertia(fn (AssertableInertia $x) => $x->where('pedido.itens.0.imagem', '/arquivos/produtos/T/capa.webp'));
+        $this->actingAs($this->vendedora)->get('/painel/pedidos/quadro')->assertInertia(fn (AssertableInertia $x) => $x->where('pedidos.0.itens.0.imagem', '/storage/produtos/T/capa.webp'));
+        $this->actingAs($this->vendedora)->get("/painel/pedidos/{$p['id']}")->assertInertia(fn (AssertableInertia $x) => $x->where('pedido.itens.0.imagem', '/storage/produtos/T/capa.webp'));
         $this->assertNull(PedidoItem::query()->where('pedidoId', $p['id'])->value('imagem'));
     }
 

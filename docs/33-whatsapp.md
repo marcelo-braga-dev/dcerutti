@@ -535,7 +535,7 @@ Nenhum teste automático toca no WhatsApp real: o ambiente usa o `MotorFalso`, e
 Dois problemas do servidor, encontrados em 13/12/2026, foram **resolvidos em 14/12/2026**:
 
 1. **Backup parado desde 30/11.** O script voltou (`deploy/backup-mysql.sh`), agora com as conversas e os arquivos enviados, e a restauração foi testada num banco à parte. Falta uma cópia fora do servidor.
-2. **Planilhas de estoque baixáveis sem login.** Foram para a pasta privada, e o nginx só entrega foto e vídeo em `/arquivos/`.
+2. **Planilhas de estoque baixáveis sem login.** Foram para a pasta privada, e o nginx só entrega foto e vídeo em `/storage/`.
 
 Clientes reais também dependem da virada para produção ([19](19-lancamento.md)): o banco deste servidor é de teste.
 

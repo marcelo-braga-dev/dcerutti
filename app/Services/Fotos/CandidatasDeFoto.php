@@ -38,7 +38,7 @@ class CandidatasDeFoto
     public function __construct(private Arquivos $arquivos, private Catalogo $catalogo) {}
 
     /**
-     * Baixa a foto (ou lê, se for uma foto do site em /arquivos) e guarda como sugestão. null se não serve ou já existe.
+     * Baixa a foto (ou lê, se for uma foto do site em /storage) e guarda como sugestão. null se não serve ou já existe.
      *
      * @param  array{origem: OrigemFoto, fonte: string, motivo: string, confianca: int, titulo?: ?string, link?: ?string}  $dados
      */

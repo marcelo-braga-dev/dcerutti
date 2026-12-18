@@ -32,7 +32,7 @@ A sacola e a geração da imagem do pedido rodam no navegador. O WhatsApp é abe
 | Validação | `zod` 4 | Nas Server Actions |
 | Formulários | `useActionState` do React + componentes próprios (`Formulario`, `Campo`) | Sem biblioteca: erros por campo e valores preservados vêm da própria action |
 | Interface | `tailwindcss` 4 + componentes próprios em `src/components/ui` | Tokens da marca em `src/app/globals.css` ([Identidade visual](11-identidade-visual.md)) |
-| Imagens e vídeos | `next/image` + `sharp`; `<video>` nativo | Arquivos em `armazenamento/`, servidos por `/arquivos/...` (D-13, D-29) |
+| Imagens e vídeos | `next/image` + `sharp`; `<video>` nativo | Arquivos em `storage/app/public`, servidos por `/storage/...` (D-13, D-29) |
 | Datas | `Intl` nativo | Fuso America/Sao_Paulo em `src/lib/datas.ts` |
 | E-mail | `nodemailer` | `SMTP_URL`; sem ele, a mensagem vai para o log (`src/server/email.ts`) |
 | Testes | `vitest` (unidade e integração contra MariaDB), `@playwright/test` (ponta a ponta) | Ver [Testes](14-testes.md) |
@@ -170,15 +170,15 @@ export async function confirmar(pedidoId: string, situacoes: ...) {
 
 ## Imagens e vídeos
 
-- Fotos ficam no próprio servidor, no disco `public` do Laravel (`storage/app/public`), fora do Git; `public/arquivos` é o link para ela (`php artisan storage:link`, configurado em `config/filesystems.php`). Decisão D-13.
-- Caminho: `storage/app/public/produtos/<REFERENCIA>/<id>.webp`; URL pública `/arquivos/produtos/<REFERENCIA>/<id>.webp`, servida por `src/app/arquivos/[...caminho]/route.ts` com cache permanente (nomes nunca se repetem).
+- Fotos ficam no próprio servidor, no disco `public` do Laravel (`storage/app/public`), fora do Git; `public/storage` é o link para ela (`php artisan storage:link`, configurado em `config/filesystems.php`). Decisão D-13.
+- Caminho: `storage/app/public/produtos/<REFERENCIA>/<id>.webp`; URL pública `/storage/produtos/<REFERENCIA>/<id>.webp`, servida por `src/app/arquivos/[...caminho]/route.ts` com cache permanente (nomes nunca se repetem).
 - Upload: o painel envia a foto para `/api/upload` (só gestor). O servidor confere pelo conteúdo que é imagem, gira conforme o EXIF, reduz para no máximo 1600 px e grava em WebP (`src/server/arquivos.ts`). Limite: 8 MB no app, 10 MB no Nginx.
 - Vídeos (D-29): até 5 por produto, na tabela `produto_video` (url, capa, ordem), separada das fotos para a capa do produto, os cards e o pedido continuarem sendo foto. O painel (`components/painel/videos-produto.tsx`) envia o arquivo como corpo da requisição para `POST /api/upload/video?referencia=<REF>` (só gestor), com barra de progresso. `salvarVideoProduto` grava em partes direto no disco (nunca junta o vídeo na memória), corta em 100 MB e confere o formato pelo conteúdo: MP4/MOV (caixa `ftyp`, codec H.264, AV1 ou VP9 dentro do `moov`) ou WebM. Não há conversão (o servidor não tem ffmpeg): HEVC, padrão do iPhone, é recusado porque não toca em Android nem no Windows. MOV é gravado como `.mp4` (mesmo contêiner).
 - Capa do vídeo: o navegador do gestor tira um quadro (perto de 1 s) num `<canvas>` e envia como foto por `/api/upload`, que converte para WebP. Sem capa (navegador que não abre o vídeo), a loja mostra o primeiro quadro do próprio vídeo (`#t=0.1`).
-- `/arquivos` responde a pedidos por faixa (`Range`, status 206; `lerFaixa` em `server/arquivos.ts`): o navegador baixa o vídeo aos poucos e o Safari do iPhone não toca sem isso. A CSP tem `media-src 'self' blob:` (o `blob:` é para a capa no painel).
+- `/storage` responde a pedidos por faixa (`Range`, status 206; `lerFaixa` em `server/arquivos.ts`): o navegador baixa o vídeo aos poucos e o Safari do iPhone não toca sem isso. A CSP tem `media-src 'self' blob:` (o `blob:` é para a capa no painel).
 - Na loja, `components/loja/galeria.tsx` monta a lista primeira foto → vídeos → demais fotos. O vídeo toca sozinho, sem som e em repetição, só enquanto está na tela (miniatura escolhida no computador, posição do trilho no celular, tela cheia), com os controles nativos para som e tela cheia.
 - Nginx: o limite geral é 10 MB; `location = /api/upload/video` libera 110 MB com `proxy_request_buffering off` (`deploy/nginx.conf`).
-- `next/image` otimiza só `/arquivos/**`, `/ambiente/**` e o logo (`localPatterns`, sem query string).
+- `next/image` otimiza só `/storage/**`, `/ambiente/**` e o logo (`localPatterns`, sem query string).
 - Fotos antigas da Hering/Dafiti: `npm run fotos:migrar` baixa todas para o servidor e atualiza produtos e pedidos (`--remover-quebradas` apaga as que não existem mais). Relatório em `storage/app/private/migracao-fotos/` (em `storage/app/public` só ficam foto e vídeo: é a pasta que a web entrega).
 - Ambiente de teste: `npm run fotos:reduzir-teste -- --confirmar` troca as fotos por um conjunto pequeno e repetido (até 3 por categoria e gênero, 2 por produto) e apaga o resto do disco. Em 07/10/2026 isso levou o teste de 2.177 arquivos (210 MB) para 112 (7,9 MB). Nunca rodar em produção.
 - Exclusão: o banco apaga em cascata fotos, tamanhos, custo e histórico de estoque do produto, mas não os arquivos. `src/server/exclusao.ts` apaga do disco as fotos, vídeos e capas que nenhum produto nem pedido usa mais; é chamado ao excluir um produto (Painel → Produtos → Excluir produto) e ao tirar fotos ou vídeos da lista na edição. Produto que já entrou em pedido não é excluído (`pedido_item` bloqueia): desative no catálogo.

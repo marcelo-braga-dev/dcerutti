@@ -47,7 +47,7 @@ São dois módulos que se encaixam:
 | Interesse (`src/server/consultas/navegacao.ts`) | Alimenta a fila "Hoje" e sugere peças para a live |
 | Notificações (`src/server/notificacoes.ts`, D-28) | Novos avisos, sem criar outro mecanismo |
 | Acompanhamento (`src/lib/equipe.ts`, D-26) | Novas ações da equipe |
-| Vídeos (`ProdutoVideo`, D-29) e `/arquivos` públicos | Mídia nos links públicos |
+| Vídeos (`ProdutoVideo`, D-29) e `/storage` públicos | Mídia nos links públicos |
 | `limite.ts`, `data-acao` e compartilhar do celular | Limite de tentativas, registro de cliques e envio de imagem |
 
 ## Limites do código atual que moldam a solução

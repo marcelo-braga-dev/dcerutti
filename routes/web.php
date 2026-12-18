@@ -87,7 +87,7 @@ $sinaisSemSessao = [StartSession::class, ShareErrorsFromSession::class, PreventR
 // vale para a próxima requisição (em produção o nginx serve a pasta direto).
 // Endereço antigo do Condicional (antes "Sugestões"): leva para o novo, com o resto do caminho e a busca.
 Route::get('/painel/sugestoes/{resto?}', fn (Request $r, ?string $resto = null) => redirect('/painel/condicional'.($resto ? "/{$resto}" : '').($r->getQueryString() ? '?'.$r->getQueryString() : ''), 301))->where('resto', '.*');
-Route::get('/arquivos/{caminho}', ArquivoController::class)->where('caminho', '.*')->name('arquivos')
+Route::get('/storage/{caminho}', ArquivoController::class)->where('caminho', '.*')->name('arquivos')
     ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class, ContaAtiva::class, HandleInertiaRequests::class]);
 
 // ---------- Sinal da equipe (presença e envios pelo WhatsApp) ----------

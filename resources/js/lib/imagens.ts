@@ -1,10 +1,10 @@
 /**
- * Fotos de produto: as enviadas ficam no servidor em /arquivos/... (D-13). Os hosts externos abaixo só existem para
+ * Fotos de produto: as enviadas ficam no servidor em /storage/... (D-13). Os hosts externos abaixo só existem para
  * links antigos que ainda não foram migrados por scripts/migrar-fotos.ts.
  */
 export const HOSTS_IMAGENS = ['hering.vteximg.com.br', 'outletespacohering.vteximg.com.br', 'static.dafiti.com.br'];
 
-export const fotoLocal = (src: string) => src.startsWith('/arquivos/');
+export const fotoLocal = (src: string) => src.startsWith('/storage/');
 
 export function otimizavel(src: string) {
   if (fotoLocal(src)) return true;

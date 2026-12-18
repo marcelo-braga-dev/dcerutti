@@ -85,7 +85,7 @@ Decisão [D-10](10-decisoes.md): aplicação e banco na **mesma VPS própria**. 
 | Node e PM2 | `/opt/node-22`; PM2 do próprio `dcerutti`, processo `dcerutti` na porta 3000, serviço `pm2-dcerutti` no boot |
 | Nginx | `/www/server/panel/vhost/nginx/dcerutti.com.br.conf` (gerado pelo aaPanel); o modelo do projeto é `deploy/nginx.conf` |
 | Certificado | Let's Encrypt pelo aaPanel, `dcerutti.com.br` e `www`, renovação automática |
-| Fotos e vídeos | `storage/app/public` (link `public/arquivos`, criado por `php artisan storage:link`); originais da Hering em `/www/wwwroot/dcerutti/fotos-originais` (fora do Git) |
+| Fotos e vídeos | `storage/app/public` (link `public/storage`, criado por `php artisan storage:link`); originais da Hering em `/www/wwwroot/dcerutti/fotos-originais` (fora do Git) |
 | Backup | cron do root às 3h, em `/var/backups/dcerutti` (ver abaixo) |
 
 Hoje o domínio serve o **ambiente de teste**, com dados fictícios. A produção terá banco, fotos e segredos próprios, e o teste vai para `teste.dcerutti.com.br` ([19 · Lançamento](19-lancamento.md), seção Virada).

@@ -98,7 +98,7 @@ class InicioController extends Controller
         }
         foreach (File::files($pasta) as $f) {
             $nome = $f->getFilename();
-            if (str_starts_with($nome, 'inicio-') && ! in_array("/arquivos/paginas/{$nome}", $emUso, true) && $f->getMTime() < time() - 86400) {
+            if (str_starts_with($nome, 'inicio-') && ! in_array("/storage/paginas/{$nome}", $emUso, true) && $f->getMTime() < time() - 86400) {
                 @unlink($f->getPathname());
             }
         }

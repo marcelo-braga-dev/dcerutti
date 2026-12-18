@@ -226,7 +226,7 @@ class ProdutoController extends Controller
     /** @return list<array{url: string, capa: ?string}> */
     private static function videos(mixed $v): array
     {
-        $local = fn ($u) => is_string($u) && preg_match('#^/arquivos/[\w./-]+$#', $u) && ! str_contains($u, '..');
+        $local = fn ($u) => is_string($u) && preg_match('#^/storage/[\w./-]+$#', $u) && ! str_contains($u, '..');
         $lista = is_string($v) ? json_decode($v ?: '[]', true) : $v;
         if (! is_array($lista) || count($lista) > 5) {
             throw ValidationException::withMessages(['videos' => 'Vídeos inválidos: no máximo 5, enviados por aqui.']);
@@ -271,8 +271,8 @@ class ProdutoController extends Controller
         }
         $imagens = self::linhas($request->input('imagens', []));
         foreach ($imagens as $u) {
-            if (! preg_match('#^(https://\S+|/arquivos/[\w./-]+)$#', $u) || str_contains($u, '..')) {
-                $erro('imagens', 'Cada linha deve ser uma foto enviada (/arquivos/...) ou um endereço https://.');
+            if (! preg_match('#^(https://\S+|/storage/[\w./-]+)$#', $u) || str_contains($u, '..')) {
+                $erro('imagens', 'Cada linha deve ser uma foto enviada (/storage/...) ou um endereço https://.');
             }
         }
         $videos = self::videos($request->input('videos', []));

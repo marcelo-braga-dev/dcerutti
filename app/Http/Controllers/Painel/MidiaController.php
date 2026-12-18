@@ -38,7 +38,7 @@ class MidiaController extends Controller
         $gestor = $request->user()->podeEditarCatalogo();
         $imagens = array_values(array_filter(array_map('trim', (array) $request->input('imagens', []))));
         $videos = (array) $request->input('videos', []);
-        $local = fn ($x) => is_string($x) && preg_match('#^/arquivos/[\w./-]+$#', $x) && ! str_contains($x, '..');
+        $local = fn ($x) => is_string($x) && preg_match('#^/storage/[\w./-]+$#', $x) && ! str_contains($x, '..');
         if (count($videos) > 5 || collect($videos)->contains(fn ($v) => ! $local($v['url'] ?? null) || ! preg_match('/\.(mp4|webm)$/', $v['url']) || (($v['capa'] ?? null) !== null && ! $local($v['capa'])))) {
             $this->falhar('Vídeos inválidos: no máximo 5, enviados por aqui.');
         }

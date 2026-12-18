@@ -53,13 +53,13 @@ class PerfilTest extends TestCase
     {
         $this->actingAs($this->vendedora)->post('/painel/perfil/foto', ['foto' => $this->foto(900, 600)])->assertSessionHasNoErrors();
         $url = $this->vendedora->fresh()->image;
-        $this->assertMatchesRegularExpression('#^/arquivos/perfis/.+\.webp$#', $url);
-        $img = new Imagick($this->pasta.substr($url, strlen('/arquivos')));
+        $this->assertMatchesRegularExpression('#^/storage/perfis/.+\.webp$#', $url);
+        $img = new Imagick($this->pasta.substr($url, strlen('/storage')));
         $this->assertSame([400, 400, 'WEBP'], [$img->getImageWidth(), $img->getImageHeight(), $img->getImageFormat()]);
         $this->actingAs($this->vendedora)->get('/painel/perfil')->assertInertia(fn (AssertableInertia $p) => $p->where('usuario.foto', $url));
 
         $this->actingAs($this->vendedora)->post('/painel/perfil/foto', ['foto' => $this->foto(300, 500)])->assertSessionHasNoErrors();
-        $this->assertFileDoesNotExist($this->pasta.substr($url, strlen('/arquivos')));
+        $this->assertFileDoesNotExist($this->pasta.substr($url, strlen('/storage')));
 
         $falso = UploadedFile::fake()->createWithContent('eu.jpg', 'não é imagem');
         $this->actingAs($this->vendedora)->post('/painel/perfil/foto', ['foto' => $falso])->assertSessionHasErrors(['foto' => 'O arquivo não é uma imagem válida.']);
@@ -67,7 +67,7 @@ class PerfilTest extends TestCase
         $atual = $this->vendedora->fresh()->image;
         $this->actingAs($this->vendedora)->delete('/painel/perfil/foto')->assertSessionHasNoErrors();
         $this->assertNull($this->vendedora->fresh()->image);
-        $this->assertFileDoesNotExist($this->pasta.substr($atual, strlen('/arquivos')));
+        $this->assertFileDoesNotExist($this->pasta.substr($atual, strlen('/storage')));
     }
 
     public function test_cliente_nao_acessa(): void

@@ -119,7 +119,7 @@ class ConteudoInicio
     public const LIMITE_LINK = 500;
 
     /** Foto enviada pelo editor da página inicial. */
-    public const URL_FOTO = '#^/arquivos/paginas/inicio-[\w.-]+\.webp$#';
+    public const URL_FOTO = '#^/storage/paginas/inicio-[\w.-]+\.webp$#';
 
     /** Destino padrão de um botão ou card; null se o campo não existe. Cards de categoria, preço e marca trazem o filtro. */
     public static function linkPadrao(string $campo): ?string

@@ -32,7 +32,7 @@ class Navegacao
     public static function caminhoValido(mixed $c): bool
     {
         return is_string($c) && strlen($c) <= 300 && str_starts_with($c, '/') && ! str_starts_with($c, '//')
-            && ! preg_match('#^/(painel|api|arquivos|_next|build)(/|$|\?)#', $c);
+            && ! preg_match('#^/(painel|api|storage|_next|build)(/|$|\?)#', $c);
     }
 
     /**

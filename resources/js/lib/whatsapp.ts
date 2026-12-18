@@ -26,7 +26,7 @@ export const linkWhatsApp = (telefone: string, texto: string) =>
 export const linkCompartilharWhatsApp = (texto: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
 
 /**
- * Link da foto para quem abrir a mensagem no WhatsApp. Foto do servidor (/arquivos/...) ganha o endereço do site;
+ * Link da foto para quem abrir a mensagem no WhatsApp. Foto do servidor (/storage/...) ganha o endereço do site;
  * link antigo da Hering vai na versão grande (o tamanho está no caminho).
  */
 export const imagemGrande = (url: string, site = '') => (url.startsWith('/') ? `${site}${url}` : url.replace('-600-800/', '-1200-1600/'));

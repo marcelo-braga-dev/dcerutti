@@ -147,7 +147,7 @@ class FotosParaRevisaoTest extends TestCase
         $this->assertSame(1, $candidatas->aprovar($p, [$boa->id], $this->gestora->id));
 
         $url = $p->imagens()->sole()->url;
-        $this->assertStringStartsWith('/arquivos/produtos/2598PRETO/', $url);
+        $this->assertStringStartsWith('/storage/produtos/2598PRETO/', $url);
         $this->assertSame([SituacaoFoto::Aprovada, SituacaoFoto::Recusada], [$boa->fresh()->situacao, $outra->fresh()->situacao]);
         $this->assertNull($outra->fresh()->arquivo);
         $this->assertSame([], File::glob(storage_path(CandidatasDeFoto::PASTA."/{$p->id}/*")), 'os arquivos da revisão saem');

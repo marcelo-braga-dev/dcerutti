@@ -54,8 +54,8 @@ class PainelProdutosTest extends TestCase
     public function test_upload_de_foto_vira_webp_reduzido_e_o_produto_e_cadastrado_com_ela(): void
     {
         $r = $this->actingAs($this->gestora)->post('/api/upload', ['referencia' => 'REF123', 'arquivo' => $this->jpeg()])->assertOk()->json();
-        $this->assertMatchesRegularExpression('#^/arquivos/produtos/REF123/[a-z0-9]+-[0-9a-f]{8}\.webp$#', $r['publica']);
-        $img = new Imagick($this->pasta.substr($r['publica'], strlen('/arquivos')));
+        $this->assertMatchesRegularExpression('#^/storage/produtos/REF123/[a-z0-9]+-[0-9a-f]{8}\.webp$#', $r['publica']);
+        $img = new Imagick($this->pasta.substr($r['publica'], strlen('/storage')));
         $this->assertSame(['WEBP', 1200, 1600], [$img->getImageFormat(), $img->getImageWidth(), $img->getImageHeight()]);
 
         $this->actingAs($this->gestora)->post('/painel/produtos', $this->dados(['imagens' => [$r['publica']], 'destaques' => ['Tecido macio']]))->assertRedirect();
@@ -81,7 +81,7 @@ class PainelProdutosTest extends TestCase
             $this->markTestSkipped('Vídeo de exemplo do seed não encontrado.');
         }
         $r = $this->actingAs($this->gestora)->call('POST', '/api/upload/video?referencia=REF9', [], [], [], ['CONTENT_TYPE' => 'video/mp4'], file_get_contents($mp4))->assertOk()->json();
-        $this->assertMatchesRegularExpression('#^/arquivos/produtos/REF9/.+\.mp4$#', $r['publica']);
+        $this->assertMatchesRegularExpression('#^/storage/produtos/REF9/.+\.mp4$#', $r['publica']);
     }
 
     public function test_validacoes_do_cadastro(): void
@@ -118,7 +118,7 @@ class PainelProdutosTest extends TestCase
         $foto = $this->actingAs($this->gestora)->post('/api/upload', ['referencia' => 'APAGAR1', 'arquivo' => $this->jpeg(20, 20)])->json('publica');
         $this->actingAs($this->gestora)->post('/painel/produtos', $this->dados(['referencia' => 'APAGAR1', 'imagens' => [$foto]]));
         $p = Produto::query()->where('referencia', 'APAGAR1')->first();
-        $arquivo = $this->pasta.substr($foto, strlen('/arquivos'));
+        $arquivo = $this->pasta.substr($foto, strlen('/storage'));
         $this->assertFileExists($arquivo);
         $this->actingAs($this->gestora)->delete("/painel/produtos/{$p->id}")->assertRedirect('/painel/produtos');
         $this->assertFalse(Produto::query()->whereKey($p->id)->exists());
@@ -133,13 +133,13 @@ class PainelProdutosTest extends TestCase
     public function test_midia_a_vendedora_so_acrescenta_e_o_gestor_remove(): void
     {
         ['produto' => $p] = $this->produtoDeTeste();
-        $p->imagens()->create(['url' => '/arquivos/produtos/X/a.webp', 'ordem' => 0]);
+        $p->imagens()->create(['url' => '/storage/produtos/X/a.webp', 'ordem' => 0]);
         $this->actingAs($this->vendedora)->get("/painel/produtos/{$p->id}/midia")->assertOk();
         $this->actingAs($this->vendedora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => [], 'videos' => []])->assertSessionHasErrors(['erro' => 'Só a gestão remove fotos e vídeos da peça.']);
-        $this->actingAs($this->vendedora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/arquivos/produtos/X/a.webp', 'https://fora.com/b.jpg'], 'videos' => []])->assertSessionHasErrors(['erro' => 'Use fotos enviadas por aqui.']);
-        $this->actingAs($this->vendedora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/arquivos/produtos/X/a.webp', '/arquivos/produtos/X/b.webp'], 'videos' => []])->assertSessionHasNoErrors();
-        $this->actingAs($this->gestora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/arquivos/produtos/X/b.webp'], 'videos' => []])->assertSessionHasNoErrors();
-        $this->assertSame(['/arquivos/produtos/X/b.webp'], $p->imagens()->pluck('url')->all());
+        $this->actingAs($this->vendedora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/storage/produtos/X/a.webp', 'https://fora.com/b.jpg'], 'videos' => []])->assertSessionHasErrors(['erro' => 'Use fotos enviadas por aqui.']);
+        $this->actingAs($this->vendedora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/storage/produtos/X/a.webp', '/storage/produtos/X/b.webp'], 'videos' => []])->assertSessionHasNoErrors();
+        $this->actingAs($this->gestora)->put("/painel/produtos/{$p->id}/midia", ['imagens' => ['/storage/produtos/X/b.webp'], 'videos' => []])->assertSessionHasNoErrors();
+        $this->assertSame(['/storage/produtos/X/b.webp'], $p->imagens()->pluck('url')->all());
         $this->actingAs($this->vendedora)->get('/painel/produtos')->assertRedirect('/painel');
         $this->assertSame(1, Custo::query()->where('produtoId', $p->id)->count());
     }

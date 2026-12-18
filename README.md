@@ -13,7 +13,7 @@ O cliente navega pelo catálogo, monta uma sacola e envia o pedido — ou um **c
 | Back-end | Laravel 13 (PHP 8.4) |
 | Front-end | Inertia 3 + React 19 + TypeScript + MUI |
 | Banco de dados | MariaDB 10.11 (MySQL no desenvolvimento, pelo Sail) |
-| Fotos | Imagick (WebP em 400, 800 e 1600 px); arquivos no próprio servidor (`storage/app/public`, servidos em `/arquivos`) |
+| Fotos | Imagick (WebP em 400, 800 e 1600 px); arquivos no próprio servidor (`storage/app/public`, servidos em `/storage`) |
 | Pagamento online | Mercado Pago (Pix e cartão por link) |
 | Testes | PHPUnit (feature) + Playwright (ponta a ponta) |
 

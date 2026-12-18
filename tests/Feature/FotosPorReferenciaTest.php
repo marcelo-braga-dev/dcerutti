@@ -63,8 +63,8 @@ class FotosPorReferenciaTest extends TestCase
         $urls = $p->imagens()->orderBy('ordem')->pluck('url');
         $this->assertCount(2, $urls);
         foreach ($urls as $url) {
-            $this->assertStringStartsWith("/arquivos/produtos/{$ref}/", $url);
-            $this->assertFileExists("{$this->pasta}/armazenamento".substr($url, strlen('/arquivos')));
+            $this->assertStringStartsWith("/storage/produtos/{$ref}/", $url);
+            $this->assertFileExists("{$this->pasta}/armazenamento".substr($url, strlen('/storage')));
         }
         $this->assertSame([1, 0], [$comFoto->imagens()->count(), $duvida->imagens()->count()]);
         $this->assertFileExists(storage_path(FotosPorReferencia::ORIGINAIS."/{$ref}/{$ref}_01.jpg"));

@@ -244,3 +244,7 @@ Em aberto de propósito: serão definidas conforme o andamento e a validação c
 | P-07 | Quem mais além da Hering? | Só Hering por enquanto; outras marcas depois | Filtros, home |
 
 Resolvidas: P-06 (domínio) → **dcerutti.com.br**, com certificado também para `www`; P-08 (números do atendimento online) → D-31; P-09 (carteira) → D-30; P-10 (preço sem cadastro) e P-11 (reserva da live) → D-32.
+
+## D-13b · Fotos no disco `public` do Laravel (17/12/2026)
+
+**Decisão:** complementa D-13. Fotos e vídeos saem da pasta própria `armazenamento/` (e do `ARMAZENAMENTO_DIR`) para o disco `public` padrão do Laravel, `storage/app/public`, servido em `/storage/...` pelo link `public/storage` (`php artisan storage:link`). A migration `fotos_servidas_em_storage` reescreveu os endereços gravados (`/arquivos/...` → `/storage/...`), sem redirecionamento do endereço antigo. O `serve` do disco `local` foi desligado para `/storage` ficar só com as fotos públicas.

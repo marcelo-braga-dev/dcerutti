@@ -35,7 +35,7 @@ return [
         ],
     ],
 
-    /** Fotos, vídeos e arquivos gravados (D-13): o disco `public` (storage/app/public), servido em /arquivos. */
+    /** Fotos, vídeos e arquivos gravados (D-13): o disco `public` (storage/app/public), servido em /storage. */
     'arquivos' => [
         'dir' => storage_path('app/public'),
     ],

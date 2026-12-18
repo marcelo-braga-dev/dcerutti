@@ -167,7 +167,7 @@ class LoginGoogleTest extends TestCase
         $this->concluirCadastro();
 
         $u = User::query()->where('email', 'foto@exemplo.com')->sole();
-        $this->assertStringStartsWith('/arquivos/perfis/', (string) $u->image);
+        $this->assertStringStartsWith('/storage/perfis/', (string) $u->image);
         $this->assertCount(1, File::files("{$pasta}/perfis"));
         Http::assertSent(fn (Enviado $r) => $r->url() === 'https://lh3.googleusercontent.com/a/abc=s400-c');
         $ficha = Cliente::query()->where('userId', $u->id)->value('id');

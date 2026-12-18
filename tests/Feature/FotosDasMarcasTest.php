@@ -86,8 +86,8 @@ class FotosDasMarcasTest extends TestCase
         $this->artisan('fotos:buscar', ['--confirmar' => true])->assertSuccessful();
         $urls = $p->imagens()->orderBy('ordem')->pluck('url');
         $this->assertCount(2, $urls);
-        $this->assertStringStartsWith('/arquivos/produtos/K6ZQ2PSI/', $urls[0]);
-        $this->assertFileExists("{$this->pasta}/armazenamento".substr($urls[0], strlen('/arquivos')));
+        $this->assertStringStartsWith('/storage/produtos/K6ZQ2PSI/', $urls[0]);
+        $this->assertFileExists("{$this->pasta}/armazenamento".substr($urls[0], strlen('/storage')));
         $this->assertSame(0, $semLoja->imagens()->count());
         Http::assertNotSent(fn ($r) => str_contains($r->url(), '2536'));
     }
@@ -149,7 +149,7 @@ class FotosDasMarcasTest extends TestCase
         $r = $fotos->aplicar($plano['achados']);
         $this->assertSame(1, $r['produtos']);
         $nova = $semFoto->imagens()->value('url');
-        $this->assertStringStartsWith('/arquivos/produtos/2598PRETO/', $nova);
+        $this->assertStringStartsWith('/storage/produtos/2598PRETO/', $nova);
         $this->assertNotSame($url, $nova, 'cada produto tem o próprio arquivo');
     }
 

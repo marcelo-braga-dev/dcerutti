@@ -13,12 +13,12 @@ use Imagick;
 use ImagickException;
 
 /**
- * Fotos e vídeos gravados em storage/app/public, servidos em /arquivos (D-13, D-29; porta de src/server/arquivos.ts e exclusao.ts). Os nomes nunca
+ * Fotos e vídeos gravados em storage/app/public, servidos em /storage (D-13, D-29; porta de src/server/arquivos.ts e exclusao.ts). Os nomes nunca
  * se repetem; grava em arquivo temporário e renomeia, para ninguém ler um arquivo pela metade.
  */
 class Arquivos
 {
-    public const PREFIXO = '/arquivos';
+    public const PREFIXO = '/storage';
 
     public const TAMANHO_MAXIMO = 8 * 1024 * 1024;
 
@@ -89,7 +89,7 @@ class Arquivos
         }
     }
 
-    /** Foto de produto: no máximo 1600 px, em WebP. Devolve /arquivos/produtos/<REF>/<nome>.webp. */
+    /** Foto de produto: no máximo 1600 px, em WebP. Devolve /storage/produtos/<REF>/<nome>.webp. */
     public function salvarFotoProduto(string $referencia, string $dados): string
     {
         if (! preg_match('/^[\w-]{1,20}$/', $referencia)) {

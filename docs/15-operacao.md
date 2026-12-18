@@ -108,7 +108,7 @@ GROUP BY i.varianteId, v.reservado HAVING SUM(i.quantidade) <> v.reservado;
 | Sintoma | Causa provável | Solução |
 |---|---|---|
 | Build morre com código 137 | Falta de memória | Criar swap (`fallocate -l 2G /swapfile`…) ou rodar o build com menos coisas abertas |
-| Fotos quebradas na loja | Arquivo ausente em `storage/app/public` (pasta não restaurada, link `public/arquivos` faltando: `php artisan storage:link`) ou foto ainda apontando para a Hering | Conferir a pasta e o `.env`; rodar `npm run fotos:migrar` para trazer as externas |
+| Fotos quebradas na loja | Arquivo ausente em `storage/app/public` (pasta não restaurada, link `public/storage` faltando: `php artisan storage:link`) ou foto ainda apontando para a Hering | Conferir a pasta e o `.env`; rodar `npm run fotos:migrar` para trazer as externas |
 | "Foto acima de 8 MB" ou erro 413 no upload | Limite do app (8 MB) ou do Nginx (10 MB) | Reduzir a foto no celular antes de enviar |
 | "Vídeo grande demais" logo no começo do envio de um vídeo pequeno (acima de 10 MB) | O Nginx do site está sem o bloco `location = /api/upload/video` (o painel do servidor pode ter reescrito o arquivo) | Copiar o bloco de `deploy/nginx.conf`, `nginx -t` e `nginx -s reload` |
 | "Vídeo em HEVC" no envio | Vídeo gravado no formato padrão do iPhone, que não toca em Android nem no Windows | No iPhone: Ajustes > Câmera > Formatos > Mais Compatível, e gravar de novo (ou exportar em H.264) |

@@ -76,7 +76,7 @@ class PainelProdutosTest extends TestCase
     {
         $this->actingAs($this->gestora)->call('POST', '/api/upload/video?referencia=REF9', [], [], [], ['CONTENT_TYPE' => 'video/mp4'], 'não é vídeo')
             ->assertStatus(400)->assertJson(['erro' => 'O arquivo não é um vídeo válido. Use MP4, MOV ou WebM.']);
-        $mp4 = '/var/www/armazenamento/produtos/SEED/video-1.mp4';
+        $mp4 = storage_path('app/public/produtos/SEED/video-1.mp4');
         if (! is_file($mp4)) {
             $this->markTestSkipped('Vídeo de exemplo do seed não encontrado.');
         }

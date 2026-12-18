@@ -19,7 +19,7 @@ Atualizado em 23/11/2026. Três camadas, todas sobre os mesmos dados de teste (o
 | Clientes | 153 | com e sem conta, com e sem e-mail, CEP dentro e fora da área do condicional, 3 fichas anonimizadas (conta excluída) |
 | Produtos | 219 | 13 categorias, 4 marcas, 3 gêneros, 3 estações; promoção, Imperdível, inativo, sem foto, sem custo, esgotado, tamanhos zerados |
 | Tamanhos | 793 | letras, números, infantil e tamanho único, com código interno e EAN |
-| Fotos | 398 | 24 imagens geradas no próprio seed (nada é baixado), em `ARMAZENAMENTO_DIR/produtos/SEED/` |
+| Fotos | 398 | 24 imagens geradas no próprio seed (nada é baixado), em `storage/app/public/produtos/SEED/` |
 | Pedidos | 321 | compra e condicional × loja, vendedor e balcão × pendente, confirmado (inteiro e parcial) e cancelado (pela equipe, pela cliente, expirado), espalhados por 6 meses |
 | Vendas | 369 | de pedidos e manuais, com e sem cliente, com e sem custo, incluindo do vendedor que saiu |
 | Números da loja | 8 | padrão, um por vendedor (conectado), um pausado e um desativado com a pendência de desconectar (D-31) |
@@ -45,7 +45,7 @@ O seed **apaga o banco** antes de semear e só roda em banco local cujo nome com
 
 ```bash
 DATABASE_URL=mysql://usuario:senha@localhost:3306/test_dcerutti_e2e \
-ARMAZENAMENTO_DIR=/caminho/das/fotos-de-teste SEED_SENHA=uma-senha-de-teste \
+SEED_SENHA=uma-senha-de-teste \
 npm run test:preparar        # recria o banco, aplica as migrations e semeia (≈ 30 s)
 ```
 

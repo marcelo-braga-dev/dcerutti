@@ -20,9 +20,9 @@ mysqldump --single-transaction --routines "$BANCO" | gzip > "$DIR/banco.parte"
 gunzip -c "$DIR/banco.parte" | tail -1 | grep -q 'Dump completed'
 mv -f "$DIR/banco.parte" "$DIR/$BANCO-$DIA.sql.gz"
 
-# Fotos e vídeos da loja; planilhas e arquivos das conversas do WhatsApp (docs/33). A sessão do WhatsApp fica de fora
+# Fotos e vídeos da loja (storage/app/public); planilhas e arquivos das conversas do WhatsApp (docs/33). A sessão do WhatsApp fica de fora
 # de propósito: quem a copia usa o número. Se o servidor se perder, é só ler o QR code de novo.
-tar -cf "$DIR/arquivos.parte" -C "$RAIZ" armazenamento storage/app
+tar -cf "$DIR/arquivos.parte" -C "$RAIZ" storage/app
 tar -tf "$DIR/arquivos.parte" >/dev/null
 mv -f "$DIR/arquivos.parte" "$DIR/$BANCO-fotos-$DIA.tar"
 

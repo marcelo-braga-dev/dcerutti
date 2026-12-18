@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Serve os arquivos gravados em armazenamento/ (D-13; src/app/arquivos/[...caminho]/route.ts). Públicos de propósito:
+ * Serve os arquivos gravados em storage/app/public (D-13; src/app/arquivos/[...caminho]/route.ts). Públicos de propósito:
  * as fotos vão nos links do WhatsApp. Os nomes nunca se repetem, então o cache é permanente. Aceita Range (D-29): o
  * Safari do iPhone não toca vídeo sem isso. Em produção o nginx serve a pasta direto (docs/29, seção 7).
  */

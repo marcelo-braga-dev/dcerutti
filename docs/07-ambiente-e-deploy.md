@@ -30,7 +30,6 @@ Modelo em [.env.example](../.env.example).
 | `BETTER_AUTH_SECRET` | Chave das sessões: `openssl rand -base64 32`, exclusiva de cada ambiente |
 | `LINK_PEDIDO_SEGREDO` | Opcional. Assina os links públicos de pedido (`/p/PED-000123.…`, D-20); sem ele, vale o `BETTER_AUTH_SECRET`. Trocar qualquer um dos dois invalida os links já enviados no WhatsApp |
 | `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL` | Endereço público do site (sessão, links de convite e de e-mail). O `NEXT_PUBLIC_` entra no build: mudou, refaça o build |
-| `ARMAZENAMENTO_DIR` | Pasta das fotos e vídeos. Padrão: `armazenamento/` no projeto |
 | `SMTP_URL`, `EMAIL_REMETENTE` | E-mail (recuperação de senha e avisos de pedido). Sem `SMTP_URL`, o e-mail vai para o log |
 | `FOTOS_CACHE_DIR` | Cache das fotos originais da Hering. Padrão: `../fotos-originais`, ao lado do projeto |
 | `SEED_SENHA`, `SEED_PERMITIDO` | Só desenvolvimento e testes. Nunca no servidor de produção |
@@ -56,7 +55,7 @@ Configurações de negócio (WhatsApp da loja, CEPs e cidade do condicional, fre
 | `npm run db:seed` | Usuários de teste (recusa rodar com `NODE_ENV=production`) |
 | `npm run db:seed:completo` | Seed que popula todas as tabelas e variações (clientes, pedidos em todos os status, condicionais, vendas, metas, estoque) |
 | `npm run fotos:guardar-originais` | Baixa as fotos originais da Hering para o cache `../fotos-originais`, fora do projeto (ou `FOTOS_CACHE_DIR`) |
-| `npm run fotos:migrar` | Copia as fotos do catálogo para `armazenamento/` (lê do cache; `-- --remover-quebradas` tira as que não existem mais) |
+| `npm run fotos:migrar` | Copia as fotos do catálogo para `storage/app/public` (lê do cache; `-- --remover-quebradas` tira as que não existem mais) |
 | `npm run fotos:reduzir-teste` | Só no ambiente de teste: troca as fotos por um conjunto pequeno e repetido |
 | `npm run criar-gestor` | Cria o primeiro gestor em produção (pergunta nome, e-mail e senha) |
 
@@ -86,7 +85,7 @@ Decisão [D-10](10-decisoes.md): aplicação e banco na **mesma VPS própria**. 
 | Node e PM2 | `/opt/node-22`; PM2 do próprio `dcerutti`, processo `dcerutti` na porta 3000, serviço `pm2-dcerutti` no boot |
 | Nginx | `/www/server/panel/vhost/nginx/dcerutti.com.br.conf` (gerado pelo aaPanel); o modelo do projeto é `deploy/nginx.conf` |
 | Certificado | Let's Encrypt pelo aaPanel, `dcerutti.com.br` e `www`, renovação automática |
-| Fotos e vídeos | `armazenamento/` no projeto; originais da Hering em `/www/wwwroot/dcerutti/fotos-originais` (fora do Git) |
+| Fotos e vídeos | `storage/app/public` (link `public/arquivos`, criado por `php artisan storage:link`); originais da Hering em `/www/wwwroot/dcerutti/fotos-originais` (fora do Git) |
 | Backup | cron do root às 3h, em `/var/backups/dcerutti` (ver abaixo) |
 
 Hoje o domínio serve o **ambiente de teste**, com dados fictícios. A produção terá banco, fotos e segredos próprios, e o teste vai para `teste.dcerutti.com.br` ([19 · Lançamento](19-lancamento.md), seção Virada).
@@ -134,7 +133,7 @@ bash deploy/deploy.sh               # git pull → npm ci → migrations → bui
 
 ### Backup
 
-- `deploy/backup-mysql.sh` no cron do root (`0 3 * * *`, log em `/var/log/dcerutti-backup.log`): `mysqldump --single-transaction` compactado e um `tar` de `armazenamento/` e `storage/app/` (planilhas e arquivos das conversas), em `/var/backups/dcerutti` (só o root lê). Ficam os 7 mais novos de cada tipo, contados e não pela idade: se o backup parar, os antigos não somem. A sessão do WhatsApp fica fora de propósito: depois de uma perda, leia o QR code de novo. Variáveis: `BANCO` e `BACKUP_REMOTO` (destino rclone fora do servidor; sem ele, o log avisa que a cópia ficou só aqui). Credenciais do banco em `/root/.my.cnf`.
+- `deploy/backup-mysql.sh` no cron do root (`0 3 * * *`, log em `/var/log/dcerutti-backup.log`): `mysqldump --single-transaction` compactado e um `tar` de `storage/app/` (fotos em `storage/app/public`) (planilhas e arquivos das conversas), em `/var/backups/dcerutti` (só o root lê). Ficam os 7 mais novos de cada tipo, contados e não pela idade: se o backup parar, os antigos não somem. A sessão do WhatsApp fica fora de propósito: depois de uma perda, leia o QR code de novo. Variáveis: `BANCO` e `BACKUP_REMOTO` (destino rclone fora do servidor; sem ele, o log avisa que a cópia ficou só aqui). Credenciais do banco em `/root/.my.cnf`.
 - `/var/backups/dcerutti/preservado/` nunca é apagada. Guarda o dump de 30/09 com os endereços originais das fotos.
 - Falta o destino externo (L-09). Retenção sugerida para ele: 7 diários + 4 semanais + 3 mensais.
 - Testar a restauração pelo menos uma vez por mês ([Operação](15-operacao.md)).

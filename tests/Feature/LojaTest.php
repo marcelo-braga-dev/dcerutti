@@ -351,7 +351,7 @@ class LojaTest extends TestCase
     public function test_salvar_a_pagina_inicial_apaga_so_as_fotos_antigas_fora_de_uso(): void
     {
         $pasta = config('services.arquivos.dir').'/paginas';
-        $this->assertStringNotContainsString(base_path('armazenamento'), $pasta);
+        $this->assertStringNotContainsString(storage_path('app/public'), $pasta);
         File::ensureDirectoryExists($pasta);
         foreach (['inicio-em-uso.webp', 'inicio-sobra.webp', 'inicio-recente.webp', 'outra-pagina.webp'] as $nome) {
             File::put("{$pasta}/{$nome}", 'x');

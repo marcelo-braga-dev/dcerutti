@@ -31,9 +31,6 @@ Thumbs.db
 /test-results/
 /playwright-report/
 
-# fotos e arquivos enviados (ficam só no servidor; o Laravel lê de ARMAZENAMENTO_DIR)
-/armazenamento/
-
 # cópias do banco (têm dados pessoais e senhas cifradas)
 /backup/
 

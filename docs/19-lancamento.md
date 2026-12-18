@@ -61,8 +61,8 @@ Atualizado em 10/10/2026.
 2. Criar o gestor real: `printf 'Nome\nemail\nsenha\n' | bash deploy/app.sh env DATABASE_URL="<MIGRATE_DATABASE_URL>" npm run criar-gestor` (ou interativo).
 3. Importar o estoque real (L-03).
 4. Ambiente de teste: segunda cópia do código em `/www/wwwroot/dcerutti/teste` com o banco atual `dcerutti` e as fotos de teste, porta 3001, PM2 `dcerutti-teste`, `teste.dcerutti.com.br` (registro DNS + site no aaPanel + certificado).
-5. `.env` do site: as linhas de `/root/dcerutti-producao/env`, `ARMAZENAMENTO_DIR=/www/wwwroot/dcerutti/armazenamento-producao`, `SMTP_URL` e `EMAIL_REMETENTE`, sem `SEED_*` (o `NODE_ENV=production` vem do `ecosystem.config.cjs`).
-6. `bash deploy/deploy.sh`. Backup: trocar o `[mysqldump]` de `/root/.my.cnf` para o usuário `dcerutti_migra` (o `dcerutti` não lê o banco de produção) e o cron para `BANCO=dcerutti_producao ARMAZENAMENTO=/www/wwwroot/dcerutti/armazenamento-producao`.
+5. `.env` do site: as linhas de `/root/dcerutti-producao/env`, `SMTP_URL` e `EMAIL_REMETENTE`, sem `SEED_*` (o `NODE_ENV=production` vem do `ecosystem.config.cjs`).
+6. `bash deploy/deploy.sh`. Backup: trocar o `[mysqldump]` de `/root/.my.cnf` para o usuário `dcerutti_migra` (o `dcerutti` não lê o banco de produção) e o cron para `BANCO=dcerutti_producao` (as fotos ficam em `storage/app/public` do próprio site).
 7. Atualizar `CLAUDE.md` e a memória do projeto: `dcerutti.com.br` passa a ser produção.
 
 ## O que mudou desde 07/10

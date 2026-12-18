@@ -35,9 +35,9 @@ return [
         ],
     ],
 
-    /** Fotos, vídeos e arquivos gravados (D-13): a mesma pasta do sistema em Next. */
+    /** Fotos, vídeos e arquivos gravados (D-13): o disco `public` (storage/app/public), servido em /arquivos. */
     'arquivos' => [
-        'dir' => env('ARMAZENAMENTO_DIR', base_path('armazenamento')),
+        'dir' => storage_path('app/public'),
     ],
 
     /**

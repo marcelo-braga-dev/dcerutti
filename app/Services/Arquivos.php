@@ -13,7 +13,7 @@ use Imagick;
 use ImagickException;
 
 /**
- * Fotos e vídeos gravados em armazenamento/ (D-13, D-29; porta de src/server/arquivos.ts e exclusao.ts). Os nomes nunca
+ * Fotos e vídeos gravados em storage/app/public, servidos em /arquivos (D-13, D-29; porta de src/server/arquivos.ts e exclusao.ts). Os nomes nunca
  * se repetem; grava em arquivo temporário e renomeia, para ninguém ler um arquivo pela metade.
  */
 class Arquivos

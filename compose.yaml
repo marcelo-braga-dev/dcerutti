@@ -19,7 +19,6 @@ services:
             IGNITION_LOCAL_SITES_PATH: '${PWD}'
         volumes:
             - '.:/var/www/html'
-            - '../armazenamento:/var/www/armazenamento'
         networks:
             - sail
         depends_on:
